@@ -15,6 +15,7 @@ import * as UI from './ui.js';
 import * as OB from './onboarding.js';
 import * as C3 from './cuerpo.js';
 import * as RG from './regional.js';
+import * as PT from './portada.js';
 
 /* ================================================================== */
 /* Utilidades                                                          */
@@ -103,6 +104,7 @@ function render() {
   if (M) M.afterRender();
   C3.enganchar(root);
   RG.pintarMapas(root);
+  PT.enganchar(root); // (81) demos de la portada pública; sin .lp solo limpia
   if (st.view === 'main' && st.compartir) pintarCompartir();
   document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.mealDet != null || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.modoSel || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk));
 }
