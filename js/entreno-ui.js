@@ -41,7 +41,10 @@ const abrirSuscripcion = () => { st.limite = null; st.pf = { v: 'suscripcion', f
 // Carga con la que se apunta el peso de un ejercicio en vivo: la elegida; si no, la que usó la última vez (perfil `cargaEj`) o la de por defecto (dos mancuernas → por lado; resto → total).
 const cargaGuardada = (n) => { const c = ((st.profile && st.profile.cargaEj) || {})[E.claveEj(n)]; return c === 'por_lado' || c === 'total' ? c : E.cargaDefecto(n); };
 const cargaLive = (e) => (e.carga === 'por_lado' || e.carga === 'total' ? e.carga : cargaGuardada(e.n));
-const cargaNota = (e) => (e.uni ? 'Peso de cada lado · Volumen = Izq. + Der.' : cargaLive(e) === 'por_lado' ? 'Peso por lado · Volumen ×2' : 'Peso total de la carga');
+// (82) Tipo de serie: normal · warmup (W: es `s.w`, fuera de récords y volumen) · dropset (D) · failure (F, RIR 0). Sin `setType` (datos antiguos) se deduce de w/dropset.
+const TIPOS_SERIE = { normal: '', warmup: 'W', dropset: 'D', failure: 'F' };
+const TIPO_NOMBRE = { normal: 'Serie normal', warmup: 'Calentamiento', dropset: 'Serie descendente', failure: 'Serie al fallo' };
+const tipoSerie = (s) => (s && Object.prototype.hasOwnProperty.call(TIPOS_SERIE, s.setType) ? s.setType : s && s.w ? 'warmup' : s && (s.dropset || s.isDropSet) ? 'dropset' : 'normal');
 // Nota fija y descanso por ejercicio (70): mapas del perfil `notasEj` {clave: texto} y `descansoEj` {clave: segundos; 0 = desactivado}, con clave E.claveEj(nombre).
 const NOTA_MAX = 180;
 const DESC_OPC = [0, 60, 90, 120, 150, 180, 240, 300];
@@ -358,7 +361,7 @@ const PG = { W: 340, H: 180, l: 40, r: 10, t: 12, b: 24 };
 function progAbrir(n) {
   const p = E.progresionEjercicio(st.workouts, n);
   st.exView = null;
-  st.progEj = { n, m: p.conDatos[0] || 'orm1', r: 'todo', i: null };
+  st.progEj = { n, m: p.conDatos[0] || 'orm1', r: 'todo', i: null, t: 'resumen' };
   render();
 }
 function progDatos() {
@@ -417,8 +420,9 @@ function progBodyHTML() {
   const chips = (act, lista, activo, nombre) => `<div class="opc-fila" role="group" aria-label="${nombre}">${lista.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${activo === v}">${t}</button>`).join('')}</div>`;
   const nota = p.cargaMixta ? 'Hay sesiones apuntadas por lado y otras con el peso total: compara con cuidado.'
     : p.porLado ? `Peso y 1RM son por lado${p.puntos.some((x) => x.uni) ? ' (el mayor de los dos)' : ''}. El volumen suma ambos lados.` : '';
-  const lista = [...p.puntos].reverse();
-  return `${chips('prog-met', PROG_MET, P.m, 'Métrica')}
+  const pr = E.mejorMarca(st.workouts, P.n);
+  return `${pr ? `<div class="pr-card"><span>Récord personal</span><b class="num">${esc(pr.serieTexto)}</b><small>${esc(progFecha(pr.fecha))}</small></div>` : ''}
+    ${chips('prog-met', PROG_MET, P.m, 'Métrica')}
     ${chips('prog-rango', PROG_RANGOS, P.r, 'Periodo')}
     <div class="prog-stats">
       ${celda('Mejor marca', progKg(mejor || null, p, P.m, p.puntos.some((x) => x.uni)))}
@@ -426,19 +430,17 @@ function progBodyHTML() {
       ${celda('Progreso en el periodo', R.deltaAbs == null ? '–' : `${signo(R.deltaAbs, (v) => (P.m === 'volumen' ? nf(Math.round(v)) : ormTxt(v)))} kg`, R.deltaPct == null ? '' : `${signo(R.deltaPct, ormTxt)} %`)}
     </div>
     ${nota ? `<p class="small muted prog-nota">${nota}</p>` : ''}
-    ${progGraficaHTML(d)}
-    ${lista.length ? `<h3 class="prog-h3">Sesiones</h3>
-    <ul class="prog-lista">${lista.slice(0, 20).map((x) => `<li><b>${esc(progFecha(x.fecha))}</b><span class="num">${esc(x.detalleSeries)}</span></li>`).join('')}</ul>
-    ${lista.length > 20 ? `<p class="small muted">Se muestran las 20 últimas de ${lista.length}.</p>` : ''}` : ''}`;
+    ${progGraficaHTML(d)}`;
 }
 function progSheetHTML() {
   if (!st.progEj) return '';
   const nombre = cap(st.progEj.n);
   return `<div class="sheet-back" data-act="prog-close"></div>
-    <div class="sheet prog-sheet" role="dialog" aria-modal="true" aria-label="Progresión: ${esc(nombre)}">
+    <div class="sheet prog-sheet prog-full" role="dialog" aria-modal="true" aria-label="Progresión: ${esc(nombre)}">
       <div class="sheet-grab"></div>
       <div class="sheet-head"><h2>${esc(nombre)}</h2>${E.mejorMarca(st.workouts, st.progEj.n) ? `<button type="button" class="iconbtn prog-share" data-act="pr-open" data-n="${esc(st.progEj.n)}" aria-label="Compartir récord de ${esc(nombre)}">${I.share}</button>` : ''}<button type="button" class="iconbtn" data-act="prog-close" aria-label="Cerrar">${I.close}</button></div>
-      <div class="prog-body">${progBodyHTML()}</div>
+      <div class="seg prog-tabs" role="tablist" aria-label="Vista">${[['resumen', 'Resumen'], ['historial', 'Historial']].map(([v, t]) => `<button type="button" role="tab" data-act="prog-tab" data-v="${v}" aria-selected="${st.progEj.t === v}" aria-pressed="${st.progEj.t === v}">${t}</button>`).join('')}</div>
+      <div class="prog-body">${st.progEj.t === 'historial' ? histEjHTML(st.progEj.n) : progBodyHTML()}</div>
     </div>`;
 }
 // Cambiar de métrica, periodo o punto solo toca el interior de la hoja (no pierde el scroll ni el foco).
@@ -2006,8 +2008,8 @@ function liveTitleHTML(L) {
 
 // Modo Bestia: RIR (0-5) y drop-set por serie. Sin Pro se ven atenuados y al tocarlos sale «Función Pro».
 function bestiaHTML(e, i, j, s) {
-  if (!esPro()) return `<div class="lxtra is-locked"><span class="rir-wrap"><span>RIR</span><input class="rir-in" value="" placeholder="–" readonly tabindex="-1" aria-disabled="true" data-act="live-lock" aria-label="RIR serie ${j + 1} (función Pro)"></span><button type="button" class="drop-btn" data-act="live-lock" aria-disabled="true" aria-label="Drop-set serie ${j + 1} (función Pro)">D</button></div>`;
-  return `<div class="lxtra"><label class="rir-wrap"><span>RIR</span><input class="rir-in" data-lv="${i}.${j}.rir" inputmode="numeric" maxlength="1" value="${esc(s.rir)}" placeholder="0-5" aria-label="RIR serie ${j + 1} de ${esc(e.n)}"></label><button type="button" class="drop-btn" data-act="live-drop" data-v="${i}.${j}" aria-pressed="${!!s.dropset}" aria-label="Marcar serie ${j + 1} como drop-set">D</button></div>`;
+  if (!esPro()) return `<div class="lxtra is-locked"><span class="rir-wrap"><span>RIR</span><input class="rir-in" value="" placeholder="–" readonly tabindex="-1" aria-disabled="true" data-act="live-lock" aria-label="RIR serie ${j + 1} (función Pro)"></span></div>`;
+  return `<div class="lxtra"><label class="rir-wrap"><span>RIR</span><input class="rir-in${kpOn(i, j, 'rir')}" data-lv="${i}.${j}.rir" data-act="live-kp" readonly inputmode="none" value="${esc(s.rir)}" placeholder="0-5" aria-label="RIR serie ${j + 1} de ${esc(e.n)}"></label></div>`;
 }
 // Fila de un bloque de cardio (equivale a la fila de serie .lset de fuerza). Los campos dependen del modo del ejercicio (E.CARDIO_MODOS):
 // cinta → Min · km/h · Incl. % · aire libre → km · Min · Ritmo (Caminata/Trote/Correr) · estática → Min · Nivel.
@@ -2037,22 +2039,235 @@ function cardioBlockHTML(e, i, plano) {
       ${e.s.length > 1 ? `<button type="button" class="link" data-act="live-set-del" data-v="${i}">Quitar el último</button>` : ''}</div>
   </section>`;
 }
-// Debajo de la cabecera del ejercicio (fuera de `button.lex-view`): Calentar · Nota · Descanso, la nota guardada y el selector de descanso.
-function liveHerramientasHTML(e, i, L, plano, pro, conPeso) {
+// (82) Fila deslizable de píldoras bajo el título: Tutorial · Reemplazar · Descanso · Discos · Notas · Historial (+ Unilateral y Calentar si aplican).
+// Debajo, la nota guardada, su editor y el selector de descanso (abierto desde la píldora).
+function liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk) {
   const nota = notaDe(e.n), ed = st.notaEd === i && !L.edit, ds = descansoDe(e.n), abierto = st.descSel === i && !plano;
-  const warm = !L.edit && conPeso ? `<button type="button" class="warm-btn ${pro ? '' : 'is-locked'}" data-act="live-warm" data-v="${i}" aria-label="Calentamiento para ${esc(e.n)}${pro ? '' : ' (Cadencia Pro)'}">${I.flame} Calentar${pro ? '' : ' <span class="protag">Pro</span>'}</button>` : '';
-  const notaBtn = !L.edit && !nota && !ed ? `<button type="button" class="lex-chip" data-act="live-nota" data-v="${i}" aria-label="Añadir una nota fija a ${esc(e.n)}">${I.note}Nota</button>` : '';
-  // Sin elegir: el descanso por defecto de siempre (se ve el tiempo). Elegido: borde amarillo; Off = no arranca solo.
-  const dAct = ds == null ? restDur() : ds;
-  const desc = plano ? '' : `<button type="button" class="lex-chip ${ds != null ? 'on' : ''}" data-act="live-desc" data-v="${i}" aria-expanded="${abierto}" aria-label="Descanso tras cada serie de ${esc(e.n)}: ${ds == null ? `${descTxt(dAct)} por defecto` : ds ? descTxt(ds) : 'desactivado'}. Tocar para cambiar">${I.timer}Descanso ${descTxt(dAct)}</button>`;
-  const discos = conPeso ? `<button type="button" class="lex-chip" data-act="live-discos" data-v="${i}" aria-label="Calcular los discos para ${esc(e.n)}">${I.plates}Discos</button>` : '';
-  const fila = warm || notaBtn || desc || discos ? `<div class="lex-tools">${warm}${notaBtn}${desc}${discos}</div>` : '';
+  const pill = (act, ico, txt, extra = '', on = false) => `<button type="button" class="lv-pill ${on ? 'on' : ''}" data-act="${act}" data-v="${i}" ${extra}>${ico}<span>${txt}</span></button>`;
+  const dAct = ds == null ? restDur() : ds; // sin elegir: el descanso por defecto; Off = no arranca solo
+  const fila = [
+    `<button type="button" class="lv-pill" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${I.body}<span>Tutorial</span></button>`,
+    pill('live-swap', I.swap, 'Reemplazar', `aria-label="Reemplazar ${esc(e.n)}"`),
+    plano ? '' : pill('live-desc', I.timer, `Descanso ${descTxt(dAct)}`, `aria-expanded="${abierto}" aria-label="Descanso tras cada serie de ${esc(e.n)}: ${ds == null ? `${descTxt(dAct)} por defecto` : ds ? descTxt(ds) : 'desactivado'}. Tocar para cambiar"`, ds != null),
+    conPeso ? pill('live-discos', I.plates, 'Discos', `aria-label="Calcular los discos para ${esc(e.n)}"`) : '',
+    L.edit ? '' : pill('live-nota', I.note, 'Notas', `aria-label="${nota ? 'Editar' : 'Añadir'} la nota fija de ${esc(e.n)}"`, !!nota),
+    pill('live-hist', I.trend, 'Historial', `aria-label="Historial y analíticas de ${esc(e.n)}"`),
+    uniOk ? pill('live-uni', I.dumb, 'Unilateral', `data-u="${e.uni ? 0 : 1}" aria-pressed="${!!e.uni}" aria-label="Unilateral (filas I y D) en ${esc(e.n)}"`, !!e.uni) : '',
+    !L.edit && conPeso ? `<button type="button" class="lv-pill ${pro ? '' : 'is-locked'}" data-act="live-warm" data-v="${i}" aria-label="Calentamiento para ${esc(e.n)}${pro ? '' : ' (Cadencia Pro)'}">${I.flame}<span>Calentar</span>${pro ? '' : '<span class="protag">Pro</span>'}</button>` : '',
+  ].join('');
   const opc = abierto ? `<div class="lex-desc" role="group" aria-label="Descanso entre series de ${esc(e.n)}">${DESC_OPC.map((sec) => `<button type="button" data-act="live-desc-set" data-v="${i}" data-s="${sec}" aria-pressed="${ds === sec}">${descTxt(sec)}</button>`).join('')}</div>` : '';
   const notaH = ed
     ? `<div class="lex-nota-ed"><input class="input" data-nota="${i}" maxlength="${NOTA_MAX}" value="${esc(st.notaBorr != null ? st.notaBorr : nota)}" placeholder="Ajuste de máquina, agarre o recordatorio..." enterkeyhint="done" aria-label="Nota fija de ${esc(e.n)}"><button type="button" class="btn small" data-act="live-nota-ok" data-v="${i}">Guardar</button></div>`
     : nota ? (L.edit ? `<p class="lex-nota">${I.note}<span>${esc(nota)}</span></p>` : `<button type="button" class="lex-nota" data-act="live-nota" data-v="${i}" aria-label="Nota de ${esc(e.n)}: ${esc(nota)}. Tocar para editar">${I.note}<span>${esc(nota)}</span></button>`) : '';
-  return fila + opc + notaH;
+  return `<div class="lv-tools" role="toolbar" aria-label="Herramientas de ${esc(e.n)}">${fila}</div>${opc}${notaH}`;
 }
+// Foto circular del ejercicio (abre el tutorial). Sin imagen de la biblioteca: la figura dibujada.
+const fotoEj = (e, x) => { const src = x && E.imgDb(x, 180); return `<button type="button" class="lv-foto" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : exThumb(x || { eq: 'corporal' })}</button>`; };
+/* ---------- (82) entreno activo: tipo de serie, menú del ejercicio, teclado propio y Cadencia Coach ---------- */
+// Hojas de la app que tapan el entreno: mientras estén abiertas no se pintan el teclado ni las hojas propias del entreno.
+const otraHoja = () => !!(st.progEj || st.exView || st.lib || st.discos || st.calentar || st.liveFin || st.codigo || st.pro || st.pf || st.limite || st.resumen || st.compartir || st.rutNuevos || st.postEnt);
+// Número de serie = botón que abre «Tipo de serie». Muestra W / D / F o el número de la serie de trabajo.
+function snBtn(e, i, j, s, wi, dos2) {
+  const tp = tipoSerie(s), letra = TIPOS_SERIE[tp] || String(wi + 1);
+  return `<button type="button" class="num sn lv-sn t-${tp}" data-act="live-tipo" data-v="${i}.${j}" aria-label="${s.w ? 'Serie de calentamiento' : `Serie ${wi + 1}`}: ${TIPO_NOMBRE[tp]}. Cambiar el tipo de serie">${letra}${dos2 ? '<b class="lado-t" aria-hidden="true">I</b>' : ''}</button>`;
+}
+function tipoSheetHTML() {
+  const T = st.lvTipo, ex = T && st.live.ex[T.i], s = ex && ex.s[T.j];
+  if (!s) return '';
+  const tp = tipoSerie(s), pro = esPro(), n = idxTrabajo(ex, T.j) + 1;
+  const op = (v, letra, sub, lock) => `<button type="button" class="tipo-op ${lock ? 'is-locked' : ''}" data-act="live-tipo-set" data-v="${v}" aria-pressed="${tp === v}"><span class="lv-sn t-${v}" aria-hidden="true">${letra}</span><span class="tipo-t"><b>${TIPO_NOMBRE[v]}</b><small>${sub}</small></span>${lock ? '<span class="protag">Pro</span>' : ''}</button>`;
+  return `<div class="sheet-back" data-act="live-tipo-close"></div>
+    <div class="sheet short lv tipo-sheet" role="dialog" aria-modal="true" aria-label="Tipo de serie">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>Tipo de serie</h2><button type="button" class="iconbtn" data-act="live-tipo-close" aria-label="Cerrar">${I.close}</button></div>
+      <div class="sheet-list">
+        <p class="small muted">${esc(ex.n)} · ${s.w ? 'calentamiento' : `serie ${n}`}</p>
+        ${op('normal', '1', 'Cuenta para récords y volumen.')}
+        ${op('warmup', 'W', 'No cuenta para récords ni volumen efectivo.')}
+        ${op('dropset', 'D', 'Bajas el peso y sigues sin descanso.', !pro)}
+        ${op('failure', 'F', 'Hasta el fallo: se apunta RIR 0.', !pro)}
+        <button type="button" class="btn block tipo-del" data-act="live-tipo-del">× Eliminar serie</button>
+      </div>
+    </div>`;
+}
+function menuSheetHTML() {
+  const i = st.lvMenu, ex = i != null && st.live.ex[i];
+  if (!ex) return '';
+  const fila = (act, ico, t, cls = '') => `<button type="button" class="menu-op ${cls}" data-act="${act}" data-v="${i}">${ico}<span>${t}</span></button>`;
+  return `<div class="sheet-back" data-act="live-menu-close"></div>
+    <div class="sheet short lv menu-sheet" role="dialog" aria-modal="true" aria-label="Opciones de ${esc(ex.n)}">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>${esc(ex.n)}</h2><button type="button" class="iconbtn" data-act="live-menu-close" aria-label="Cerrar">${I.close}</button></div>
+      <div class="sheet-list">
+        ${ex.tipo === 'cardio' ? '' : fila('live-hist', I.trend, 'Historial y analíticas')}
+        ${fila('live-swap', I.swap, 'Reemplazar ejercicio')}
+        ${fila('live-del', I.trash, 'Quitar ejercicio', 'del')}
+      </div>
+    </div>`;
+}
+
+// Teclado numérico propio (sin el del móvil). st.kp = { i, j, k: kg|reps|kgD|repsD|rir, nuevo } (nuevo: la primera tecla sustituye el valor).
+const kpOn = (i, j, k) => (st.kp && st.kp.i === i && st.kp.j === j && st.kp.k === k ? ' kp-on' : '');
+function kpInfo() {
+  const K = st.kp, L = st.live, ex = K && L && L.ex[K.i], s = ex && ex.s[K.j];
+  if (!s || ex.tipo === 'cardio' || st.lvTipo || st.lvMenu != null || st.ccOpen) return null;
+  if (K.k === 'rir' ? !esPro() || s.w : !livePlano(L) && hecha(s)) return null; // serie hecha: bloqueada hasta desmarcar el ✓ (el RIR se puede poner después)
+  return { K, ex, s };
+}
+function kpTitulo(ex, k) {
+  const lado = ex.uni ? (k.endsWith('D') ? ' · derecha' : ' · izquierda') : '';
+  if (k === 'rir') return 'RIR (repeticiones en reserva)';
+  if (k === 'reps' || k === 'repsD') return `Repeticiones${lado}`;
+  return ex.uni ? `Peso${lado} (kg)` : cargaLive(ex) === 'por_lado' ? 'Peso por lado (kg/lado)' : 'Peso (kg)';
+}
+function keypadHTML() {
+  const d = kpInfo();
+  if (!d) return '';
+  const { K, ex, s } = d, peso = K.k === 'kg' || K.k === 'kgD', paso = peso ? 2.5 : 1, pro = esPro(), pasoTxt = String(paso).replace('.', ',');
+  const tecla = (t, v, lbl) => `<button type="button" class="kp-k" data-act="live-kp-key" data-v="${v}" aria-label="${lbl || t}">${t}</button>`;
+  const rir = [0, 1, 2, 3].map((r) => `<button type="button" class="kp-rir ${pro ? '' : 'is-locked'}" data-act="live-kp-rir" data-v="${r}" aria-pressed="${String(s.rir) === String(r)}" aria-label="RIR ${r}${pro ? '' : ' (función Pro)'}">${r}</button>`).join('');
+  return `<div class="kp lv" id="kp" role="group" aria-label="Teclado numérico">
+    <div class="kp-top"><b>${kpTitulo(ex, K.k)}</b><small>${esc(ex.n)} · ${s.w ? 'calentamiento' : `serie ${idxTrabajo(ex, K.j) + 1}`}</small></div>
+    <div class="kp-body">
+      <div class="kp-grid">${'123456789'.split('').map((n) => tecla(n, n)).join('')}${peso ? tecla(',', '.', 'Coma decimal') : '<span></span>'}${tecla('0', '0')}${tecla('⌫', 'del', 'Borrar')}</div>
+      <div class="kp-side">
+        <button type="button" class="kp-hide" data-act="live-kp-hide" aria-label="Ocultar teclado">${I.down}</button>
+        <div class="kp-rirs" role="group" aria-label="RIR de esta serie"><span class="kp-rl" aria-hidden="true">RIR</span>${rir}</div>
+        <div class="kp-step"><button type="button" data-act="live-kp-step" data-v="-${paso}" aria-label="Restar ${pasoTxt}">−${pasoTxt}</button><button type="button" data-act="live-kp-step" data-v="${paso}" aria-label="Sumar ${pasoTxt}">+${pasoTxt}</button></div>
+        <button type="button" class="kp-next" data-act="live-kp-next">Siguiente</button>
+      </div>
+    </div>
+  </div>`;
+}
+// Volumen y 1RM en pantalla tras cambiar un valor (sin render: no se pierde el scroll).
+function livePintarTotales(i) {
+  const tt = liveTotals(), vEl = document.getElementById('live-vol'); if (vEl) vEl.textContent = `${nf(tt.vol)} kg`;
+  const sEl = document.getElementById('live-sets'); if (sEl) sEl.textContent = tt.sets;
+  const oEl = esPro() && root.querySelector(`[data-orm="${i}"]`);
+  if (oEl) { const h = ormHTML(st.live.ex[Number(i)]); oEl.innerHTML = h; oEl.hidden = !h; }
+}
+function kpEscribir(val) {
+  const d = kpInfo(); if (!d) return;
+  const { K, s } = d; s[K.k] = val; liveSave();
+  const el = root.querySelector(`[data-lv="${K.i}.${K.j}.${K.k}"]`); if (el) el.value = val;
+  livePintarTotales(K.i);
+}
+// Pulsación de una tecla sobre el valor actual (texto con coma decimal, como el resto del entreno).
+function kpTecla(cur, v, k, nuevo) {
+  cur = nuevo ? '' : String(cur == null ? '' : cur);
+  if (v === 'del') return cur.slice(0, -1);
+  if (k === 'rir') return Number(v) <= 5 ? v : cur;
+  if (v === '.') return cur.includes(',') ? cur : `${cur || '0'},`;
+  const peso = k === 'kg' || k === 'kgD';
+  if (/,\d{2}$/.test(cur) || cur.replace(',', '').length >= (peso ? 5 : 3)) return cur;
+  return cur === '0' ? v : cur + v;
+}
+const kpPaso = (cur, ph, paso, k) => {
+  const base = lleno(cur) ? num(cur) : num(ph), n = Math.max(0, Math.round(((Number.isFinite(base) ? base : 0) + paso) * 100) / 100);
+  return String(k === 'rir' ? Math.min(5, n) : n).replace('.', ',');
+};
+function kpActivar(lv) {
+  const [i, j, k] = lv.split('.'), antes = !!document.getElementById('kp');
+  st.kp = { i: Number(i), j: Number(j), k, nuevo: true };
+  if (!kpInfo()) { st.kp = null; return render(); }
+  if (!antes) render();
+  else {
+    root.querySelectorAll('.kp-on').forEach((x) => x.classList.remove('kp-on'));
+    const kpEl = document.getElementById('kp'); if (kpEl) kpEl.outerHTML = keypadHTML();
+  }
+  const el = root.querySelector(`[data-lv="${lv}"]`);
+  if (el) { el.classList.add('kp-on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+// «Siguiente»: el próximo campo de kg/reps en el orden de la pantalla (kg → reps → I/D → fila siguiente), sin RIR ni series hechas.
+function kpSiguiente() {
+  const K = st.kp, todos = [...root.querySelectorAll('.screen.live input[data-act="live-kp"]')], yo = `${K.i}.${K.j}.${K.k}`;
+  const desde = todos.findIndex((x) => x.dataset.lv === yo);
+  const sig = todos.slice(desde + 1).find((x) => !x.dataset.lv.endsWith('.rir') && !x.closest('.is-done'));
+  if (sig) return kpActivar(sig.dataset.lv);
+  st.kp = null; render();
+}
+
+// Cadencia Coach (Pro): st.cc = { start, msgs: [{ r: 'u'|'c', t, fuera }], txt, busy, err, quedan, limite } y st.ccOpen. Los mensajes viven solo en memoria y en esta sesión.
+function coachSesion() {
+  const L = st.live;
+  let rec = {};
+  try { const r = E.recuperacion(st.workouts); for (const [k, v] of Object.entries(r)) rec[E.MUSC_DET[k] || k] = Math.round(v); } catch (e) { rec = {}; }
+  return {
+    nombre: L.nombre, minutos: liveConReloj(L) ? minTranscurridos(L) : null, fatiga: rec,
+    ejercicios: L.ex.map((e) => (e.tipo === 'cardio' ? { n: e.n, cardio: true } : { n: e.n, carga: cargaLive(e), uni: !!e.uni, series: e.s.map((q) => ({ tipo: tipoSerie(q), kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: !!q.done })) })),
+  };
+}
+function coachSheetHTML() {
+  const C = st.cc;
+  if (!st.ccOpen || !C) return '';
+  const pro = esPro();
+  const head = `<div class="sheet-back" data-act="live-coach-close"></div>
+    <div class="sheet lv cc-sheet ${pro ? '' : 'short'}" role="dialog" aria-modal="true" aria-label="Cadencia Coach">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>Cadencia Coach</h2><button type="button" class="iconbtn" data-act="live-coach-close" aria-label="Cerrar">${I.close}</button></div>`;
+  if (!pro) return `${head}<div class="sheet-list cc-lock">
+      <span class="cc-ico" aria-hidden="true">${I.cadencia}</span><span class="protag">Pro</span>
+      <p><b>El chat en vivo durante el entreno es una función PRO.</b></p>
+      <p class="small muted">Pregunta por técnica, cargas, RIR, descansos o sustituciones y Cadencia Coach responde con los datos de esta sesión.</p>
+      <button type="button" class="btn block" data-act="pro-open" data-v="coach">Ver ventajas PRO</button>
+      <button type="button" class="btn ghost block" data-act="cod-open">Canjear código de invitación</button>
+    </div></div>`;
+  const off = C.busy || C.quedan === 0;
+  return `${head}<div class="sheet-list cc-list" id="cc-list" aria-live="polite">
+      ${C.msgs.length ? C.msgs.map((m) => `<p class="cc-m ${m.r === 'u' ? 'yo' : 'co'}${m.fuera ? ' fuera' : ''}">${esc(m.t)}</p>`).join('') : '<p class="small muted cc-vacio">Pregunta por técnica, cargas, RIR, descansos, sustituciones o recuperación. Cadencia Coach ve los ejercicios y las series de esta sesión.</p>'}
+      ${C.busy ? '<p class="cc-m co cc-busy" role="status">Pensando…</p>' : ''}
+      ${C.err ? `<p class="msg" role="alert">${esc(C.err)}</p>` : ''}
+    </div>
+    <div class="cc-foot">
+      <textarea class="input" data-cc rows="2" maxlength="500" placeholder="${C.quedan === 0 ? 'Mañana tendrás más mensajes' : 'Ej. ¿Subo a 82,5 kg en la siguiente?'}" aria-label="Mensaje para Cadencia Coach" ${C.quedan === 0 ? 'disabled' : ''}>${esc(C.txt)}</textarea>
+      <button type="button" class="btn" data-act="live-coach-send" ${off || C.txt.trim().length < 2 ? 'disabled' : ''}>Enviar</button>
+    </div>
+    ${C.quedan != null ? `<p class="small muted cc-q" role="status">Te quedan ${C.quedan} de ${C.limite} mensajes hoy.</p>` : ''}
+  </div>`;
+}
+const ccBajar = () => { const l = document.getElementById('cc-list'); if (l) l.scrollTop = l.scrollHeight; };
+async function coachEnviar() {
+  const C = st.cc, t = C ? C.txt.trim() : '';
+  if (!C || C.busy || t.length < 2 || !esPro()) return;
+  const historial = C.msgs.slice(-6).map((m) => ({ r: m.r, t: m.t }));
+  C.msgs.push({ r: 'u', t }); C.txt = ''; C.busy = true; C.err = ''; render(); ccBajar();
+  try {
+    const r = await api.coachChat({ mensaje: t, historial, sesion: coachSesion() });
+    C.msgs.push({ r: 'c', t: String(r.respuesta || ''), fuera: !!r.fuera });
+    if (Number.isFinite(r.quedan)) { C.quedan = r.quedan; C.limite = r.limite; }
+  } catch (e) {
+    C.msgs.pop(); C.txt = t; // el mensaje vuelve al campo para reintentar
+    C.err = errorText(e) || 'Cadencia Coach no ha respondido. Prueba otra vez.';
+    const dt = e && e.details; if (dt && dt.codigo === 'chat-limite') { C.quedan = 0; C.limite = dt.limite || C.limite; }
+  }
+  C.busy = false;
+  if (st.cc === C) { render(); ccBajar(); }
+}
+
+// Historial de un ejercicio (pestaña «Historial» de la hoja de progresión): sesión a sesión, con tipo de serie, carga, reps (o I/D) y RIR.
+function histEjHTML(n) {
+  const clave = E.claveEj(n), filas = [];
+  for (const w of [...st.workouts].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))) {
+    for (const e of w.ejercicios || []) {
+      if (E.exCardio(e) || E.claveEj(e.n) !== clave) continue;
+      const ss = (e.series || []).filter((q) => q && q.done !== false);
+      if (ss.length) filas.push({ w, e, ss });
+    }
+  }
+  if (!filas.length) return '<div class="prog-vacio"><b>Sin sesiones</b><span>Guarda un entreno con este ejercicio y aparecerá aquí.</span></div>';
+  const v = (x) => (x == null || x === '' ? '–' : ormTxt(Number(x) || 0));
+  return `<ul class="hist-ses">${filas.slice(0, 60).map(({ w, e, ss }) => {
+    const pl = !e.uni && E.cargaDe(e) === 'por_lado'; let k = 0;
+    return `<li><div class="hist-h"><b>${esc(progFecha(w.fecha))}</b><span class="small muted">${esc(w.nombre || '')}</span></div>
+      <table class="hist-tab"><thead><tr><th scope="col">Serie</th><th scope="col">${e.uni ? 'kg I / D' : pl ? 'kg/lado' : 'kg'}</th><th scope="col">${e.uni ? 'Repes I / D' : 'Repes'}</th><th scope="col">RIR</th></tr></thead>
+      <tbody>${ss.map((q) => {
+        const tp = tipoSerie(q), lbl = q.w ? 'W' : (k++, TIPOS_SERIE[tp] || String(k));
+        const kg = e.uni && !q.w ? `${v(q.kg)} / ${v(q.kgD != null ? q.kgD : q.kg)}` : v(q.kg), reps = e.uni && !q.w ? `${q.reps} / ${q.repsD != null ? q.repsD : q.reps}` : String(q.reps);
+        return `<tr><td><span class="lv-sn t-${tp}" aria-label="${TIPO_NOMBRE[tp]}">${lbl}</span></td><td class="num">${kg}</td><td class="num">${esc(reps)}</td><td class="num">${q.rir != null && q.rir !== '' ? esc(String(q.rir)) : '–'}</td></tr>`;
+      }).join('')}</tbody></table></li>`;
+  }).join('')}</ul>${filas.length > 60 ? `<p class="small muted">Se muestran las 60 últimas de ${filas.length}.</p>` : ''}`;
+}
+
 function viewLive() {
   const L = st.live, t = liveTotals(), today = liveIsToday(), plano = livePlano(L), pro = esPro();
   const fmtKg = (v) => (v ? String(v).replace('.', ',') : '');
@@ -2061,13 +2276,10 @@ function viewLive() {
     const x = E.ejercicio(e.n), uniOk = E.puedeUnilateral(e.n), conPeso = !x || x.eq !== 'corporal', car = cargaLive(e); // car: 'total' | 'por_lado' (qué es el kg que se escribe)
     return `<section class="lex ${i > 0 && L.ex[i - 1].superset ? 'ss-next' : ''} ${e.superset ? 'ss-first' : ''}">
       ${i > 0 && L.ex[i - 1].superset ? '<span class="ss-tag">Superserie</span>' : ''}
-      <div class="lex-head"><button type="button" class="rx-view lex-view" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Ver cómo se hace ${esc(e.n)}">${exThumb(x || { eq: 'corporal' })}
-        <span class="lex-t"><b>${esc(e.n)}</b><span class="small muted">${x ? E.MUSCULOS[x.m] : ''}${e.obj ? ` · Objetivo ${esc(e.obj)}` : ''}</span>${esPro() ? `<span class="orm" data-orm="${i}" ${ormHTML(e) ? '' : 'hidden'}>${ormHTML(e)}</span>` : ''}</span></button>
-        <button type="button" class="iconbtn" data-act="live-swap" data-v="${i}" aria-label="Cambiar ${esc(e.n)}">${I.swap}</button>
-        <button type="button" class="iconbtn" data-act="live-del" data-v="${i}" aria-label="Quitar ${esc(e.n)}">${I.trash}</button></div>
-      ${liveHerramientasHTML(e, i, L, plano, pro, conPeso)}
-      ${uniOk ? `<div class="seg mini" role="group" aria-label="Lados"><button type="button" data-act="live-uni" data-v="${i}" data-u="0" aria-pressed="${!e.uni}">Ambos lados</button><button type="button" data-act="live-uni" data-v="${i}" data-u="1" aria-pressed="${!!e.uni}">Unilateral</button></div>` : ''}
-      ${conPeso || e.uni ? `<p class="lados-nota small muted">${cargaNota(e)}</p>` : ''}
+      <div class="lex-head lv-head">${fotoEj(e, x)}
+        <span class="lex-t"><b>${esc(e.n)}</b><span class="small muted">${x ? E.MUSCULOS[x.m] : ''}${e.obj ? ` · Objetivo ${esc(e.obj)}` : ''}</span>${esPro() ? `<span class="orm" data-orm="${i}" ${ormHTML(e) ? '' : 'hidden'}>${ormHTML(e)}</span>` : ''}</span>
+        <button type="button" class="iconbtn" data-act="live-menu" data-v="${i}" aria-label="Más opciones de ${esc(e.n)}">${I.more}</button></div>
+      ${liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk)}
       <div class="ltab ${plano ? 'simple' : ''}">
         <div class="lrow-h"><span>Serie</span><span>Anterior</span>${e.uni ? '<span class="kgh">kg (por lado)</span>' : conPeso ? `<button type="button" class="kg-pill" data-act="live-carga" data-v="${i}" aria-label="Los kilos son ${car === 'por_lado' ? 'de un solo lado' : 'el peso total'} en ${esc(e.n)}. Tocar para cambiar a ${car === 'por_lado' ? 'peso total' : 'peso por lado'}">kg (${car === 'por_lado' ? 'por lado' : 'total'})</button>` : '<span>kg</span>'}<span>Reps</span>${plano ? '' : '<span></span>'}</div>
         ${e.s.map((s, j) => { const wi = idxTrabajo(e, j), p = s.w ? null : e.prev[wi]; const sg = sugSerie(e, j); const phKg = sg ? (sg.kg ? fmtKg(sg.kg) : 'kg') : p && p.kg ? fmtKg(p.kg) : '–'; const phR = sg ? String(sg.reps) : p ? String(p.reps) : s.w ? '–' : e.objReps || '–'; const pc = sg ? ' ph-sug' : ''; const sug = plano || s.w ? '' : sugerencia(e, s); const fin = !plano && !!s.done, lk = fin ? ' readonly tabindex="-1" aria-readonly="true"' : ''; const dos2 = e.uni && !s.w; // dos2: serie desdoblada en Izquierda y Derecha
@@ -2077,16 +2289,16 @@ function viewLive() {
           const pD = p ? `${(p.kgD != null ? p.kgD : p.kg) ? fmtKg(p.kgD != null ? p.kgD : p.kg) + ' × ' : ''}${p.repsD != null ? p.repsD : p.reps}` : '—';
           const phKgD = lleno(s.kg) ? s.kg : phKg, phRD = lleno(s.reps) ? s.reps : phR;
           return `<div class="lset ${s.w ? 'is-w' : ''} ${fin ? 'on is-done' : ''} ${dos2 ? 'lset-i' : ''}">
-          ${s.w ? '<span class="num sn sn-w" title="Calentamiento" aria-label="Serie de calentamiento">W</span>' : `<span class="num sn">${wi + 1}${dos2 ? '<b class="lado-t" aria-hidden="true">I</b>' : ''}</span>`}
+          ${snBtn(e, i, j, s, wi, dos2)}
           <span class="prev">${pI}</span>
-          <input class="input${pc}" data-lv="${i}.${j}.kg" inputmode="decimal" value="${esc(s.kg)}" placeholder="${esc(phKg)}"${lk} aria-label="Kilos${kgAria}${dos2 ? ' del lado izquierdo' : ''} serie ${j + 1} de ${esc(e.n)}">
-          <input class="input${pc}" data-lv="${i}.${j}.reps" inputmode="numeric" value="${esc(s.reps)}" placeholder="${esc(phR)}"${lk} aria-label="Repeticiones${dos2 ? ' del lado izquierdo' : ''} serie ${j + 1} de ${esc(e.n)}">
+          <input class="input${pc}${kpOn(i, j, 'kg')}" data-lv="${i}.${j}.kg" data-act="live-kp" readonly inputmode="none" value="${esc(s.kg)}" placeholder="${esc(phKg)}"${lk} aria-label="Kilos${kgAria}${dos2 ? ' del lado izquierdo' : ''} serie ${j + 1} de ${esc(e.n)}">
+          <input class="input${pc}${kpOn(i, j, 'reps')}" data-lv="${i}.${j}.reps" data-act="live-kp" readonly inputmode="none" value="${esc(s.reps)}" placeholder="${esc(phR)}"${lk} aria-label="Repeticiones${dos2 ? ' del lado izquierdo' : ''} serie ${j + 1} de ${esc(e.n)}">
           ${dos2 ? (plano ? '' : '<span></span>') : chk}
         </div>${dos2 ? `<div class="lset lset-d ${fin ? 'on is-done' : ''}">
           <span class="num sn sn-d" aria-hidden="true">D</span>
           <span class="prev">${pD}</span>
-          <input class="input${pc}" data-lv="${i}.${j}.kgD" inputmode="decimal" value="${esc(s.kgD == null ? '' : s.kgD)}" placeholder="${esc(phKgD)}"${lk} aria-label="Kilos del lado derecho serie ${j + 1} de ${esc(e.n)}">
-          <input class="input${pc}" data-lv="${i}.${j}.repsD" inputmode="numeric" value="${esc(s.repsD == null ? '' : s.repsD)}" placeholder="${esc(phRD)}"${lk} aria-label="Repeticiones del lado derecho serie ${j + 1} de ${esc(e.n)}">
+          <input class="input${pc}${kpOn(i, j, 'kgD')}" data-lv="${i}.${j}.kgD" data-act="live-kp" readonly inputmode="none" value="${esc(s.kgD == null ? '' : s.kgD)}" placeholder="${esc(phKgD)}"${lk} aria-label="Kilos del lado derecho serie ${j + 1} de ${esc(e.n)}">
+          <input class="input${pc}${kpOn(i, j, 'repsD')}" data-lv="${i}.${j}.repsD" data-act="live-kp" readonly inputmode="none" value="${esc(s.repsD == null ? '' : s.repsD)}" placeholder="${esc(phRD)}"${lk} aria-label="Repeticiones del lado derecho serie ${j + 1} de ${esc(e.n)}">
           ${chk}
         </div>` : ''}${s.w ? '' : bestiaHTML(e, i, j, s)}${sug ? `<p class="lsug">${sug}</p>` : ''}`; }).join('')}
       </div>
@@ -2098,10 +2310,12 @@ function viewLive() {
         : `<button type="button" class="ss-btn is-locked" data-act="live-lock" aria-disabled="true">${I.lock} Superserie · Pro</button>`) : ''}
     </section>`;
   }).join('');
-  return `<div class="screen live">
+  const kp = otraHoja() ? '' : keypadHTML();
+  return `<div class="screen live ${kp ? 'kp-open' : ''}">
     <div class="live-top">
       <button type="button" class="ob-back" data-act="live-min" aria-label="Minimizar">${I.down}</button>
       ${liveTitleHTML(L)}
+      ${plano ? '' : `<button type="button" class="lv-coach" data-act="live-coach" aria-label="Cadencia Coach: pregunta durante el entreno${pro ? '' : ' (Pro)'}">${I.cadencia}</button>`}
       <button type="button" class="btn small" data-act="live-fin">${plano ? 'Guardar' : 'Finalizar'}</button>
     </div>
     <div class="live-stats ${plano ? 'two' : ''}">
@@ -2115,7 +2329,8 @@ function viewLive() {
     ${L.msg ? `<div class="msg" role="alert" id="live-msg">${esc(L.msg)}</div>` : ''}
     <button type="button" class="link center" data-act="live-discard">${L.edit ? 'Cancelar edición' : 'Descartar entrenamiento'}</button>
     ${plano ? '' : restHTML()}
-  </div>`;
+    ${kp}
+  </div>${otraHoja() ? '' : tipoSheetHTML() + menuSheetHTML() + coachSheetHTML()}`;
 }
 const liveBarHTML = () => `<button type="button" class="livebar" data-act="live-open"><span class="dot"></span><span><b>${esc(st.live.nombre)}</b><span class="small"><span id="live-bar-t">${liveIsToday() ? fmtClock(Date.now() - st.live.start) : 'En curso'}</span><span id="live-bar-rest"></span></span></span><span class="small">Volver</span></button>`;
 
@@ -2273,7 +2488,8 @@ function liveRecoger() {
       const reps = Math.round(num(s.reps)), kg = String(s.kg).trim() ? num(s.kg) : 0;
       if (!(reps >= 1 && reps <= 200) || !(kg >= 0 && kg <= 600)) return fail(`Revisa la serie ${s.w ? 'de calentamiento' : idxTrabajo(ex, j) + 1} de «${ex.n}»: repeticiones entre 1 y 200 y kilos entre 0 y 600.`);
       const q = { kg: Math.round(kg * 10) / 10, reps };
-      if (s.w) { q.w = true; series.push(q); continue; } // calentamiento: se guarda marcado, no cuenta en estadísticas
+      if (s.w) { q.w = true; q.setType = 'warmup'; series.push(q); continue; } // calentamiento: se guarda marcado, no cuenta en estadísticas
+      const tp = tipoSerie(s); q.setType = esPro() || tp === 'normal' ? tp : 'normal'; // (82) D y F son de Pro, como el RIR y el drop set
       if (ex.uni) { // Unilateral: kg/reps = Izquierda · kgD/repsD = Derecha (lo vacío copia la Izquierda)
         const rD = String(s.repsD == null ? '' : s.repsD).trim() ? Math.round(num(s.repsD)) : reps, kD = String(s.kgD == null ? '' : s.kgD).trim() ? num(s.kgD) : kg;
         if (!(rD >= 1 && rD <= 200) || !(kD >= 0 && kD <= 600)) return fail(`Revisa el lado derecho de la serie ${idxTrabajo(ex, j) + 1} de «${ex.n}»: repeticiones entre 1 y 200 y kilos entre 0 y 600.`);
@@ -2642,6 +2858,7 @@ root.addEventListener('click', async (e) => {
   if (act === 'vol-modo') { st.volModo = v; render(); const n = root.querySelector(`[data-act="vol-modo"][data-v="${v}"]`); if (n) n.focus({ preventScroll: true }); return; }
   if (act === 'prog-open') return progAbrir(b.dataset.n);
   if (st.progEj && act === 'prog-close') { st.progEj = null; return render(); }
+  if (st.progEj && act === 'prog-tab') { st.progEj.t = v === 'historial' ? 'historial' : 'resumen'; return render(); }
   if (st.progEj && act === 'prog-met') { st.progEj.m = v; st.progEj.i = null; return progRefrescar(`[data-act="prog-met"][data-v="${v}"]`); }
   if (st.progEj && act === 'prog-rango') { st.progEj.r = v; st.progEj.i = null; return progRefrescar(`[data-act="prog-rango"][data-v="${v}"]`); }
   if (st.progEj && act === 'prog-punto') return progTocar(e, b);
@@ -2850,11 +3067,52 @@ root.addEventListener('click', async (e) => {
 
   // entrenamiento en directo
   if (Lv && act.startsWith('live-')) {
-    if (act === 'live-min') { st.liveMin = true; render(); return window.scrollTo(0, 0); }
+    if (act === 'live-min') { st.liveMin = true; st.kp = null; render(); return window.scrollTo(0, 0); }
     if (act === 'live-open') { st.liveMin = false; render(); return window.scrollTo(0, 0); }
     if (act === 'live-lib') return libOpen({ mode: 'add', ctx: 'live' });
-    if (act === 'live-swap') { st.notaEd = st.descSel = null; return libOpen({ mode: 'swap', ctx: 'live', i: Number(v) }); }
-    if (act === 'live-del') { Lv.ex.splice(Number(v), 1); st.notaEd = st.descSel = null; liveSave(); return render(); }
+    if (act === 'live-swap') { st.notaEd = st.descSel = st.lvMenu = st.kp = null; return libOpen({ mode: 'swap', ctx: 'live', i: Number(v) }); }
+    if (act === 'live-del') { Lv.ex.splice(Number(v), 1); st.notaEd = st.descSel = st.lvMenu = st.kp = null; liveSave(); return render(); }
+    // (82) menú ⋮, historial, tipo de serie, teclado propio y Cadencia Coach
+    if (act === 'live-menu') { st.lvMenu = Number(v); st.kp = null; return render(); }
+    if (act === 'live-menu-close') { st.lvMenu = null; return render(); }
+    if (act === 'live-hist') { const ex = Lv.ex[Number(v)]; st.lvMenu = null; st.kp = null; if (ex) return progAbrir(ex.n); return render(); }
+    if (act === 'live-tipo') { const [i, j] = v.split('.').map(Number); st.lvTipo = { i, j }; st.kp = null; return render(); }
+    if (act === 'live-tipo-close') { st.lvTipo = null; return render(); }
+    if (act === 'live-tipo-set' && st.lvTipo) {
+      const T = st.lvTipo, ex = Lv.ex[T.i], q = ex && ex.s[T.j];
+      if (q && (v === 'dropset' || v === 'failure') && !esPro()) { toast('Función Pro'); return; }
+      if (q && Object.prototype.hasOwnProperty.call(TIPOS_SERIE, v)) { q.setType = v; q.w = v === 'warmup'; q.dropset = v === 'dropset'; if (v === 'failure') q.rir = '0'; liveSave(); }
+      st.lvTipo = null; return render();
+    }
+    if (act === 'live-tipo-del' && st.lvTipo) {
+      const T = st.lvTipo, ex = Lv.ex[T.i];
+      if (ex && ex.s[T.j]) { ex.s.splice(T.j, 1); if (!ex.s.length) ex.s.push({ kg: '', reps: '', done: false, rir: '', dropset: false }); liveSave(); }
+      st.lvTipo = null; return render();
+    }
+    if (act === 'live-kp') { const [, , k] = b.dataset.lv.split('.'); if (k === 'rir' && !esPro()) { toast('Función Pro'); return; } return kpActivar(b.dataset.lv); }
+    if (act === 'live-kp-hide') { st.kp = null; return render(); }
+    if (act === 'live-kp-next') { if (st.kp) kpSiguiente(); return; }
+    if (act === 'live-kp-key' || act === 'live-kp-step') {
+      const d = kpInfo(); if (!d) return;
+      const { K, s: q } = d, el = root.querySelector(`[data-lv="${K.i}.${K.j}.${K.k}"]`);
+      const val = act === 'live-kp-key' ? kpTecla(q[K.k], v, K.k, K.nuevo) : kpPaso(q[K.k], el && el.placeholder, Number(v), K.k);
+      K.nuevo = false; return kpEscribir(val);
+    }
+    if (act === 'live-kp-rir') {
+      if (!esPro()) { toast('Función Pro'); return; }
+      const d = kpInfo(); if (!d) return;
+      const { K, s: q } = d; q.rir = String(q.rir) === v ? '' : v; liveSave(); // volver a pulsar el mismo lo quita
+      const el = root.querySelector(`[data-lv="${K.i}.${K.j}.rir"]`); if (el) el.value = q.rir;
+      root.querySelectorAll('.kp-rir').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === q.rir)));
+      return;
+    }
+    if (act === 'live-coach') {
+      if (!st.cc || st.cc.start !== Lv.start) st.cc = { start: Lv.start, msgs: [], txt: '', busy: false, err: '', quedan: null, limite: 15 };
+      st.ccOpen = true; st.kp = null; render();
+      const t = root.querySelector('[data-cc]'); if (t && !st.cc.msgs.length) t.focus(); ccBajar(); return;
+    }
+    if (act === 'live-coach-close') { st.ccOpen = false; return render(); }
+    if (act === 'live-coach-send') return void coachEnviar();
     if (act === 'live-set-add') {
       const ex = Lv.ex[Number(v)], last = ex.s[ex.s.length - 1] || { kg: '' };
       // Cinta: copia velocidad e inclinación del intervalo anterior (lo escrito o, si está vacío, su referencia en gris).
@@ -2863,7 +3121,7 @@ root.addEventListener('click', async (e) => {
       ex.s.push(ex.cm === 'cinta' ? intervaloCinta(ant) : ex.tipo === 'cardio' ? bloqueCardio(last.int) : { kg: last.kg, reps: '', ...(ex.uni ? { kgD: last.kgD == null ? last.kg : last.kgD, repsD: '' } : {}), done: false, rir: '', dropset: false });
       liveSave(); return render();
     }
-    if (act === 'live-set-del') { const ex = Lv.ex[Number(v)]; if (ex.s.length > 1) ex.s.pop(); liveSave(); return render(); }
+    if (act === 'live-set-del') { const ex = Lv.ex[Number(v)]; if (ex.s.length > 1) ex.s.pop(); st.kp = null; liveSave(); return render(); }
     if (act === 'live-done') {
       const [i, j] = v.split('.').map(Number), ex = Lv.ex[i], s = ex.s[j], car = ex.tipo === 'cardio';
       const on = hecha(s);
@@ -2900,7 +3158,6 @@ root.addEventListener('click', async (e) => {
       return render();
     }
     if (act === 'live-w-del') { const ex = Lv.ex[Number(v)]; ex.s = ex.s.filter((q) => !q.w); if (!ex.s.length) ex.s.push({ kg: '', reps: '', done: false, rir: '', dropset: false }); liveSave(); return render(); }
-    if (act === 'live-drop') { if (!esPro()) { toast('Función Pro'); return; } const [i, j] = v.split('.').map(Number), q = Lv.ex[i].s[j]; q.dropset = !q.dropset; liveSave(); return render(); }
     if (act === 'live-sup') { if (!esPro()) { toast('Función Pro'); return; } const ex = Lv.ex[Number(v)]; if (Number(v) < Lv.ex.length - 1) ex.superset = !ex.superset; liveSave(); return render(); }
     if (act === 'live-carga') { // kg (total) ⇄ kg (por lado): se recuerda por ejercicio en el perfil (`cargaEj`), salvo al editar un entreno pasado
       const ex = Lv.ex[Number(v)]; if (ex.uni) return;
@@ -2912,8 +3169,8 @@ root.addEventListener('click', async (e) => {
       }
       return render();
     }
-    if (act === 'live-uni') { Lv.ex[Number(v)].uni = b.dataset.u === '1'; liveSave(); return render(); }
-    if (act === 'live-fin') { st.rest = null; st.notaEd = st.descSel = null; return liveAbrirFin(); }
+    if (act === 'live-uni') { Lv.ex[Number(v)].uni = b.dataset.u === '1'; st.kp = null; liveSave(); return render(); }
+    if (act === 'live-fin') { st.rest = null; st.notaEd = st.descSel = st.kp = null; return liveAbrirFin(); }
     if (act === 'live-discard') {
       if (!window.confirm(Lv.edit ? '¿Salir sin guardar los cambios?' : '¿Descartar este entrenamiento? Se perderán las series apuntadas.')) return;
       st.live = null; st.liveMin = false; st.rest = null; st.notaEd = st.descSel = null; liveSave(); render(); toast(Lv.edit ? 'Edición cancelada' : 'Entrenamiento descartado'); return;
@@ -3009,7 +3266,7 @@ root.addEventListener('click', async (e) => {
               s: e.series.map((q) => ({ ...intervaloCinta(), ...Object.fromEntries(['tiempo', 'velocidad', 'inclinacion'].filter((k) => E.cv(q, k) != null).map((k) => [k, String(E.cv(q, k)).replace('.', ',')])), completada: true })) }
             : { n: e.n, m: 'cardio', tipo: 'cardio', cm: E.modoCardio(e.n), obj: '', objReps: '', uni: false, prev: [], superset: false,
               s: e.series.map((q) => ({ ...bloqueCardio(q.int), ...Object.fromEntries(CAMPOS_NUM.filter((k) => q[k] != null).map((k) => [k, String(q[k]).replace('.', ',')])), done: true })) })
-          : { n: e.n, m: (E.ejercicio(e.n) || {}).m || '', obj: '', objReps: '', uni: !!e.uni, carga: E.cargaDe(e), prev: [], superset: e.series.some((q) => q.isSuperset), s: e.series.map((q) => ({ w: !!q.w, kg: q.kg ? String(q.kg).replace('.', ',') : '', reps: String(q.reps), ...(e.uni && !q.w ? { kgD: q.kgD != null ? (q.kgD ? String(q.kgD).replace('.', ',') : '') : (q.kg ? String(q.kg).replace('.', ',') : ''), repsD: String(q.repsD != null ? q.repsD : q.reps) } : {}), done: true, rir: q.rir != null ? String(q.rir) : '', dropset: !!q.isDropSet })) })) };
+          : { n: e.n, m: (E.ejercicio(e.n) || {}).m || '', obj: '', objReps: '', uni: !!e.uni, carga: E.cargaDe(e), prev: [], superset: e.series.some((q) => q.isSuperset), s: e.series.map((q) => ({ w: !!q.w, kg: q.kg ? String(q.kg).replace('.', ',') : '', reps: String(q.reps), ...(e.uni && !q.w ? { kgD: q.kgD != null ? (q.kgD ? String(q.kgD).replace('.', ',') : '') : (q.kg ? String(q.kg).replace('.', ',') : ''), repsD: String(q.repsD != null ? q.repsD : q.reps) } : {}), done: true, rir: q.rir != null ? String(q.rir) : '', dropset: !!q.isDropSet, ...(q.setType ? { setType: q.setType } : {}) })) })) };
       st.liveMin = false; st.wkHist = false; st.wkMod = false; liveSave(); render(); window.scrollTo(0, 0); return;
     }
     st.wk = { orig: x, id: x.id, fecha: x.fecha, tipo: x.tipo, nombre: x.nombre || '', min: String(x.min || ''), km: x.km ? String(x.km) : '', elev: x.elev ? String(x.elev) : '', pulso: x.pulso ? String(x.pulso) : '', np: x.np ? String(x.np) : '', bici: x.bici, esf: x.esf || 2, msg: '', saving: false };
@@ -3041,15 +3298,13 @@ root.addEventListener('input', (e) => {
   if (st.liveFin && t.dataset.fin) { t.value = t.value.replace(/\D/g, '').slice(0, 2); st.liveFin[t.dataset.fin] = t.value; return; }
   if (st.live && t.dataset.nota != null) { st.notaBorr = t.value; return; } // borrador de la nota: sin render
   if (st.live && t.dataset.livename != null) { st.live.nombre = t.value; st.live.custom = true; liveSave(); return; }
+  if (st.cc && t.dataset.cc != null) { st.cc.txt = t.value.slice(0, 500); const bb = document.querySelector('[data-act="live-coach-send"]'); if (bb) bb.disabled = st.cc.busy || st.cc.quedan === 0 || st.cc.txt.trim().length < 2; return; }
   if (st.live && t.dataset.lv) {
     const [i, j, k] = t.dataset.lv.split('.');
     if (k === 'rir') { if (!esPro()) return; t.value = t.value.replace(/[^0-5]/g, '').slice(-1); }
     const q = st.live.ex[Number(i)].s[Number(j)];
     if (k !== 'rir' && !livePlano(st.live) && hecha(q)) { t.value = q[k] == null ? '' : q[k]; return; } // serie completada: bloqueada hasta desmarcar el ✓
-    q[k] = t.value; liveSave();
-    const tt = liveTotals(), vEl = document.getElementById('live-vol'); if (vEl) vEl.textContent = `${nf(tt.vol)} kg`;
-    const oEl = esPro() && root.querySelector(`[data-orm="${i}"]`);
-    if (oEl) { const h = ormHTML(st.live.ex[Number(i)]); oEl.innerHTML = h; oEl.hidden = !h; }
+    q[k] = t.value; liveSave(); livePintarTotales(i);
     return;
   }
   if (st.rmod && t.dataset.rm != null) { // texto de la petición: se guarda sin repintar (no pierde el foco) y activa o desactiva «Proponer cambios»

@@ -219,6 +219,8 @@ async function firebaseBackend(config) {
     // Ajustes de la rutina propuesta con IA (Gemini) a través de «ajustarRutina»: { modo:'estado' } = cuántos ajustes quedan hoy; con { rutina, catalogo, contexto, instruccion } devuelve la rutina modificada.
     // El contador diario (3 sin Pro, 10 con Pro) lo lleva el servidor.
     async ajustarRutina(data) { return cf('ajustarRutina', data, 95000); },
+    // Cadencia Coach durante el entreno (82): { mensaje, historial, sesion } → { respuesta, fuera, quedan, limite }. Solo Pro; 15 mensajes/día en el servidor.
+    async coachChat(data) { return cf('coachChat', data, 95000); },
     // Strava a través de la Cloud Function «strava» (conectar, actividades, desconectar). Los tokens nunca llegan al móvil.
     async strava(data) { return cf('strava', data, 60000); },
     // Referidos (todo lo decide el servidor): su código, canjear el de un amigo y reclamar una semana por hito.
@@ -415,6 +417,8 @@ function localBackend() {
     },
     local: true, // modo prueba: el Coach AI devuelve un ejemplo y lo guarda la propia app
     async coach() { throw err('local/no-ia'); },
+    // Modo prueba: respuesta simulada (una prueba automática puede sustituirla con globalThis.cadenciaCoachChatPrueba).
+    async coachChat(data) { if (typeof globalThis.cadenciaCoachChatPrueba === 'function') return globalThis.cadenciaCoachChatPrueba(data); return { respuesta: 'Modo prueba (sin servidor de IA): aquí verías la respuesta de Cadencia Coach sobre tu sesión.', fuera: false, quedan: 14, limite: 15 }; },
     // Ajustes de rutina con IA en modo prueba: mismo contador diario que el servidor (3 sin Pro, 10 con Pro; guardado en este dispositivo) y una respuesta SIMULADA
     // (sube una serie al primer ejercicio de fuerza) para poder ver cómo se aplica un ajuste. Una prueba automática puede sustituirla con globalThis.cadenciaAjusteRutinaPrueba.
     async ajustarRutina(data) {
