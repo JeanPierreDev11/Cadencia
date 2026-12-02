@@ -29,7 +29,7 @@
   --up: #22E57B; --down: #FF4538;
   --dial-trk: #1d1d1d; --sil-off: #2e2e2e; --map-bg: #111;
   --map-filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.92) saturate(.6);
-  --ex-gif-filter: invert(1); --ex-frame: #000000; /* GIFs de ejercicios invertidos en oscuro (blanco→negro, rojo→cian) */
+  --ex-gif-filter: invert(1); --ex-frame: #000000; /* GIF del tutorial invertido en oscuro (blanco→negro, rojo→cian) */
   color-scheme: dark;
   --card-bg: #1A1A1A; --card-bg2: #262626; --card-ink: #FFFFFF; --card-mute: #9a9a9a; --card-press: #222222; --card-sh: none; --ring-trk: #333333; --blend: lighten; --an-b1: #1f1f1f; --an-b2: #4b4b4b;
 }
@@ -3151,9 +3151,7 @@ html:has(.screen.live), body:has(.screen.live) { background: var(--bg-primary); 
   .lp-foot .legal-links.lp-legal { justify-self: end; }
 }
 
-/* GIFs de ejercicios: solo en modo oscuro se invierten (--ex-gif-filter) y su marco pasa a negro para fundirse con la tarjeta.
-   --ex-frame vale «initial» en claro, así que var() cae al fondo de siempre. */
-.exercise-gif { filter: var(--ex-gif-filter, none); }
-.exv-hero:has(> .exercise-gif) { background: var(--ex-frame, rgba(255, 255, 255, .06)); border-color: var(--ex-frame, rgba(255, 255, 255, .1)); }
-.det-hero-db { background: var(--ex-frame, var(--card-bg)); }
-.lv-foto:has(> .exercise-gif) { background: var(--ex-frame, #fff); }
+/* GIF del modal de tutorial: solo en oscuro se invierte (--ex-gif-filter) y su marco pasa a negro para fundirse con la tarjeta.
+   Las miniaturas y el detalle de biblioteca se quedan con los colores originales. --ex-frame vale «initial» en claro: var() cae al fondo de siempre. */
+.exercise-tutorial-gif { filter: var(--ex-gif-filter, none); }
+.exv-hero:has(> .exercise-tutorial-gif) { background: var(--ex-frame, rgba(255, 255, 255, .06)); border-color: var(--ex-frame, rgba(255, 255, 255, .1)); }

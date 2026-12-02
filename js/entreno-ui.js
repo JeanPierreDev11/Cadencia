@@ -1550,7 +1550,7 @@ const exThumb = (x) => {
   x = x || { eq: 'corporal' };
   if (E.tipoEjercicio(x) === 'cardio') return `<span class="thumb thumb-cardio" aria-hidden="true">${I.heart}</span>`;
   const i3 = E.imgDb(x, 180), k = E.musculosDet(x).p[0] || GRUPO_MAP[x.m];
-  return `<span class="thumb">${i3 ? `<img class="exdb exercise-gif" src="${esc(i3)}" alt="" loading="lazy" decoding="async">` : anatomia(x, MUSC_ESPALDA.has(k) ? 'back' : 'front')}</span>`;
+  return `<span class="thumb">${i3 ? `<img class="exdb" src="${esc(i3)}" alt="" loading="lazy" decoding="async">` : anatomia(x, MUSC_ESPALDA.has(k) ? 'back' : 'front')}</span>`;
 };
 
 // o = { mode: 'add' | 'swap', ctx: 're' | 'live', d, i }
@@ -1605,7 +1605,7 @@ function libListHTML() {
     const imgdb = E.imgDb(x, 180);
     out += `<div class="lcard ${on ? 'on' : ''} ${inUse ? 'used' : ''}">
       <button type="button" class="lc-main" data-act="lib-pick" data-n="${esc(x.n)}" ${inUse ? 'disabled' : ''} aria-label="${esc(x.n)}${inUse ? ' (ya está en la sesión)' : ''}">
-        <span class="lc-img ${E.tipoEjercicio(x) === 'cardio' ? 'lc-cardio' : ''}">${imgdb ? `<img class="exdb exercise-gif" src="${esc(imgdb)}" alt="" loading="lazy" decoding="async">` : E.tipoEjercicio(x) === 'cardio' ? I.heart : anatomia(x)}</span>
+        <span class="lc-img ${E.tipoEjercicio(x) === 'cardio' ? 'lc-cardio' : ''}">${imgdb ? `<img class="exdb" src="${esc(imgdb)}" alt="" loading="lazy" decoding="async">` : E.tipoEjercicio(x) === 'cardio' ? I.heart : anatomia(x)}</span>
         <b class="lc-n">${esc(x.n)}</b><span class="lc-m">${esc(E.MUSCULOS[x.m] || '')}${x.propio ? ' · Tuyo' : ''}</span></button>
       <button type="button" class="lc-ico lc-bm ${saved ? 'on' : ''}" data-act="lib-fav" data-n="${esc(x.n)}" aria-pressed="${saved}" aria-label="${saved ? 'Quitar de guardados' : 'Guardar'} ${esc(x.n)}">${BM_ICO(saved)}</button>
       <button type="button" class="lc-ico lc-info" data-act="lib-det" data-n="${esc(x.n)}" aria-label="Ver cómo se hace ${esc(x.n)}">?</button>
@@ -1629,7 +1629,7 @@ function libDetHTML(x) {
   const on = L.sel.includes(x.n);
   return `<div class="sheet-head"><button type="button" class="iconbtn" data-act="lib-det-close" aria-label="Volver">${I.back}</button><h2 class="det-title">${esc(x.n)}</h2><span style="width:36px"></span></div>
     <div class="sheet-list det">
-      <div class="det-hero ${E.tipoEjercicio(x) === 'cardio' ? 'lc-cardio' : ''} ${i3 ? 'det-hero-db' : ''}">${i3 ? `<img class="exdb exercise-gif" src="${esc(i3)}" alt="${esc(x.n)}">` : E.tipoEjercicio(x) === 'cardio' ? I.heart : anatomia(x)}</div>
+      <div class="det-hero ${E.tipoEjercicio(x) === 'cardio' ? 'lc-cardio' : ''} ${i3 ? 'det-hero-db' : ''}">${i3 ? `<img class="exdb" src="${esc(i3)}" alt="${esc(x.n)}">` : E.tipoEjercicio(x) === 'cardio' ? I.heart : anatomia(x)}</div>
       <div class="det-body">
         <div class="det-mus">
           ${p.length ? `<p><span class="dot mp"></span><b>Principal:</b> ${esc(p.map((k) => E.MUSC_DET[k]).join(', '))}</p>` : ''}
@@ -1690,7 +1690,7 @@ function exViewHTML() {
       <div class="sheet-grab"></div>
       <div class="sheet-head"><h2 class="det-title">${esc(x.n)}</h2><button type="button" class="iconbtn" data-act="ex-close" aria-label="Cerrar">${I.close}</button></div>
       <div class="sheet-list exv">
-        <div class="exv-hero ${cardio ? 'lc-cardio' : ''}">${i3 ? `<img class="exdb exercise-gif" src="${esc(i3)}" alt="${esc(x.n)}">` : cardio ? I.heart : anatomia(x)}</div>
+        <div class="exv-hero ${cardio ? 'lc-cardio' : ''}">${i3 ? `<img class="exdb exercise-tutorial-gif" src="${esc(i3)}" alt="${esc(x.n)}">` : cardio ? I.heart : anatomia(x)}</div>
         ${!cardio && E.progresionEjercicio(st.workouts, n).total ? `<button type="button" class="exv-prog" data-act="prog-open" data-n="${esc(n)}">${I.trend}<span>Ver progresión</span>${I.chev}</button>` : ''}
         <section class="exv-sec">
           <h3>Músculos implicados</h3>
@@ -2062,7 +2062,7 @@ function liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk) {
   return `<div class="lv-tools" role="toolbar" aria-label="Herramientas de ${esc(e.n)}">${fila}</div>${opc}${notaH}`;
 }
 // Foto circular del ejercicio (abre el tutorial). Sin imagen de la biblioteca: la figura dibujada.
-const fotoEj = (e, x) => { const src = x && E.imgDb(x, 180); return `<button type="button" class="lv-foto" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${src ? `<img class="exercise-gif" src="${esc(src)}" alt="" loading="lazy" decoding="async">` : exThumb(x || { eq: 'corporal' })}</button>`; };
+const fotoEj = (e, x) => { const src = x && E.imgDb(x, 180); return `<button type="button" class="lv-foto" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : exThumb(x || { eq: 'corporal' })}</button>`; };
 /* ---------- (82) entreno activo: tipo de serie, menú del ejercicio, teclado propio y Cadencia Coach ---------- */
 // Hojas de la app que tapan el entreno: mientras estén abiertas no se pintan el teclado ni las hojas propias del entreno.
 const otraHoja = () => !!(st.progEj || st.exView || st.lib || st.discos || st.calentar || st.liveFin || st.codigo || st.pro || st.pf || st.limite || st.resumen || st.compartir || st.rutNuevos || st.postEnt);
