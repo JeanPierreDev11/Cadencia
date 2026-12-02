@@ -233,6 +233,10 @@ export function mejor1RM(series, parse = Number, uni = false) {
   for (const s of trabajo(series)) for (const l of (uni ? ladosSerie(s, parse) : [{ kg: parse(s.kg), reps: parse(s.reps) }])) { const v = orm1(l.kg, l.reps); if (v != null && (best == null || v > best)) best = v; }
   return best;
 }
+// ¿Se carga con discos? Barras (olímpica, Z, hexagonal, landmine, T), multipower y máquinas de discos (prensa, hack, péndulo…).
+// Las máquinas de placas con selector, poleas, mancuernas, kettlebells, bandas y peso corporal no.
+const MAQ_DISCOS = /prensa|hack|p[eé]ndulo|cargad|discos|plate/i;
+export const usaDiscos = (x) => !!x && (['barra', 'barraz', 'multipower'].includes(x.eq) || (['maquina', 'otro'].includes(x.eq) && MAQ_DISCOS.test(x.n || '')));
 // Calculadora de discos: qué discos poner en CADA lado de la barra para llegar a `pesoTotal` (kg) con una barra de `barraKg` (0 = máquina o sin barra)
 // y los discos `disponibles` (kg, sin límite de unidades). Si el peso no es exacto, da el más cercano alcanzable (a igual distancia, el de abajo).
 // → { porLado: [{ kg, n }] (de más pesado a más ligero), pesoPorLado, pesoReal (barra + 2 × lado), diferencia (real − pedido), menorQueBarra }.

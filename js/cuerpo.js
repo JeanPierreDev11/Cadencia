@@ -87,6 +87,7 @@ export function sheetHTML(est, sexo, d, hoy) {
 }
 // Se llama después de cada render(): crea el visor cuando aparece la hoja, lo conserva entre repintados y lo destruye al cerrarla.
 export function enganchar(root) {
+  engancharEj(root);
   const ph = root.querySelector('#c3-vivo');
   if (!ph || !cur) { if (vivo) { vivo.destruir(); vivo = null; } return; }
   if (host.parentNode !== ph) ph.appendChild(host);
@@ -104,3 +105,31 @@ export function enganchar(root) {
 }
 export const girarA = (lado) => { if (vivo) vivo.girarA(lado); };
 export const elegir = (k) => { if (vivo) vivo.elegir(k); };
+
+/* ---------- cuerpo 3D de la ficha del ejercicio («Músculos implicados») ---------- */
+// Principal en rojo intenso y secundarios en rojo suave; arranca girando hacia el lado del músculo principal y se puede girar con el dedo.
+// Un solo visor a la vez: se crea al abrir la ficha y se destruye (renderer y contexto WebGL) al cerrarla o al cambiar de ejercicio.
+const ROJO_P = '#FF2A1F';
+let ej = null, ejVivo = null, ejClave = '', ejCreando = '';
+const ejHost = document.createElement('div'); ejHost.className = 'c3-host';
+export function ejHTML(sexo, p, s, lado, plano, nombre) {
+  const cols = {};
+  s.forEach((k) => { cols[k] = [ROJO_P, 0.38]; }); p.forEach((k) => { cols[k] = [ROJO_P, 0.95]; });
+  ej = { sexo, cols, lado, clave: sexo + JSON.stringify(cols) };
+  return `<div id="exv-3d" class="exv-3d${ejVivo && ejClave === ej.clave ? ' listo' : ''}" role="img" aria-label="${esc(nombre)}. Cuerpo 3D: arrastra para girarlo">${plano}</div>`;
+}
+function engancharEj(root) {
+  const ph = root.querySelector('#exv-3d');
+  if (!ph || !ej) { ej = null; ejClave = ''; if (ejVivo) { ejVivo.destruir(); ejVivo = null; } return; }
+  if (ejVivo && ejClave !== ej.clave) { ejVivo.destruir(); ejVivo = null; } // otro ejercicio en la misma hoja
+  ph.appendChild(ejHost);
+  if (ejVivo) { ph.classList.add('listo'); return; }
+  if (ejCreando === ej.clave) return;
+  const yo = ej; ejCreando = yo.clave;
+  cargarModulo().then((m) => m.visor(ejHost, yo.sexo, yo.cols)).then((v) => {
+    if (ejCreando === yo.clave) ejCreando = '';
+    if (ej !== yo || !document.getElementById('exv-3d')) return v.destruir(); // se cerró o cambió mientras cargaba
+    ejVivo = v; ejClave = yo.clave; v.girarA(yo.lado);
+    document.getElementById('exv-3d').classList.add('listo');
+  }).catch(() => { if (ejCreando === yo.clave) ejCreando = ''; fallo = Date.now(); }); // sin red o sin WebGL: se queda el dibujo plano
+}

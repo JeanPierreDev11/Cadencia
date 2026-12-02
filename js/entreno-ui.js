@@ -69,25 +69,33 @@ function notaGuardar(el) {
 // 1RM con un decimal solo si lo tiene (coma española): 102,5 · 100. Mismo formato en el entreno en vivo y en Récords.
 const ormTxt = (v) => { const r = Math.round(v * 10) / 10; return nf(r, Number.isInteger(r) ? 0 : 1); };
 const ormHTML = (ex) => { const v = E.mejor1RM(ex.s, num, ex.uni); return v == null ? '' : `${I.crown} 1RM estimado: ${ormTxt(v)} kg`; };
-// Calculadora de discos (st.discos = { i, n, total (texto), barra, nota }). Los discos que tienes se guardan en este dispositivo.
+// Calculadora de discos (st.discos = { i, n, total (texto), barra, nota }). Los discos que tienes se guardan en el dispositivo y en el perfil (`availablePlates`).
 const DISC_TODOS = [25, 20, 15, 10, 5, 2.5, 1.25], DISC_BARRAS = [20, 15, 10, 0], DISC_CLAVE = 'cadencia-discos';
 const discKg = (v) => String(v).replace('.', ',');
+// Sin configurar: ninguno (el usuario marca los de su gimnasio). Manda el perfil (vale en todos sus dispositivos); si no, este dispositivo.
 function discDisp() {
-  try { const a = JSON.parse(lsGet(DISC_CLAVE) || 'null'); if (Array.isArray(a)) return DISC_TODOS.filter((d) => a.map(Number).includes(d)); } catch (e) { /* valor roto: los de siempre */ }
-  return [...DISC_TODOS];
+  const pf = st.profile && st.profile.availablePlates;
+  if (Array.isArray(pf)) return DISC_TODOS.filter((d) => pf.map(Number).includes(d));
+  try { const a = JSON.parse(lsGet(DISC_CLAVE) || 'null'); if (Array.isArray(a)) return DISC_TODOS.filter((d) => a.map(Number).includes(d)); } catch (e) { /* valor roto: ninguno */ }
+  return [];
+}
+function discGuardar(lista) {
+  lsSet(DISC_CLAVE, JSON.stringify(lista));
+  st.profile = { ...st.profile, availablePlates: lista };
+  if (st.user) Promise.resolve(api.saveProfile(st.user.uid, { availablePlates: lista })).catch(() => toast('No se pudo guardar. Revisa la conexión e inténtalo de nuevo.'));
 }
 function discosResHTML() {
   const D = st.discos, total = num(D.total), disp = discDisp();
+  if (!disp.length) return `<p class="disc-msg" role="status">Selecciona abajo los discos disponibles en tu gimnasio</p>`;
   if (!(total >= 0) || total > 600) return `<p class="disc-msg" role="status">Escribe un peso total entre 0 y 600 kg.</p>`;
   const r = E.calcularDiscos(total, D.barra, disp), K = 25;
-  const barraTxt = D.barra ? `la barra (${discKg(D.barra)} kg)` : 'sin barra';
+  const barraTxt = `la barra (${discKg(D.barra)} kg)`;
   if (r.menorQueBarra) return `<p class="disc-msg" role="status">${discKg(total)} kg es menos que la barra de ${discKg(D.barra)} kg. Elige otra barra o usa solo la barra.</p>`;
   const placas = r.porLado.flatMap((d) => Array.from({ length: d.n }, () => d.kg));
   const vis = `<div class="disc-vis" aria-hidden="true"><span class="disc-manga"></span><span class="disc-tope"></span>${placas.map((kg) => `<span class="disc-p ${kg < 10 ? 'fino' : ''}" style="--h:${Math.round(38 + 62 * Math.min(1, kg / K))}%"><i>${discKg(kg)}</i></span>`).join('')}<span class="disc-fin"></span></div>`;
   const lado = r.porLado.length ? `Por lado: ${r.porLado.map((d) => `${d.n} × ${discKg(d.kg)} kg`).join(' · ')}` : (D.barra ? 'Solo la barra, sin discos.' : 'Sin discos.');
   const exacto = Math.abs(r.diferencia) < 0.001;
-  const est = exacto ? `Peso exacto con ${barraTxt}.`
-    : !disp.length ? 'Elige al menos un disco de los que tienes.'
+  const est = exacto ? (D.barra ? `Peso exacto con ${barraTxt}.` : 'Peso exacto sin barra.')
     : `No sale exacto con tus discos. Lo más cercano: <b class="num">${discKg(r.pesoReal)} kg</b> (${r.diferencia > 0 ? '+' : '−'}${discKg(Math.abs(r.diferencia))} kg).`;
   return `${vis}
     <p class="disc-lado"><b>${esc(lado)}</b></p>
@@ -118,7 +126,15 @@ function discosSheetHTML() {
       <div class="sheet-foot"><button type="button" class="btn block" data-act="disc-close">Listo</button></div>
     </div>`;
 }
-const discosPintar = () => { const el = document.getElementById('disc-res'); if (el && st.discos) el.innerHTML = discosResHTML(); };
+// Repinta solo el resultado y el estado de los botones: la hoja y su zona con scroll no se tocan (así no salta arriba).
+function discosPintar() {
+  const D = st.discos; if (!D) return;
+  const cuerpo = document.querySelector('.disc-body'), y = cuerpo ? cuerpo.scrollTop : 0, disp = discDisp();
+  const el = document.getElementById('disc-res'); if (el) el.innerHTML = discosResHTML();
+  document.querySelectorAll('.disc-chip[data-act="disc-barra"]').forEach((b) => { const on = Number(b.dataset.v) === D.barra; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('.disc-chip[data-act="disc-disp"]').forEach((b) => { const d = Number(b.dataset.v), on = disp.includes(d); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `Discos de ${discKg(d)} kg${on ? ', disponibles' : ', no disponibles'}`); });
+  if (cuerpo) cuerpo.scrollTop = y;
+}
 const rutinaOf = () => { const r = st.profile && st.profile.rutina; return r && Array.isArray(r.dias) && r.dias.length && r.sesiones ? r : null; };
 // Todas tus rutinas guardadas; la activa es la que usa la semana, Inicio y el entrenamiento en directo.
 function rutinasList() {
@@ -1695,7 +1711,7 @@ function exViewHTML() {
         <section class="exv-sec">
           <h3>Músculos implicados</h3>
           <div class="exv-mus">
-            ${cardio ? '' : `<span class="exv-fig" aria-hidden="true">${anatomia(x, lado)}</span>`}
+            ${cardio ? '' : C3.ejHTML(sexoCuerpo(), p, s, lado, anatomia(x, lado), chips.map(([, k]) => E.MUSC_DET[k]).join(', ') || 'Músculos implicados')}
             <div class="exv-chips">${chips.length ? chips.map(([c, k]) => `<span class="exv-chip ${c}">${esc(E.MUSC_DET[k])}</span>`).join('') : `<span class="exv-chip mp">${esc(E.MUSCULOS[x.m] || 'Cuerpo completo')}</span>`}
               <p class="small exv-leg"><span class="dot mp"></span>Principal <span class="dot ms"></span>Secundario</p></div>
           </div>
@@ -2049,7 +2065,7 @@ function liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk) {
     `<button type="button" class="lv-pill" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${I.body}<span>Tutorial</span></button>`,
     pill('live-swap', I.swap, 'Reemplazar', `aria-label="Reemplazar ${esc(e.n)}"`),
     plano ? '' : pill('live-desc', I.timer, `Descanso ${descTxt(dAct)}`, `aria-expanded="${abierto}" aria-label="Descanso tras cada serie de ${esc(e.n)}: ${ds == null ? `${descTxt(dAct)} por defecto` : ds ? descTxt(ds) : 'desactivado'}. Tocar para cambiar"`, ds != null),
-    conPeso ? pill('live-discos', I.plates, 'Discos', `aria-label="Calcular los discos para ${esc(e.n)}"`) : '',
+    E.usaDiscos(E.ejercicio(e.n)) ? pill('live-discos', I.plates, 'Discos', `aria-label="Calcular los discos para ${esc(e.n)}"`) : '',
     L.edit ? '' : pill('live-nota', I.note, 'Notas', `aria-label="${nota ? 'Editar' : 'Añadir'} la nota fija de ${esc(e.n)}"`, !!nota),
     pill('live-hist', I.trend, 'Historial', `aria-label="Historial y analíticas de ${esc(e.n)}"`),
     uniOk ? pill('live-uni', I.dumb, 'Unilateral', `data-u="${e.uni ? 0 : 1}" aria-pressed="${!!e.uni}" aria-label="Unilateral (filas I y D) en ${esc(e.n)}"`, !!e.uni) : '',
@@ -3194,9 +3210,9 @@ root.addEventListener('click', async (e) => {
   if (act === 'rec-pro') return abrirSuscripcion();
   if (act === 'cal-close') { st.calentar = null; return render(); }
   if (act === 'disc-close') { st.discos = null; return render(); }
-  if (st.discos && act === 'disc-step') { const t = num(st.discos.total), n = Math.min(600, Math.max(0, Math.round(((t >= 0 ? t : 0) + Number(v)) * 100) / 100)); st.discos.total = discKg(n); return render(); }
-  if (st.discos && act === 'disc-barra') { const b = Number(v); if (DISC_BARRAS.includes(b)) st.discos.barra = b; return render(); }
-  if (st.discos && act === 'disc-disp') { const d = Number(v); if (!DISC_TODOS.includes(d)) return; const a = discDisp(), nx = a.includes(d) ? a.filter((q) => q !== d) : [...a, d]; lsSet(DISC_CLAVE, JSON.stringify(DISC_TODOS.filter((q) => nx.includes(q)))); return render(); }
+  if (st.discos && act === 'disc-step') { const t = num(st.discos.total), n = Math.min(600, Math.max(0, Math.round(((t >= 0 ? t : 0) + Number(v)) * 100) / 100)); st.discos.total = discKg(n); const inp = document.getElementById('disc-total'); if (inp) inp.value = st.discos.total; return discosPintar(); }
+  if (st.discos && act === 'disc-barra') { const b = Number(v); if (DISC_BARRAS.includes(b)) st.discos.barra = b; return discosPintar(); }
+  if (st.discos && act === 'disc-disp') { const d = Number(v); if (!DISC_TODOS.includes(d)) return; const a = discDisp(), nx = a.includes(d) ? a.filter((q) => q !== d) : [...a, d]; discGuardar(DISC_TODOS.filter((q) => nx.includes(q))); return discosPintar(); }
   if (act === 'cal-n' && st.calentar) {
     const c = st.calentar, kg = num(c.kg), n = Number(v);
     if (!(kg > 0 && kg <= 600)) { c.msg = 'Escribe un peso de trabajo entre 1 y 600 kg.'; render(); const el = document.querySelector('[data-calkg]'); if (el) el.focus(); return; }
