@@ -29,6 +29,7 @@
   --up: #22E57B; --down: #FF4538;
   --dial-trk: #1d1d1d; --sil-off: #2e2e2e; --map-bg: #111;
   --map-filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.92) saturate(.6);
+  --ex-gif-filter: invert(1); --ex-frame: #000000; /* GIFs de ejercicios invertidos en oscuro (blanco→negro, rojo→cian) */
   color-scheme: dark;
   --card-bg: #1A1A1A; --card-bg2: #262626; --card-ink: #FFFFFF; --card-mute: #9a9a9a; --card-press: #222222; --card-sh: none; --ring-trk: #333333; --blend: lighten; --an-b1: #1f1f1f; --an-b2: #4b4b4b;
 }
@@ -37,14 +38,14 @@
   --bg: #FFFFFF; --surface: #F4F4F4; --surface2: #EAEAEA; --ink: #0A0A0A; --muted: #5C5C5C; --line: #E2E2E2;
   --accent-soft: rgba(242, 190, 26, .22); --ok: #12A150; --bad: #D92D20; --bad-soft: rgba(217, 45, 32, .1);
   --bd: #CFCFCF; --bd2: #8F8F8F; --accent-text: #7A5C00; --up: #0E9F55; --down: #D92D20;
-  --dial-trk: #E4E4E4; --sil-off: #DADADA; --map-bg: #e6ebf5; --map-filter: none; color-scheme: light; --card-bg: #F5F5F5; --card-bg2: #E8E8E8; --card-ink: #0A0A0A; --card-mute: #5C5C5C; --card-press: #EAEAEA; --card-sh: inset 0 0 0 1px #E2E2E2; --ring-trk: #DADADA; --blend: darken; --an-b1: #b4b4b4; --an-b2: #dedede;
+  --dial-trk: #E4E4E4; --sil-off: #DADADA; --map-bg: #e6ebf5; --map-filter: none; --ex-gif-filter: none; --ex-frame: initial; color-scheme: light; --card-bg: #F5F5F5; --card-bg2: #E8E8E8; --card-ink: #0A0A0A; --card-mute: #5C5C5C; --card-press: #EAEAEA; --card-sh: inset 0 0 0 1px #E2E2E2; --ring-trk: #DADADA; --blend: darken; --an-b1: #b4b4b4; --an-b2: #dedede;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
     --bg: #FFFFFF; --surface: #F4F4F4; --surface2: #EAEAEA; --ink: #0A0A0A; --muted: #5C5C5C; --line: #E2E2E2;
     --accent-soft: rgba(242, 190, 26, .22); --ok: #12A150; --bad: #D92D20; --bad-soft: rgba(217, 45, 32, .1);
     --bd: #CFCFCF; --bd2: #8F8F8F; --accent-text: #7A5C00; --up: #0E9F55; --down: #D92D20;
-    --dial-trk: #E4E4E4; --sil-off: #DADADA; --map-bg: #e6ebf5; --map-filter: none; color-scheme: light; --card-bg: #F5F5F5; --card-bg2: #E8E8E8; --card-ink: #0A0A0A; --card-mute: #5C5C5C; --card-press: #EAEAEA; --card-sh: inset 0 0 0 1px #E2E2E2; --ring-trk: #DADADA; --blend: darken; --an-b1: #b4b4b4; --an-b2: #dedede;
+    --dial-trk: #E4E4E4; --sil-off: #DADADA; --map-bg: #e6ebf5; --map-filter: none; --ex-gif-filter: none; --ex-frame: initial; color-scheme: light; --card-bg: #F5F5F5; --card-bg2: #E8E8E8; --card-ink: #0A0A0A; --card-mute: #5C5C5C; --card-press: #EAEAEA; --card-sh: inset 0 0 0 1px #E2E2E2; --ring-trk: #DADADA; --blend: darken; --an-b1: #b4b4b4; --an-b2: #dedede;
   }
 }
 
@@ -3149,3 +3150,10 @@ html:has(.screen.live), body:has(.screen.live) { background: var(--bg-primary); 
   .lp-foot-in { grid-template-columns: auto auto 1fr; justify-items: start; align-items: center; column-gap: 24px; text-align: left; }
   .lp-foot .legal-links.lp-legal { justify-self: end; }
 }
+
+/* GIFs de ejercicios: solo en modo oscuro se invierten (--ex-gif-filter) y su marco pasa a negro para fundirse con la tarjeta.
+   --ex-frame vale «initial» en claro, así que var() cae al fondo de siempre. */
+.exercise-gif { filter: var(--ex-gif-filter, none); }
+.exv-hero:has(> .exercise-gif) { background: var(--ex-frame, rgba(255, 255, 255, .06)); border-color: var(--ex-frame, rgba(255, 255, 255, .1)); }
+.det-hero-db { background: var(--ex-frame, var(--card-bg)); }
+.lv-foto:has(> .exercise-gif) { background: var(--ex-frame, #fff); }
