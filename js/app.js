@@ -22,6 +22,7 @@ import * as PT from './portada.js';
 /* ================================================================== */
 const root = document.getElementById('root');
 import { esc, num, nf, todayISO, fmtDate, lsGet, lsSet, toast, I } from './util.js';
+import * as I18N from '../src/i18n/index.js';
 
 /* ---------- objetivos ---------- */
 const GOALS = [
@@ -100,7 +101,7 @@ function render() {
   else if (st.view === 'error') root.innerHTML = viewError();
   UI.despues(root, antesUI);
   document.body.dataset.view = st.view;
-  document.title = st.view === 'auth' ? TITULO_WEB : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
+  document.title = st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
   if (M) M.afterRender();
   C3.enganchar(root);
   RG.pintarMapas(root);
@@ -305,7 +306,7 @@ function legalSheetHTML() {
     </div>`;
 }
 function delSheetHTML() {
-  const D = st.del, ok = D.txt.trim().toUpperCase() === 'BORRAR' && !!D.pass;
+  const D = st.del, ok = okBorrar(D.txt) && !!D.pass;
   return `<div class="sheet-back" data-act="del-close"></div>
     <div class="sheet short" role="dialog" aria-modal="true" aria-label="Borrar mi cuenta">
       <div class="sheet-grab"></div>
@@ -322,7 +323,7 @@ function delSheetHTML() {
 }
 async function borrarCuenta() {
   const D = st.del;
-  if (D.txt.trim().toUpperCase() !== 'BORRAR') { D.msg = 'Escribe BORRAR para confirmar.'; return render(); }
+  if (!okBorrar(D.txt)) { D.msg = 'Escribe BORRAR para confirmar.'; return render(); }
   if (!D.pass) { D.msg = 'Escribe tu contraseña.'; return render(); }
   D.busy = true; D.msg = ''; render();
   try {
@@ -832,7 +833,7 @@ function viewInicio() {
 
   return `
     <header class="hello hello-home">
-      <div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
+      <div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
       <div class="hello-r">${st.profile && st.profile.isPro === true ? '<button class="protag pill" data-act="tab" data-v="perfil" aria-label="Tu plan: Cadencia Pro">Pro</button>' : ''}<div class="hello-ico">${M.novBell()}${gearHTML()}</div></div>
     </header>
 
@@ -1371,7 +1372,7 @@ const pfGrupo = (t, filas) => `<section class="pf-group"><h3 class="pf-title">${
 
 function viewPerfil() {
   const p = st.profile;
-  const idioma = p.idioma === 'en' ? 'English' : 'Español', tema = { dark: 'Oscuro', light: 'Claro', system: 'Sistema' }[themePref()];
+  const idioma = I18N.t('lang.' + I18N.idioma()), tema = { dark: 'Oscuro', light: 'Claro', system: 'Sistema' }[themePref()];
   return `
     <header class="perfil-hero">${fotoHTML(true)}
       <h2 class="pf-user">${p.usuario ? `@${esc(p.usuario)}` : esc((p.nombreCompleto || p.nombre || st.user.name || 'Tu perfil').trim())}</h2>
@@ -1464,9 +1465,9 @@ function pfCuerpo(v) {
   if (v === 'suscripcion') return suscripcionHTML();
   if (v === 'integraciones' && CICLISMO) return `<div class="sheet-list">${S.integracionesHTML()}</div>`;
   if (v === 'idioma') {
-    const l = p.idioma === 'en' ? 'en' : 'es';
-    return `<div class="sheet-list"><div class="pf-list">${[['es', 'Español'], ['en', 'English']].map(([k, n]) => `<button type="button" class="pf-row" data-act="pf-idioma" data-v="${k}"><span class="pf-t">${n}</span>${l === k ? `<span class="pf-ok">${I.check}</span>` : ''}</button>`).join('')}</div>
-      <p class="small muted">Cadencia por ahora solo está traducida al español. Guardamos tu elección para activar el inglés en cuanto esté lista.</p></div>`;
+    const l = I18N.idioma();
+    return `<div class="sheet-list"><div class="pf-list" translate="no">${['es', 'fr'].map((k) => `<button type="button" class="pf-row" data-act="lang" data-v="${k}" lang="${k}"><span class="pf-t">${I18N.t('lang.' + k)}</span>${l === k ? `<span class="pf-ok">${I.check}</span>` : ''}</button>`).join('')}</div>
+      <p class="small muted">${I18N.t('lang.nota')}</p></div>`;
   }
   if (v === 'feedback') {
     const pun = Number(pfV('puntuacion', 0)) || 0;
@@ -1642,6 +1643,7 @@ function cfgSheetHTML() {
       <div class="sheet-grab"></div>
       <div class="sheet-head"><button type="button" class="iconbtn" data-act="cfg-close" aria-label="Cerrar">${I.back}</button><h2>Configuración</h2><span style="width:36px"></span></div>
       <div class="sheet-list">
+        <section class="card"><h2>${I18N.t('lang.selector')}</h2>${I18N.selectorHTML()}</section>
         <section class="card"><h2>Apariencia</h2>
           <div class="seg" role="group" aria-label="Tema">${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([v, l]) => `<button type="button" data-act="theme" data-v="${v}" aria-pressed="${t === v}">${l}</button>`).join('')}</div>
           <p class="small muted">${t === 'system' ? 'Sigue el modo claro u oscuro de tu móvil.' : t === 'light' ? 'Fondo claro con el mismo amarillo.' : 'Negro y amarillo, el estilo de Cadencia.'}</p>
@@ -1737,6 +1739,28 @@ function viewError() {
 /* ================================================================== */
 /* Entrada y eventos                                                   */
 /* ================================================================== */
+// ---------- Idioma (es/fr) ----------
+const okBorrar = (s) => ['BORRAR', 'SUPPRIMER'].includes(String(s || '').trim().toUpperCase());
+// Cambia el idioma y lo guarda en el perfil (users/{uid}.lang) ANTES: el paso a español recarga la página.
+async function cambiarIdioma(v) {
+  if (v !== 'es' && v !== 'fr') return;
+  if (st.user && st.profile && st.profile.lang !== v) {
+    st.profile.lang = v;
+    await Promise.race([api.saveProfile(st.user.uid, { lang: v }).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
+  }
+  const antes = I18N.idioma();
+  await I18N.setLanguage(v);
+  if (antes !== v && v === 'fr') toast(I18N.t('lang.cambiado'));
+}
+// Al iniciar sesión: si este dispositivo no tiene un idioma elegido, manda el del perfil; si lo tiene, se guarda en el perfil.
+async function sincronizarIdioma(u) {
+  const p = st.profile;
+  if (!p) return;
+  const pl = p.lang === 'fr' || p.lang === 'es' ? p.lang : null;
+  if (pl && !I18N.idiomaElegido() && pl !== I18N.idioma()) { await I18N.setLanguage(pl); return; }
+  if (pl !== I18N.idioma()) { p.lang = I18N.idioma(); api.saveProfile(u.uid, { lang: p.lang }).catch(() => {}); }
+}
+
 async function enter(u) {
   if (u && st.view === 'paywall' && st.vieneDeRegistro) return; // aviso de sesión repetido mientras se ve el paywall: no entrar en la app todavía
   st.user = u; st.busy = false;
@@ -1746,6 +1770,7 @@ async function enter(u) {
     // PUERTA OBLIGATORIA: antes de pintar la app (y antes de pedir entrenos, peso, racha…) se lee el perfil.
     // Sin `onboardingCompletado: true` solo se ve el cuestionario: nada de cabecera, barra inferior ni secciones.
     st.profile = await api.getProfile(u.uid);
+    await sincronizarIdioma(u);
     if (!onboardingHecho(st.profile)) {
       if (st.view === 'onboarding' && st.ob && st.ob.uid === u.uid) return; // ya está dentro (aviso de sesión repetido): no perder lo escrito
       // Cuenta antigua (ya tenía datos): su peso más reciente sale de la lista de pesos, no del perfil (puede estar desfasado).
@@ -1830,7 +1855,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'pro-info-close') { st.proInfo = null; render(); }
   else if (act === 'pf-close') { st.pf = null; st.editGoals = null; render(); }
   else if (act === 'fb-pun') { if (st.pf) { const n = Number(v); st.pf.f.puntuacion = Number(st.pf.f.puntuacion) === n ? 0 : n; render(); } } // vuelve a pulsar la misma nota = sin nota
-  else if (act === 'pf-idioma') { st.profile.idioma = v; render(); try { await api.saveProfile(st.user.uid, { idioma: v }); } catch (e) { toast(errorText(e)); } }
+  else if (act === 'lang') await cambiarIdioma(v);
   else if (act === 'del-open') { st.del = { pass: '', txt: '', msg: '', busy: false }; render(); }
   else if (act === 'del-close') { if (!st.del || !st.del.busy) { st.del = null; render(); } }
   else if (act === 'peek') { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Ver' : 'Ocultar'; }
@@ -1914,7 +1939,7 @@ root.addEventListener('click', async (e) => {
 root.addEventListener('input', (e) => {
   if (st.del && e.target.dataset.del) {
     st.del[e.target.dataset.del] = e.target.value;
-    const go = document.getElementById('del-go'); if (go) go.disabled = !(st.del.txt.trim().toUpperCase() === 'BORRAR' && st.del.pass) || st.del.busy;
+    const go = document.getElementById('del-go'); if (go) go.disabled = !(okBorrar(st.del.txt) && st.del.pass) || st.del.busy;
     return;
   }
   if (e.target.closest && e.target.closest('form[data-form="addweight"]')) { if (e.target.dataset && e.target.dataset.comp) e.target.dataset.tocado = '1'; pesoHints(); return; }
@@ -1974,6 +1999,8 @@ root.addEventListener('submit', async (e) => {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
   }
+  I18N.onLanguage(() => render()); // al pasar a francés se vuelve a pintar (el DOM se traduce solo); a español recarga
+  await I18N.iniciarIdioma();
   try {
     api = await createBackend();
   } catch (e) {

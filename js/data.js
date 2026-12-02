@@ -9,6 +9,7 @@ const conPlan = (p) => {
 };
 
 import { FIREBASE_CONFIG, CICLISMO, APPCHECK_SITE_KEY } from './config.js';
+import { idioma } from '../src/i18n/index.js';
 const sinBici = (l) => (CICLISMO ? l : l.filter((w) => w.tipo !== 'bici')); // con el ciclismo apagado, los entrenos de bici guardados no se enseñan
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
@@ -62,7 +63,7 @@ async function firebaseBackend(config) {
     } catch (e) { console.warn('App Check no se pudo iniciar', e); }
   }
   const auth = A.getAuth(app);
-  auth.languageCode = 'es';
+  auth.languageCode = idioma(); // correos de Firebase Auth (recuperar contraseña) en el idioma de la app
   let db;
   try {
     db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
@@ -94,7 +95,7 @@ async function firebaseBackend(config) {
   const cf = async (nombre, data, timeout) => {
     await preparar();
     const Fn = await import(/* @vite-ignore */ FB + 'firebase-functions.js');
-    return (await Fn.httpsCallable(Fn.getFunctions(app, 'europe-west1'), nombre, { timeout })(data || {})).data;
+    return (await Fn.httpsCallable(Fn.getFunctions(app, 'europe-west1'), nombre, { timeout })({ ...(data || {}), lang: idioma() })).data; // lang: la IA responde en el idioma de la app
   };
   // Llama a una Cloud Function de referidos y traduce sus errores (los mensajes de la IA no valen aquí).
   const llamar = async (nombre, data) => {

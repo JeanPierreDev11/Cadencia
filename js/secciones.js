@@ -3,6 +3,7 @@
 // vienen de la librería de la app «Bilbao Ride» (js/br.js); aquí está la parte visual y los datos de cada persona.
 import { FOODS, FOODS_BY_ID, prepOf, prepVals, prepKcal100, normTxt as normFood } from './alimentos.js';
 import { I } from './util.js';
+import { locale, idioma, tr } from '../src/i18n/index.js';
 import { PRO_LINK, PORTAL_LINK, proUrl, PAGOS_ACTIVOS, listaProHTML, ventajasBetaHTML } from './pro.js';
 import * as CAL from './calorias.js';
 import { leerGPX, MAX_BYTES } from './gpx.js';
@@ -391,8 +392,9 @@ export function crearSecciones(ctx) {
     const toks = normFood(q).split(/\s+/).filter(Boolean);
     if (!toks.length) return [];
     const t0 = toks[0].replace(/e?s$/, '');
-    return [...misAlim(), ...FOODS].filter((f) => toks.every((tk) => tokMatch(f.s, tk)))
-      .map((f) => ({ f, r: f.s.startsWith(t0) ? 0 : f.s.includes(' ' + t0) ? 1 : 2 }))
+    const fr = idioma() === 'fr', sDe = (f) => (fr ? f.s + ' ' + normFood(tr(f.n)) : f.s); // en francés también busca por el nombre traducido
+    return [...misAlim(), ...FOODS].filter((f) => toks.every((tk) => tokMatch(sDe(f), tk)))
+      .map((f) => ({ f, r: sDe(f).startsWith(t0) || (fr && normFood(tr(f.n)).startsWith(t0)) ? 0 : sDe(f).includes(' ' + t0) ? 1 : 2 }))
       .sort((a, b) => a.r - b.r || a.f.n.length - b.f.n.length).map((x) => x.f);
   }
   function recientes() {
@@ -1081,7 +1083,7 @@ export function crearSecciones(ctx) {
   // Días por semana: los de tu rutina; sin rutina, los del cuestionario.
   const objetivoSem = () => { const r = rutinaOf(); return (r && r.dias && r.dias.length) || P().diasSemana || 4; };
   const mesHoy = () => todayISO().slice(0, 7);
-  const nombreMes = (mes) => new Date(`${mes}-15T12:00:00`).toLocaleDateString('es-ES', { month: 'long' });
+  const nombreMes = (mes) => new Date(`${mes}-15T12:00:00`).toLocaleDateString(locale(), { month: 'long' });
   const claveMesVisto = () => `cadencia-mes-visto-${st.user.uid}`;
   const mesesResumen = () => { const m = E.mesesDisponibles(st.workouts, todayISO()); return m.length ? m : [mesHoy()]; };
   const plural = (n, uno, varios) => (n === 1 ? uno : varios);

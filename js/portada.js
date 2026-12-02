@@ -4,6 +4,7 @@
 // Los botones que sí van a la app usan data-act (ob-empezar, auth-ingresar, legal-open, apoyo-open) y los atiende app.js como siempre.
 import { esc, nf, I } from './util.js';
 import { legalLinksHTML } from './legal.js';
+import { selectorHTML } from '../src/i18n/index.js';
 
 const MARCA = '<svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>';
 const NAV = [['lp-funciones', 'Funciones'], ['lp-cuerpo', 'Cuerpo 3D'], ['lp-nutri', 'Nutrición IA'], ['lp-coach', 'Coach AI'], ['lp-como', 'Cómo funciona']];
@@ -195,6 +196,7 @@ export function portadaHTML(hayAvance, opts = {}) {
       <span class="lp-brand">${MARCA}<span>Cadencia</span></span>
       <nav class="lp-nav" aria-label="Secciones">${NAV.map(([id, t]) => `<a href="#${id}" data-lp="ir" data-v="${id}">${t}</a>`).join('')}</nav>
       <div class="lp-top-btns">
+        ${selectorHTML('lp-lang')}
         <button type="button" class="lp-login" data-act="auth-ingresar">Iniciar sesión</button>
         <button type="button" class="lp-btn lp-btn-sm" data-act="ob-empezar">${hayAvance ? 'Seguir' : 'Empezar gratis'}</button>
       </div>

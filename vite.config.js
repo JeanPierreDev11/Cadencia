@@ -47,6 +47,8 @@ function ofuscar() {
     renderChunk(code, chunk) {
       // zxing y three.js (cuerpo3d) son librerías públicas y muy grandes: no se ofuscan.
       if (chunk.facadeModuleId && chunk.facadeModuleId.includes('/vendor/')) return null;
+      // El diccionario francés (src/i18n/fr.js) son solo datos públicos: ofuscarlo lo duplica de tamaño sin proteger nada.
+      if (chunk.facadeModuleId && chunk.facadeModuleId.includes('/src/i18n/fr.js')) return null;
       const r = JavaScriptObfuscator.obfuscate(code, { ...OFUSCAR, sourceType: 'module' });
       return { code: r.getObfuscatedCode(), map: null };
     },
@@ -61,7 +63,7 @@ function serviceWorker() {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const publicos = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
-      const propios = Object.keys(bundle).filter((f) => !f.includes('zxing') && !f.includes('cuerpo3d') && !f.endsWith('.map') && f !== 'index.html');
+      const propios = Object.keys(bundle).filter((f) => !f.includes('zxing') && !f.includes('cuerpo3d') && !/(^|\/)fr-[\w-]+\.js$/.test(f) /* francés: solo quien lo usa (la SW lo guarda al pedirlo) */ && !f.endsWith('.map') && f !== 'index.html');
       const archivos = ['./', './index.html', ...[...propios, ...publicos].map((f) => './' + f)];
       const huella = createHash('sha256').update(archivos.join('|')).digest('hex').slice(0, 10);
       let sw = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');

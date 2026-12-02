@@ -1,5 +1,6 @@
 import { IMG_CUR, EXTRA, IMGDB, DBX, VIEJOS } from './ejercicios.js';
 import { CICLISMO } from './config.js';
+import { nombreFr } from '../src/i18n/index.js'; // buscador: también encuentra por el nombre en francés (si el diccionario está cargado)
 // Lógica del entrenamiento: solo cálculos y datos, sin pantalla.
 
 export const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -526,8 +527,8 @@ export function buscarEjercicios(items, q, extra = () => '') {
   if (!qs.length) return items;
   const out = [];
   for (const x of items) {
-    const nombre = palabras(x.n), en = palabras(textoEnIngles(x)), otro = palabras(extra(x));
-    const todas = [...nombre, ...en, ...otro];
+    const nombre = palabras(x.n), en = palabras(textoEnIngles(x)), otro = palabras(extra(x)), fr = palabras(nombreFr(x));
+    const todas = [...nombre, ...en, ...otro, ...fr];
     let score = 0, ok = true;
     for (const w of qs) {
       let best = 0;

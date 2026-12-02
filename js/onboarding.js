@@ -5,6 +5,7 @@
 // Sin pantallas de relleno ni esperas artificiales: (73) retiró psicologia, historia, carga (4,5 s) y firma (pausa de 5,6 s + mantener pulsado 2 s).
 // Los pasos antiguos guardados en `cadencia-ob-anon` se recolocan con `pasoVigente`.
 import { esc, nf, num, I } from './util.js';
+import { locale } from '../src/i18n/index.js';
 import { legalLinksHTML, legalCheckHTML } from './legal.js';
 import { betaTagHTML, BETA_AVISO_REGISTRO } from './pro.js';
 import { APPLE_LOGIN, APOYO_URL } from './config.js';
@@ -217,8 +218,8 @@ export function recompCardHTML(r, act) {
     <span class="muted">${r.medido ? 'Calculado con tu % de grasa.' : 'Estimado sin medir tu grasa: añádela al registrar tu peso para afinarlo.'}</span></p>
     <button type="button" class="btn ghost small" data-act="${act}" data-v="${r.objetivo}">Usar ${nf(r.objetivo, 1)} kg como objetivo</button></div>`;
 }
-const fechaLarga = (d) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-const fechaCorta = (d) => d.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '');
+const fechaLarga = (d) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+const fechaCorta = (d) => d.toLocaleDateString(locale(), { month: 'short', year: 'numeric' }).replace('.', '');
 
 /* ---------- pantallas ---------- */
 // «Tus datos» en dos pantallas: nombre, apellidos y sexo (`basicos`); edad y estatura (`medidas`).
