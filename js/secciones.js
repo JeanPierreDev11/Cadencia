@@ -3,7 +3,7 @@
 // vienen de la librería de la app «Bilbao Ride» (js/br.js); aquí está la parte visual y los datos de cada persona.
 import { FOODS, FOODS_BY_ID, prepOf, prepVals, prepKcal100, normTxt as normFood } from './alimentos.js';
 import { I } from './util.js';
-import { locale, idioma, tr } from '../src/i18n/index.js';
+import { locale, idioma, tr, t as tt } from '../src/i18n/index.js';
 import { PRO_LINK, PORTAL_LINK, proUrl, PAGOS_ACTIVOS, listaProHTML, ventajasBetaHTML } from './pro.js';
 import * as CAL from './calorias.js';
 import { leerGPX, MAX_BYTES } from './gpx.js';
@@ -621,7 +621,7 @@ export function crearSecciones(ctx) {
       if (vigente()) { F.scan = { code, err: { t: 'No se pudo consultar el producto', d: 'Open Food Facts no responde ahora. Revisa la conexión y vuelve a intentarlo, o apúntalo a mano.', retry: true } }; render(); }
     }
   }
-  function afterRender() { pintarMapa(); }
+  function afterRender() { pintarMapa(); if (st.view === 'main' && tabActual() === 'inicio') avisoLocal(); }
 
   // Los productos de marca que usas se guardan en «tus alimentos» para encontrarlos siempre.
   function recordarAlimento(food) {
@@ -1081,21 +1081,59 @@ export function crearSecciones(ctx) {
   /* Racha semanal y resumen mensual (78)                              */
   /* ================================================================ */
   // Días por semana: los de tu rutina; sin rutina, los del cuestionario.
-  const objetivoSem = () => { const r = rutinaOf(); return (r && r.dias && r.dias.length) || P().diasSemana || 4; };
+  const objetivoSem = () => E.metaSemanal(P(), rutinaOf()); // (88) weeklyGoalDays del perfil o, si no hay, las sesiones de la rutina
   const mesHoy = () => todayISO().slice(0, 7);
   const nombreMes = (mes) => new Date(`${mes}-15T12:00:00`).toLocaleDateString(locale(), { month: 'long' });
   const claveMesVisto = () => `cadencia-mes-visto-${st.user.uid}`;
   const mesesResumen = () => { const m = E.mesesDisponibles(st.workouts, todayISO()); return m.length ? m : [mesHoy()]; };
   const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 
+  // (88) Tarjeta del objetivo semanal: «2 / 4 entrenamientos esta semana», lunes a domingo (solo días hechos en verde; nunca en rojo),
+  // selector de la meta (1-7, perfil `weeklyGoalDays`), racha de semanas y recordatorio (perfil `remindersEnabled`, por defecto activo).
+  const recOn = () => P().remindersEnabled !== false;
   function rachaSemanalHTML() {
-    const r = E.calcularRachaSemanal(st.workouts, objetivoSem(), todayISO());
-    const titulo = r.rachaActual ? `${r.rachaActual} ${plural(r.rachaActual, 'semana seguida', 'semanas seguidas')}` : '1.ª semana en marcha';
-    const prog = `${r.diasActual} de ${r.objetivo} ${plural(r.objetivo, 'día', 'días')} esta semana`;
-    return `<section class="sem-racha tap" data-act="mes-open" role="button" tabindex="0" aria-label="${titulo}. ${prog}. Mejor: ${r.mejorRacha} ${plural(r.mejorRacha, 'semana', 'semanas')}. Abrir el resumen mensual">
-      <span class="sem-ico" aria-hidden="true">${I.flame}</span>
-      <span class="sem-t"><b>${titulo}</b><span class="sem-d"><span>${prog}</span><span>Mejor: ${r.mejorRacha} sem</span></span>
-        <span class="sem-bar" aria-hidden="true">${Array.from({ length: r.objetivo }, (_, i) => `<i${i < r.diasActual ? ' class="on"' : ''}></i>`).join('')}</span></span></section>`;
+    const meta = objetivoSem(), r = E.calcularRachaSemanal(st.workouts, meta, todayISO()), g = E.progresoSemanal(st.workouts, meta, todayISO()), hoy = todayISO();
+    const titulo = tt('sem.progreso', { n: g.n, meta });
+    const racha = r.rachaActual ? `${r.rachaActual} ${plural(r.rachaActual, 'semana seguida', 'semanas seguidas')}` : '1.ª semana en marcha';
+    const dias = g.dias.map((d, i) => { const ok = g.hechos.has(d); return `<li class="${ok ? 'on' : ''}${d === hoy ? ' now' : ''}" aria-label="${E.DIAS_LARGO[i]}: ${ok ? 'entrenado' : 'sin entreno'}"><span aria-hidden="true">${E.DIAS[i].charAt(0)}</span><i aria-hidden="true">${ok ? I.check : ''}</i></li>`; }).join('');
+    const aviso = recOn() && g.avisar ? `<p class="sem-aviso" role="status">${esc(tt(g.faltan === 1 ? 'sem.aviso.uno' : 'sem.aviso', { n: g.faltan, d: tt(g.quedan === 1 ? 'sem.dias.uno' : 'sem.dias', { n: g.quedan }) }))}</p>` : '';
+    return `<section class="sem-racha sem-meta" aria-label="${esc(titulo)}">
+      <button type="button" class="sem-top" data-act="mes-open" aria-label="${esc(titulo)}. ${racha}. Mejor: ${r.mejorRacha} ${plural(r.mejorRacha, 'semana', 'semanas')}. Abrir el resumen mensual">
+        <span class="sem-ico" aria-hidden="true">${I.flame}</span>
+        <span class="sem-t"><b>${esc(titulo)}</b><span class="sem-d"><span>${racha}</span><span>Mejor: ${r.mejorRacha} sem</span></span></span></button>
+      <ol class="sem-dias">${dias}</ol>
+      ${aviso}
+      <div class="sem-pie">
+        <div class="sem-goal" role="group" aria-label="${esc(tt('sem.objetivo'))}"><span>${esc(tt('sem.objetivo'))}</span>
+          <button type="button" class="sem-step" data-act="meta-sem" data-v="-1" aria-label="${esc(tt('sem.menos'))}" ${meta <= 1 ? 'disabled' : ''}>−</button>
+          <b class="num" aria-live="polite">${esc(tt(meta === 1 ? 'sem.dias.uno' : 'sem.dias', { n: meta }))}</b>
+          <button type="button" class="sem-step" data-act="meta-sem" data-v="1" aria-label="${esc(tt('sem.mas'))}" ${meta >= 7 ? 'disabled' : ''}>+</button></div>
+        <label class="sem-rec"><input type="checkbox" data-semrec ${recOn() ? 'checked' : ''}><span>${esc(tt('sem.recordatorios'))}</span></label>
+      </div></section>`;
+  }
+  async function cambiarMeta(paso) {
+    const v = Math.max(1, Math.min(7, objetivoSem() + paso));
+    if (v === objetivoSem()) return;
+    st.profile = { ...P(), weeklyGoalDays: v }; render();
+    await saveProfile({ weeklyGoalDays: v });
+  }
+  async function cambiarRec(on) {
+    st.profile = { ...P(), remindersEnabled: on }; render();
+    await saveProfile({ remindersEnabled: on });
+    if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { /* sin permiso: solo el aviso dentro de la app */ } }
+    avisoLocal();
+  }
+  // Notificación local (una al día como mucho) si faltan entrenos para la meta y la persona dio permiso. El aviso fuera de la app lo manda el servidor (recordatorios).
+  function avisoLocal() {
+    try {
+      if (!st.user || !recOn() || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const g = E.progresoSemanal(st.workouts, objetivoSem(), todayISO()), k = `cadencia-meta-aviso-${st.user.uid}`;
+      if (!g.avisar || lsGet(k) === todayISO()) return;
+      lsSet(k, todayISO());
+      const body = tt(g.faltan === 1 ? 'sem.aviso.uno' : 'sem.aviso', { n: g.faltan, d: tt(g.quedan === 1 ? 'sem.dias.uno' : 'sem.dias', { n: g.quedan }) }), opt = { body, tag: 'cadencia-meta', icon: '/icons/icon-192.png' };
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then((r) => r.showNotification(tt('sem.objetivo'), opt)).catch(() => {});
+      else new Notification(tt('sem.objetivo'), opt);
+    } catch (e) { /* navegador sin notificaciones */ }
   }
 
   // Aviso de cierre de mes: solo con 3 entrenos o más el mes pasado y hasta que se abre ese resumen.
@@ -1232,6 +1270,7 @@ export function crearSecciones(ctx) {
       }
       case 'ci-close': st.checkin = null; render(); return true;
       case 'mes-open': verMes(mesHoy()); return true;
+      case 'meta-sem': cambiarMeta(Number(b.dataset.v) || 0); return true;
       case 'mes-open-prev': verMes(E.mesAnterior(mesHoy())); return true;
       case 'mes-prev': case 'mes-next': {
         const meses = mesesResumen(), i = st.resumenMes ? meses.indexOf(st.resumenMes.mes) + (act === 'mes-prev' ? 1 : -1) : -1;
@@ -1397,6 +1436,7 @@ export function crearSecciones(ctx) {
     return false;
   }
   async function change(t) {
+    if (t.dataset.semrec != null) { cambiarRec(!!t.checked); return true; }
     if (st.mealDet != null && t.dataset.mg) { mealGramos(t.dataset.mg, t.value); return true; }
     if (t.dataset.ndate != null) { if (t.value && t.value <= todayISO()) { st.nDate = t.value; render(); } return true; }
     if (t.dataset.gpx != null) { const f = t.files && t.files[0]; t.value = ''; abrirGPX(f); return true; }

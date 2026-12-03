@@ -1146,7 +1146,7 @@ exports.strava = onCall({ secrets: [STRAVA_ID, STRAVA_SECRETO], memory: '256MiB'
 // Perfil → Recordatorios guarda en users/{uid}: recordatorios {
 //   peso:    {on, t, f, d}   t = minutos desde las 00:00 (08:00 = 480), f = dia|semana|quincena|mes, d = día de la semana (0 = lunes)
 //   comidas: {on, ts: [600, 870, 1260]}  (10:00, 14:30 y 21:00 por defecto)
-//   entreno: {on, t}   (solo los días de tu rutina)
+//   entreno: {on, t}   (88: solo si te faltan entrenos para tu objetivo semanal y quedan pocos días; ver `faltanMeta`)
 // }, recTz (zona horaria), recActivo (true si hay alguno activo) y fcmTokens (dispositivos).
 // Cada 30 min se busca a quien le toca ahora, en SU zona horaria, y se le manda un mensaje solo con datos;
 // el service worker (sw.js) lo muestra. No se avisa si ya está hecho (peso de hoy, comida de ese momento o entreno de hoy),
@@ -1185,6 +1185,16 @@ async function yaHecho(uid, k, fecha, comida) {
   return !(await db.collection(`users/${uid}/entrenos`).where('fecha', '==', fecha).limit(1).get()).empty;
 }
 
+// (88) Objetivo semanal: misma regla que E.metaSemanal y E.progresoSemanal de la app (js/entreno.js); si cambias una, cambia la otra.
+// meta = weeklyGoalDays (1-7) o sesiones de la rutina o diasSemana o 3. Avisa si faltan entrenos y los días que quedan (hoy incluido) son ≤ faltan + 1.
+const metaDe = (d, rutDias) => { const v = Number(d.weeklyGoalDays); if (Number.isInteger(v) && v >= 1 && v <= 7) return v; return Math.max(1, Math.min(7, (Array.isArray(rutDias) && rutDias.length) || Number(d.diasSemana) || 3)); };
+async function faltanMeta(uid, d, loc) {
+  const lunes = new Date(Date.UTC(...loc.fecha.split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0))) - loc.semana * 86400000).toISOString().slice(0, 10);
+  const meta = metaDe(d, Number.isInteger(Number(d.weeklyGoalDays)) ? null : (await userRef(uid).get()).get('rutina.dias'));
+  const q = await db.collection(`users/${uid}/entrenos`).where('fecha', '>=', lunes).where('fecha', '<=', loc.fecha).select('fecha').get();
+  const hechos = new Set(q.docs.map((x) => x.get('fecha'))).size, faltan = meta - hechos, quedan = 7 - loc.semana;
+  return faltan > 0 && quedan <= faltan + 1 ? { faltan, quedan } : null;
+}
 async function avisarUsuario(doc, ahora) {
   const d = doc.data(), uid = doc.id, rec = d.recordatorios || {};
   const loc = horaLocal(d.recTz, ahora);
@@ -1198,14 +1208,17 @@ async function avisarUsuario(doc, ahora) {
   let enviados = 0;
   for (const [clave, k, comida, [title, body]] of toca) {
     if (d.recEnviado && d.recEnviado[clave] === loc.fecha) continue; // ya se mandó hoy (por si el cron se repite)
-    if (k === 'entreno') { // solo los días de tu rutina (si la tienes)
-      const dias = (await userRef(uid).get()).get('rutina.dias');
-      if (Array.isArray(dias) && dias.length && !dias.includes(loc.semana)) continue;
+    let texto = [title, body];
+    if (k === 'entreno') { // (88) rutina flexible: no hay días fijos; avisa si no llegas a tu objetivo semanal
+      if (d.remindersEnabled === false) continue;
+      const f = await faltanMeta(uid, d, loc);
+      if (!f) continue;
+      texto = ['Tu objetivo semanal', `Te ${f.faltan === 1 ? 'falta 1 entreno' : `faltan ${f.faltan} entrenos`} esta semana y ${f.quedan === 1 ? 'hoy es el último día' : `quedan ${f.quedan} días`}. ¿Entrenas hoy?`];
     }
     if (await yaHecho(uid, k, loc.fecha, comida)) continue;
     const res = await getMessaging().sendEach(tokens.map((token) => ({
       token,
-      data: { title, body, url: DESTINO_REC[k], tag: `cadencia-${clave}` },
+      data: { title: texto[0], body: texto[1], url: DESTINO_REC[k], tag: `cadencia-${clave}` },
       webpush: { headers: { TTL: '3600', Urgency: 'normal' } },
     })));
     const muertos = [];
@@ -1219,7 +1232,7 @@ async function avisarUsuario(doc, ahora) {
 
 exports.recordatorios = onSchedule({ schedule: '0,30 * * * *', timeZone: 'Europe/Madrid', memory: '256MiB', timeoutSeconds: 300, maxInstances: 1, retryCount: 0 }, async () => {
   const ahora = new Date();
-  const snap = await db.collection('users').where('recActivo', '==', true).select('recordatorios', 'recTz', 'fcmTokens', 'recEnviado').get();
+  const snap = await db.collection('users').where('recActivo', '==', true).select('recordatorios', 'recTz', 'fcmTokens', 'recEnviado', 'weeklyGoalDays', 'remindersEnabled', 'diasSemana').get();
   let enviados = 0, errores = 0;
   for (let i = 0; i < snap.docs.length; i += 20) { // de 20 en 20 para no saturar
     const r = await Promise.allSettled(snap.docs.slice(i, i + 20).map((doc) => avisarUsuario(doc, ahora)));

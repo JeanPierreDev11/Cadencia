@@ -3580,5 +3580,21 @@
  "* series esta semana": "* séries cette semaine",
  "* semana seguida": "* semaine d'affilée",
  "* semanas seguidas": "* semaines d'affilée",
- "* semana": "* semaine"
+ "* semana": "* semaine",
+ "Cambiar sesiones o tipos": "Changer les séances ou les types",
+ "Quitar sesión": "Retirer la séance",
+ "Día *": "Jour *",
+ "¿Cuántas sesiones tiene tu rutina?": "Combien de séances compte ta routine ?",
+ "Día 1, Día 2… Las haces en orden, el día de la semana que te venga bien.": "Jour 1, Jour 2… Tu les fais dans l'ordre, le jour de la semaine qui te convient.",
+ "¿Cuánto dura cada sesión?": "Combien de temps dure chaque séance ?",
+ "Sin días fijos: haz cada sesión el día que te venga bien.": "Sans jours fixes : fais chaque séance le jour qui te convient.",
+ "Hoy no hay ninguna sesión pendiente. Si te apetece moverte, puedes registrar una sesión extra.": "Aucune séance en attente aujourd'hui. Si tu as envie de bouger, tu peux enregistrer une séance en plus.",
+ "Entrena cuando te venga bien: tu rutina no tiene días fijos.": "Entraîne-toi quand ça te convient : ta routine n'a pas de jours fixes.",
+ "No hay ningún entreno registrado este día.": "Aucune séance enregistrée ce jour-là.",
+ "«*» se ha quitado de la rutina": "« * » a été retiré de la routine",
+ "Día * y día * intercambiados": "Jour * et jour * échangés",
+ "Quitar la sesión del día *": "Retirer la séance du jour *",
+ "* sin entreno": "* sans séance",
+ "*: sin entreno": "* : sans séance",
+ "*: entrenado": "* : entraîné"
 }

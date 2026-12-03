@@ -12,6 +12,7 @@ import * as C3 from './cuerpo.js';
 import { pautas } from './tecnica.js';
 import { crearCompartir, PLANTILLAS, tarjetasPR } from './compartir.js';
 import * as ROT from './rotacion.js';
+import { t as tt } from '../src/i18n/index.js';
 
 export function crearEntreno(ctx) {
   const { st, root } = ctx;
@@ -162,25 +163,20 @@ async function aplicarRotacion() {
   try { await rotPend; st.profile = { ...st.profile, ...data }; return true; } finally { rotPend = null; }
 }
 const rotarYPintar = () => aplicarRotacion().then((c) => { if (c) render(); }).catch(() => { /* sin conexión: se reintenta al volver */ });
-// dayPlanBase: lo que dice la rutina. dayPlan: además aplica los entrenos movidos a otro día (Pro, «Mover entreno»): el día original pasa a descanso y el día destino hereda su sesión.
-const dayPlanBase = (iso) => { const r = rutinaOf(); if (!r) return null; const d = E.weekdayIdx(iso); const x = r.dias.includes(d) ? r.sesiones[d] || null : null; return x && !CICLISMO && x.t === 'bici' ? null : x; };
-const dayPlan = (iso) => {
-  const sv = E.salvLista(st.profile);
-  if (!sv.length) return dayPlanBase(iso);
-  const m = sv.find((x) => x.a === iso), p = m && dayPlanBase(m.de); // un día destino hereda la sesión (aunque su día original sea otro movido)
-  if (p) return p;
-  return sv.some((x) => x.de === iso) ? null : dayPlanBase(iso);
-};
-// Sesión de la rutina con la que se abre un entreno en vivo: { rid, d } (rutina y día 0-6; si la sesión se movió, el día ORIGINAL). Sirve para, al guardar,
-// ofrecer incorporar a esa sesión los ejercicios que se hayan añadido en vivo (rutNuevos). `rutinasList()` primero: da id a una rutina antigua que no lo tenga.
-function planRef(iso) {
-  const a = (rutinasList(), rutinaOf());
-  if (!a) return null;
-  const m = E.salvLista(st.profile).find((x) => x.a === iso);
-  return { rid: a.id || null, d: E.weekdayIdx(m && dayPlanBase(m.de) ? m.de : iso) };
+// (88) Rutina flexible: la rutina es una lista ordenada de sesiones (Día 1…N, ver E.sesionesOrden) que se hacen cualquier día.
+// Solo HOY tiene sesión prevista (la siguiente al último entreno de la rutina) y nunca hay días «perdidos» en rojo.
+// «Mover entreno» (perfil `salvavidas`) ya no se ofrece: con sesiones sin día fijo no hace falta; los datos antiguos se ignoran.
+const ordenSes = (r) => E.sesionesOrden(r).filter((x) => CICLISMO || x.s.t !== 'bici');
+const sigSesion = () => { const r = (rutinasList(), rutinaOf()); return r ? E.siguienteSesion(ordenSes(r), r.id || null, st.workouts) : null; };
+const metaSem = () => E.metaSemanal(st.profile, rutinaOf());
+const dayPlan = (iso) => { if (iso !== todayISO() || st.workouts.some((w) => w.fecha === iso)) return null; const x = sigSesion(); return x ? x.s : null; };
+// Sesión de la rutina con la que se abre un entreno en vivo: { rid, d } (d = clave de la sesión en `sesiones`). Se guarda en el entreno (`ses`)
+// para calcular la siguiente y, al guardar, ofrecer incorporar los ejercicios añadidos en vivo (rutNuevos).
+function planRef() {
+  const a = (rutinasList(), rutinaOf()), x = sigSesion();
+  return a && x ? { rid: a.id || null, d: x.d } : null;
 }
-// ¿Se puede mover la sesión del día d y a qué días? (ver E.moverDestinos)
-const moverInfo = (d) => E.moverDestinos(d, todayISO(), dayPlan, new Set(st.workouts.map((w) => w.fecha)));
+const moverInfo = () => null;
 // Día elegido en la tira semanal (por defecto hoy; si es de otra semana, vuelve a hoy).
 // Semana que se ve en «Semana» (lunes ISO): la actual o una anterior elegida con el selector (st.wkSem). Nunca una futura.
 const semVista = () => { const cm = E.mondayOf(todayISO()), v = st.wkSem; return v && v < cm && E.mondayOf(v) === v ? v : cm; };
@@ -228,8 +224,7 @@ const eqIcon = (eq) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="no
 /* ---------- tarjeta en Inicio ---------- */
 // Racha: días entrenados seguidos (los descansos programados no la rompen). Color según días: 0 gris, 1-3 amarillo, 4-6 naranja, 7+ rojo «On Fire».
 function rachaActual() {
-  const r = rutinaOf();
-  return E.streakDays(st.workouts, todayISO(), r ? (d) => !!dayPlan(d) : undefined, r ? 0 : E.huecoDeMeta(st.profile && st.profile.diasSemana)); // sin rutina, la meta semanal del cuestionario decide cuántos descansos aguanta la racha
+  return E.streakDays(st.workouts, todayISO(), undefined, E.huecoDeMeta(metaSem())); // (88) la meta semanal decide cuántos descansos seguidos aguanta la racha
 }
 function fuegoHTML(n, grande = false) {
   const nivel = n >= 7 ? 'fire' : n >= 4 ? 'hot' : n >= 1 ? 'on' : 'off';
@@ -245,8 +240,8 @@ function homeTraining() {
   if (!r) return tarjeta('Entreno de hoy', 'Añade tu rutina y la app te dirá qué toca cada día.', '');
   const today = todayISO(), stt = E.weekStats(st.workouts, E.mondayOf(today));
   const dp = dayPlan(today), doneToday = st.workouts.some((w) => w.fecha === today);
-  const l1 = doneToday ? 'Hoy ya has entrenado. Buen trabajo.' : dp ? sesDuracion(dp) : 'Hoy toca descansar.';
-  return tarjeta(`Entreno de hoy: ${dp ? dp.nombre : 'Descanso'}`, l1, `Esta semana: ${stt.n} de ${r.dias.length} sesiones · ${fmtDur(stt.min)}`);
+  const x = sigSesion(), l1 = doneToday ? 'Hoy ya has entrenado. Buen trabajo.' : dp ? sesDuracion(dp) : '';
+  return tarjeta(x ? `${tt('sem.siguiente.titulo')}: ${tt('sem.dia', { n: x.i + 1 })} · ${x.s.nombre || RT[x.s.t]}` : 'Tu rutina', l1, `Esta semana: ${stt.n} de ${metaSem()} sesiones · ${fmtDur(stt.min)}`);
 }
 
 /* ---------- pestaña Entreno ---------- */
@@ -298,16 +293,14 @@ function wkSemana() {
   // Tocar un día solo lo selecciona (métricas y plan de ese día abajo); registrar se hace con el botón de la tarjeta del día.
   const cells = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const date = E.addDays(mon, i), did = ws.some((w) => w.fecha === date), dp = dayPlan(date);
-    const state = did ? 'done' : dp ? (date < today ? 'miss' : 'plan') : 'rest';
-    const mov = !did && !dp && E.salvLista(st.profile).find((x) => x.de === date);
-    const label = `${E.DIAS_LARGO[i]}: ${did ? 'entrenado' : dp ? dp.nombre + ' previsto' : mov ? 'entreno movido al ' + E.DIAS_LARGO[E.weekdayIdx(mov.a)].toLowerCase() : 'descanso'}`;
+    const state = did ? 'done' : dp ? 'plan' : 'rest'; // (88) sin días «perdidos»: la rutina no tiene días fijos
+    const label = `${E.DIAS_LARGO[i]}: ${did ? 'entrenado' : dp ? dp.nombre + ', siguiente sesión' : 'sin entreno'}`;
     return `<button type="button" class="dc ${state} ${date === today ? 'now' : ''}" data-act="wk-dia" data-date="${date}" aria-pressed="${date === sel}" aria-label="${esc(label)}"><span>${E.DIAS[i]}</span><i>${did ? I.check : dp ? tipoIcon(dp.t) : ''}</i></button>`;
   }).join('');
 
-  const streak = E.streakDays(ws, today, (d) => !!dayPlan(d));
   // Si tu rutina no tiene bici y sí fuerza, el panel habla de series y kilos movidos en lugar de sesiones y distancia.
   const soloFuerza = (!CICLISMO || r.dias.every((d) => r.sesiones[d].t !== 'bici')) && r.dias.some((d) => r.sesiones[d].t === 'fuerza');
-  const hoy = E.dayStats(ws, sel);
+  const streak = rachaActual(), hoy = E.dayStats(ws, sel);
   // Semana anterior: las métricas son las de TODA la semana (tiempo, series, volumen y días completados).
   if (pasada) {
     const dias = new Set(ws.filter((w) => w.fecha >= mon && w.fecha <= E.addDays(mon, 6)).map((w) => w.fecha)).size;
@@ -319,13 +312,13 @@ function wkSemana() {
       ${soloFuerza ? `<section class="stat"><span class="label">Series</span><span class="val num">${nf(stt.sets)}</span></section>`
         : `<section class="stat"><span class="label">${CICLISMO ? 'Distancia en bici' : 'Distancia'}</span><span class="val num">${nf(stt.km, 1)}<em>km</em></span></section>`}
       <section class="stat"><span class="label">Volumen total</span><span class="val num">${nf(stt.vol)}<em>kg</em></span></section>
-      <section class="stat"><span class="label">Días completados</span><span class="val num">${dias}<em>de ${r.dias.length}</em></span></section>
+      <section class="stat"><span class="label">Días completados</span><span class="val num">${dias}<em>de ${metaSem()}</em></span></section>
     </div>
     <section class="card"><h2>Horas por semana</h2>${barsChart(E.weeksSeries(ws, mon, 8))}</section>`;
   }
   const caja2 = soloFuerza
     ? `<section class="stat"><span class="label">Series</span><span class="val num">${nf(hoy.sets)}</span></section>`
-    : `<section class="stat"><span class="label">Sesiones</span><span class="val num">${stt.n}<em>de ${r.dias.length}</em></span></section>`;
+    : `<section class="stat"><span class="label">Sesiones</span><span class="val num">${stt.n}<em>de ${metaSem()}</em></span></section>`;
   const caja3 = soloFuerza
     ? `<section class="stat"><span class="label">Volumen total</span><span class="val num">${nf(hoy.vol)}<em>kg</em></span></section>`
     : `<section class="stat"><span class="label">${CICLISMO ? 'Distancia en bici' : 'Distancia'}</span><span class="val num">${nf(stt.km, 1)}<em>km</em></span>${stt.elev ? `<span class="hint">+${nf(stt.elev)} m de desnivel</span>` : ''}</section>`;
@@ -496,10 +489,6 @@ function diaHTML(sel, today) {
   const titulo = esHoy ? 'Hoy' : cap(fmtDate(sel, { weekday: 'long', day: 'numeric', month: 'short' }));
   const reg = (txt, cls = 'ghost') => (futuro ? '' : `<button type="button" class="btn ${cls} block" data-act="wk-new" data-date="${sel}">${txt}</button>`);
   const plan = dp ? `<p class="today-line">${tipoIcon(dp.t)}<span><b>${esc(dp.nombre)}</b> · ${sesDuracion(dp)}<br><span class="muted small">${esc(sesResumen(dp))}</span></span></p>` : '';
-  const mv = moverInfo(sel);
-  const mover = !mv ? '' : mv.ok
-    ? `<button type="button" class="btn ghost block mover-btn ${pro ? '' : 'is-locked'}" data-act="wk-mover" data-v="${sel}">Mover entreno${pro ? '' : ' <span class="protag">Pro</span>'}</button>`
-    : `<p class="small muted">${esc(mv.msg)}</p>`;
   if (hechos.length) {
     return `<section class="card dia-card ${esHoy ? 'ok-card' : ''}"><h2>${esc(titulo)}</h2>
       ${esHoy ? '<p><b>Ya has entrenado hoy.</b> Come bien y descansa.</p>' : ''}
@@ -508,13 +497,11 @@ function diaHTML(sel, today) {
       ${hechos.filter(puedeCompartir).map((w, _, a) => `<button type="button" class="btn quiet block" data-act="cp-open" data-v="${esc(w.id)}">${I.share} Compartir entrenamiento${a.length > 1 ? ` · ${esc(w.nombre || 'Sesión')}` : ''}</button>`).join('')}</section>`;
   }
   if (dp) {
-    const txt = esHoy ? '' : futuro ? '<p class="small muted">Previsto en tu rutina.</p>' : '<p class="small muted">No registraste esta sesión.</p>';
-    const empezar = esHoy ? `<button type="button" class="btn block" data-act="wk-new" data-date="${today}" data-tipo="${WK_DE[dp.t]}">${dp.t === 'fuerza' ? 'Empezar entrenamiento' : 'Registrar entreno'}</button>` : '';
-    return `<section class="card dia-card"><h2>${esHoy ? 'Hoy toca' : esc(titulo)}</h2>${plan}${txt}${empezar}${reg('Registrar sesión', esHoy || futuro ? 'ghost' : '')}${mover}</section>`;
+    const x = sigSesion(), n = ordenSes(rutinaOf()).length;
+    const empezar = `<button type="button" class="btn block" data-act="wk-new" data-date="${today}" data-tipo="${WK_DE[dp.t]}">${dp.t === 'fuerza' ? 'Empezar entrenamiento' : 'Registrar entreno'}</button>`;
+    return `<section class="card dia-card"><h2>${esc(tt('sem.siguiente.titulo'))}${x ? ` · ${esc(tt('sem.dia', { n: x.i + 1 }))} / ${n}` : ''}</h2>${plan}${empezar}${reg('Registrar sesión')}<button type="button" class="btn quiet block" data-act="plus-reg">${esc(tt('plus.otra'))}</button></section>`;
   }
-  const movido = E.salvLista(st.profile).find((x) => x.de === sel);
-  const desc = movido ? `La sesión de este día se movió al ${esc(E.DIAS_LARGO[E.weekdayIdx(movido.a)].toLowerCase())}. Cuenta como descanso y no rompe tu racha.`
-    : esHoy ? 'Hoy toca descansar. Si te apetece moverte, puedes registrar una sesión extra.' : futuro ? 'Día de descanso.' : 'Día de descanso. No hay ningún entreno registrado.';
+  const desc = esHoy ? 'Hoy no hay ninguna sesión pendiente. Si te apetece moverte, puedes registrar una sesión extra.' : futuro ? 'Entrena cuando te venga bien: tu rutina no tiene días fijos.' : 'No hay ningún entreno registrado este día.';
   return `<section class="card dia-card"><h2>${esc(titulo)}</h2><p>${desc}</p>${reg('Registrar sesión')}</section>`;
 }
 
@@ -734,7 +721,7 @@ function rxHTML(d, i, e, s, re) {
 
 function dayCardHTML(R, d, re) {
   const s = R.sesiones[d];
-  const dl = E.DIAS_LARGO[d].toLowerCase();
+  const dl = `día ${diaN(R, d)}`;
   const tp = re && re.mix ? ['fuerza', ...(CICLISMO ? ['bici'] : []), 'cardio', 'otro'] : R.tipos.filter((t) => CICLISMO || t !== 'bici' || s.t === 'bici');
   const sel = tp.length > 1
     ? `<select class="input sel" data-ret="${d}" aria-label="Tipo de entreno del ${dl}">${tp.map((t) => `<option value="${t}" ${s.t === t ? 'selected' : ''}>${RT[t]}</option>`).join('')}</select>`
@@ -762,15 +749,15 @@ function dayCardHTML(R, d, re) {
   const copiar = otras.length ? `<div class="copyday"><button type="button" class="btn quiet small" data-act="re-copy-open" data-v="${d}" aria-expanded="${abierto}">${I.copy || I.plus} Copiar día de otra rutina</button>
     ${abierto ? `<div class="alts"><span class="small muted">Elige el día que quieres traer aquí (sustituye este día)</span>${otras.map((r) => [...r.dias].sort((a, b) => a - b).map((dd) => {
       const ss = r.sesiones[dd], det = ss.t === 'fuerza' ? `${(ss.ej || []).length} ejercicios` : `${ss.min || ''} min`;
-      return `<button type="button" class="altses" data-act="re-copy" data-v="${d}" data-rid="${esc(r.id)}" data-d="${dd}"><b>${esc(r.nombre || 'Rutina')} · ${E.DIAS_LARGO[dd]}</b><span class="small muted">${esc(ss.nombre || RT[ss.t])} · ${esc(det)}</span></button>`;
+      return `<button type="button" class="altses" data-act="re-copy" data-v="${d}" data-rid="${esc(r.id)}" data-d="${dd}"><b>${esc(r.nombre || 'Rutina')} · Día ${diaN(r, dd)}</b><span class="small muted">${esc(ss.nombre || RT[ss.t])} · ${esc(det)}</span></button>`;
     }).join('')).join('')}</div>` : ''}</div>` : '';
   // Cada día es un acordeón: la cabecera pliega o despliega el nombre, los ejercicios y «Copiar día». Plegado enseña un resumen.
   const plegado = !!(re.fold && re.fold[d]);
   const nEj = s.t === 'fuerza' ? s.ej.length : 0;
   const resumen = s.t === 'fuerza' ? `${s.nombre ? `${s.nombre} · ` : ''}${nEj} ${nEj === 1 ? 'ejercicio' : 'ejercicios'}` : s.nombre || RT[s.t];
   return `<section class="card rday ${plegado ? 'folded' : ''}" id="rday-${d}">
-    <div class="rd-head"><button type="button" class="rd-toggle" data-act="re-fold" data-v="${d}" aria-expanded="${!plegado}" aria-controls="rd-body-${d}"><span class="chev" aria-hidden="true">${I.chev}</span><b>${E.DIAS_LARGO[d]}</b>${plegado ? `<span class="rd-sum small muted">${esc(resumen)}</span>` : ''}</button>${sel}</div>
-    ${re && re.src === 'rw' ? moverFilaHTML(R, d) : ''}
+    <div class="rd-head"><button type="button" class="rd-toggle" data-act="re-fold" data-v="${d}" aria-expanded="${!plegado}" aria-controls="rd-body-${d}"><span class="chev" aria-hidden="true">${I.chev}</span><b>Día ${diaN(R, d)}</b>${plegado ? `<span class="rd-sum small muted">${esc(resumen)}</span>` : ''}</button>${sel}</div>
+    ${moverFilaHTML(R, d)}
     <div class="rd-fold" id="rd-body-${d}" ${plegado ? 'hidden' : ''}>
       <div class="rd-name"><input class="input" data-re="${d}.nombre" value="${esc(s.nombre || '')}" maxlength="40" aria-label="Nombre de la sesión del ${dl}">${minBox}</div>
       ${body}
@@ -778,28 +765,20 @@ function dayCardHTML(R, d, re) {
     </div>
   </section>`;
 }
-const editorHTML = (re) => `${re.src === 'rw' ? semanaHTML(re.draft) : ''}${[...re.draft.dias].sort((a, b) => a - b).map((d) => dayCardHTML(re.draft, d, re)).join('')}`;
+// (88) Número de la sesión (Día 1…N) a partir de su clave 0-6.
+const diaN = (R, d) => [...R.dias].sort((a, b) => a - b).indexOf(d) + 1;
+const editorHTML = (re) => `${[...re.draft.dias].sort((a, b) => a - b).map((d) => dayCardHTML(re.draft, d, re)).join('')}`;
 
 /* ---------- Rutina propuesta: mover días a mano y ajustes con IA (asistente de rutinas, paso «editor») ---------- */
 // Nombre corto de una sesión para la previsualización semanal («Push · Empuje» → «Push»).
 const nombreCorto = (s) => { const n = String((s && s.nombre) || '').split(/\s*[·\-–]\s*/)[0].trim(); return n || RT[(s && s.t) || 'fuerza']; };
-// Previsualización semanal: siete casillas Lun…Dom con la sesión de cada día. Se repinta con cada cambio (mover, intercambiar o ajuste con IA) sin gastar IA.
-function semanaHTML(R) {
-  return `<div class="rp-week" role="group" aria-label="Previsualización semanal de la rutina">${E.DIAS.map((l, d) => {
-    const s = R.dias.includes(d) ? R.sesiones[d] : null;
-    return s
-      ? `<button type="button" class="rp-d on" data-act="re-goto" data-v="${d}" aria-label="${E.DIAS_LARGO[d]}: ${esc(s.nombre || RT[s.t])}. Ir a este día"><span class="rp-l">${l}</span><span class="rp-n">${esc(nombreCorto(s))}</span></button>`
-      : `<span class="rp-d" aria-label="${E.DIAS_LARGO[d]}: libre"><span class="rp-l">${l}</span><span class="rp-n">Libre</span></span>`;
-  }).join('')}</div>`;
-}
 // Mover un día: «Subir/Bajar» intercambia su contenido con el día de entreno anterior o siguiente; «Pasar a…» lo lleva a cualquier día de la semana (si está ocupado, los dos se intercambian).
 function moverFilaHTML(R, d) {
-  const orden = [...R.dias].sort((a, b) => a - b), i = orden.indexOf(d), dl = E.DIAS_LARGO[d].toLowerCase();
+  const orden = [...R.dias].sort((a, b) => a - b), i = orden.indexOf(d), dl = `día ${i + 1}`;
   return `<div class="rd-move" role="group" aria-label="Mover el ${dl}">
     <button type="button" class="btn quiet small mv" data-act="re-up" data-v="${d}" ${i <= 0 ? 'disabled' : ''} aria-label="Subir: intercambiar el ${dl} con el día de entreno anterior">${I.up} Subir</button>
     <button type="button" class="btn quiet small mv" data-act="re-dn" data-v="${d}" ${i >= orden.length - 1 ? 'disabled' : ''} aria-label="Bajar: intercambiar el ${dl} con el día de entreno siguiente">${I.dn} Bajar</button>
-    <button type="button" class="btn quiet small mv" data-act="re-rest" data-v="${d}" ${orden.length <= 1 ? 'disabled' : ''} aria-label="Dejar el ${dl} como día de descanso (quita esta sesión)">Dejar libre</button>
-    <select class="input sel mv-sel" data-rem="${d}" aria-label="Pasar el ${dl} a otro día de la semana"><option value="">Pasar a…</option>${E.DIAS_LARGO.map((n, k) => (k === d ? '' : `<option value="${k}">${n} · ${R.sesiones[k] ? 'cambia con ' + esc(nombreCorto(R.sesiones[k])) : 'libre'}</option>`)).join('')}</select>
+    <button type="button" class="btn quiet small mv" data-act="re-rest" data-v="${d}" ${orden.length <= 1 ? 'disabled' : ''} aria-label="Quitar la sesión del ${dl}">Quitar sesión</button>
   </div>`;
 }
 // Mueve la sesión del día `de` al día `a` (intercambio si `a` ya tenía sesión). No usa IA. Devuelve 'swap' | 'move' | null.
@@ -915,7 +894,7 @@ function aplicarAjusteIA(R, res) {
   return { draft: out, avisos: [...new Set(avisos)].slice(0, 4) };
 }
 // «Lun Pierna A · Mié Push · Vie Pierna B»: cómo queda la semana tras un ajuste (se ve aunque la previsualización de arriba esté fuera de pantalla).
-const resumenSemana = (R) => [...R.dias].sort((a, b) => a - b).map((d) => `${E.DIAS[d]} ${nombreCorto(R.sesiones[d])}`).join(' · ');
+const resumenSemana = (R) => [...R.dias].sort((a, b) => a - b).map((d, i) => `D${i + 1} ${nombreCorto(R.sesiones[d])}`).join(' · ');
 // Cuántos ajustes quedan hoy: se pide al servidor al entrar en la previsualización (no gasta ninguno) y se refresca sin repintar todo (el texto que se esté escribiendo no se toca).
 async function rchEstado() {
   const re = st.re; if (!re || re.src !== 'rw') return;
@@ -1030,7 +1009,7 @@ function rutModSheetHTML() {
     body = `${R.hist.length ? `<div class="rm-chat" aria-label="Conversación">${rmBurbujas(R.hist)}</div>` : ''}
       ${R.prop ? `<p class="small muted rm-recap">Borrador actual: ${esc(rmResumen(rmCambios(R)) || 'sin cambios todavía')}. Tu rutina guardada no cambia hasta que aceptes.</p>` : ''}
       <div class="rm-sec"><span class="rm-lbl" id="rm-l-dia">¿Qué día quieres cambiar?</span>
-        <div class="rm-dias" role="group" aria-labelledby="rm-l-dia"><button type="button" class="chip chipbtn ${R.dia < 0 ? 'on' : ''}" data-act="rm-dia" data-v="-1" aria-pressed="${R.dia < 0}" ${off ? 'disabled' : ''}>Toda la rutina</button>${dias.map((d) => `<button type="button" class="chip chipbtn ${R.dia === d ? 'on' : ''}" data-act="rm-dia" data-v="${d}" aria-pressed="${R.dia === d}" ${off ? 'disabled' : ''}>${E.DIAS[d]} · ${esc(nombreCorto(cur.sesiones[d]))}</button>`).join('')}</div>
+        <div class="rm-dias" role="group" aria-labelledby="rm-l-dia"><button type="button" class="chip chipbtn ${R.dia < 0 ? 'on' : ''}" data-act="rm-dia" data-v="-1" aria-pressed="${R.dia < 0}" ${off ? 'disabled' : ''}>Toda la rutina</button>${dias.map((d) => `<button type="button" class="chip chipbtn ${R.dia === d ? 'on' : ''}" data-act="rm-dia" data-v="${d}" aria-pressed="${R.dia === d}" ${off ? 'disabled' : ''}>Día ${diaN(cur, d)} · ${esc(nombreCorto(cur.sesiones[d]))}</button>`).join('')}</div>
         <p class="small muted">${R.dia >= 0 ? `Solo se tocará el ${E.DIAS_LARGO[R.dia].toLowerCase()}. Para repartir o mover días, elige «Toda la rutina».` : 'La IA puede tocar cualquier día si hace falta.'}</p></div>
       <div class="rm-sec"><label class="rm-lbl" for="rm-in">Tu petición</label>
         <div class="rch-sug">${RM_SUG.map((t, i) => `<button type="button" class="chip chipbtn" data-act="rm-sug" data-v="${i}" ${off ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
@@ -1075,7 +1054,7 @@ async function rmEnviar() {
   if (q.quedan === 0 || txt.length < 3) return;
   const cur = R.prop || R.base;
   if (R.dia >= 0 && !(cur.dias.includes(R.dia) && cur.sesiones[R.dia])) R.dia = -1;
-  const dia = R.dia, instruccion = (dia >= 0 ? `Solo el ${E.DIAS_LARGO[dia].toLowerCase()} (${nombreCorto(cur.sesiones[dia]).slice(0, 20)}): ${txt}` : txt).slice(0, 300);
+  const dia = R.dia, instruccion = (dia >= 0 ? `Solo el ${E.DIAS_LARGO[dia].toLowerCase()} (día ${diaN(cur, dia)}, ${nombreCorto(cur.sesiones[dia]).slice(0, 20)}): ${txt}` : txt).slice(0, 300);
   R.busy = true; R.err = ''; render();
   try {
     const res = await api.ajustarRutina({ rutina: rutinaParaIA(cur), catalogo: catalogoParaIA(cur), contexto: contextoIA(cur), instruccion });
@@ -1203,18 +1182,19 @@ function wkRutina() {
   const abierta = list.find((x) => x.id === st.rutSel) || null;
   if (abierta && (!st.re || st.re.src !== 'tab' || st.re.rid !== abierta.id)) { st.re = reNew(clone(abierta), 'tab'); st.re.rid = abierta.id; }
   if (!abierta && st.re && st.re.src === 'tab') st.re = null;
-  const resumen = (x) => `${x.dias.map((d) => E.DIAS[d]).join(', ')} · ${x.tipos.filter((t) => CICLISMO || t !== 'bici').map((t) => (t === 'otro' && x.otro ? x.otro : RT[t])).join(', ')}`;
+  const nSes = (x) => `${x.dias.length} ${x.dias.length === 1 ? 'sesión' : 'sesiones'}`;
+  const resumen = (x) => `${nSes(x)} · ${x.tipos.filter((t) => CICLISMO || t !== 'bici').map((t) => (t === 'otro' && x.otro ? x.otro : RT[t])).join(', ')}`;
   const cuerpo = (r) => {
     const re = st.re, esActiva = r.id === act.id;
     const split = r.tipos.includes('fuerza') && r.split && E.SPLITS[r.split] ? ` · ${E.SPLITS[r.split].t}` : '';
     return `<div class="rutbody" id="rut-${esc(r.id)}">
       <label class="field"><span>Nombre de la rutina</span><input class="input" data-rutname maxlength="30" value="${esc(r.nombre || '')}"></label>
-      <p><b>${r.dias.map((d) => E.DIAS[d]).join(', ')}</b> · ${r.tipos.filter((t) => CICLISMO || t !== 'bici').map((t) => (t === 'otro' && r.otro ? r.otro : RT[t])).join(', ')}${esc(split)}</p>
+      <p><b>${nSes(r)}</b> · ${r.tipos.filter((t) => CICLISMO || t !== 'bici').map((t) => (t === 'otro' && r.otro ? r.otro : RT[t])).join(', ')}${esc(split)}</p>
       <p class="small muted">${r.modo === 'propuesta' ? 'Propuesta de la app según tus objetivos.' : 'Rutina creada por ti.'} Toca «Cambiar» en un ejercicio o sesión para ver alternativas.</p>
       ${esActiva ? '' : ciclo ? '<p class="small muted">Con el ciclo semanal activo, la rutina en uso cambia sola cada lunes.</p>' : `<button class="btn block" data-act="rut-use">Usar esta rutina</button>`}
       <div class="rut-acts">
         <button class="btn small rut-mod-ia" data-act="rm-open" data-rid="${esc(r.id)}">${I.brain} Modificar</button>
-        <button class="btn ghost small" data-act="rw-start" data-rid="${esc(r.id)}">Cambiar días o tipos</button>
+        <button class="btn ghost small" data-act="rw-start" data-rid="${esc(r.id)}">Cambiar sesiones o tipos</button>
         <button class="btn ghost small" data-act="rut-dup">Duplicar</button>
         <button class="btn ghost small" data-act="rut-share">${I.share} Compartir</button>
       </div>
@@ -1324,8 +1304,8 @@ function inicioDesdePerfil() {
 }
 const rwSteps = (o) => {
   if (o.main === 'fuerza') return ['tipo', 'exp', 'donde', 'material', 'n', 'dias', 'modo', ...(o.modo === 'propia' ? ['division'] : ['prio']), 'editor'];
-  if (o.main === 'bici' || o.main === 'cardio') return ['tipo', 'exp', 'n', 'dias', 'modo', 'editor'];
-  if (o.main === 'otro') return ['tipo', 'otro', 'n', 'dias', 'editor'];
+  if (o.main === 'bici' || o.main === 'cardio') return ['tipo', 'exp', 'n', 'modo', 'editor'];
+  if (o.main === 'otro') return ['tipo', 'otro', 'n', 'editor'];
   return ['tipo'];
 };
 const rwStep = (o) => rwSteps(o)[o.step] || 'tipo';
@@ -1350,7 +1330,7 @@ function rwCanNext() {
   if (s === 'material') return o.eq.length > 0;
   if (s === 'otro') return o.otro.trim().length > 0;
   if (s === 'n') return o.n > 0;
-  if (s === 'dias') return o.flex ? o.n > 0 : o.dias.length === o.n;
+  if (s === 'dias') return o.n > 0;
   if (s === 'prio') return !!o.prio;
   if (s === 'modo') return !!o.modo;
   if (s === 'division') return !!o.division && (o.division !== 'deporte' || !!o.deporte);
@@ -1382,16 +1362,12 @@ function viewRutWizard() {
       <label class="field"><span>Deporte</span><input class="input" data-rw="otro" value="${esc(o.otro)}" maxlength="30" placeholder="Ej. Fútbol, natación…" autocomplete="off"></label>
       <div class="chips">${RW_DEPORTES.map((d) => `<button type="button" class="chip chipbtn ${o.otro === d ? 'on' : ''}" data-act="rw-dep-otro" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div>`;
   } else if (s === 'n') {
-    body = `<h1 class="ob-title">¿Cuántos días a la semana?</h1>
+    body = `<h1 class="ob-title">¿Cuántas sesiones tiene tu rutina?</h1><p class="ob-sub">Día 1, Día 2… Las haces en orden, el día de la semana que te venga bien.</p>
       <div class="numgrid big">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" class="numbtn num" data-act="rw-n" data-v="${n}" aria-pressed="${o.n === n}">${n}</button>`).join('')}</div>`;
-  } else if (s === 'dias') {
-    const k = o.dias.length, diff = o.n - k;
-    body = `<h1 class="ob-title">¿Qué días?</h1><p class="ob-sub">Elige ${o.n} ${o.n === 1 ? 'día' : 'días'}, o dinos que sueles variar.</p>
-      <div class="choices daylist">${E.DIAS_LARGO.map((d, i) => ch('rw-dia', i, !o.flex && o.dias.includes(i), `<span class="t">${d}</span>${tick(!o.flex && o.dias.includes(i))}`)).join('')}
-        ${ch('rw-flex', 'flex', o.flex, `<span class="t">Suelo variar<small>Pondremos días orientativos y tú decides cada semana</small></span>${tick(o.flex)}`, 'style="margin-top:6px"')}</div>
-      <p class="small ${o.flex || !diff ? '' : 'muted'}" role="status">${o.flex ? 'Sin días fijos: te sugerimos unos y cambias cuando quieras.' : diff === 0 ? `Perfecto: ${o.n} ${o.n === 1 ? 'día' : 'días'}.` : diff > 0 ? `Te ${diff === 1 ? 'falta' : 'faltan'} ${diff}.` : `Te ${-diff === 1 ? 'sobra' : 'sobran'} ${-diff}.`}</p>
-      ${o.main === 'fuerza' ? minutosSegHTML(o.minutos, 'rw-min', 'Duración por sesión', 'Ajusta cuántos ejercicios y series lleva cada día.') : ''}`;
     if (o.main === 'otro') next = 'Crear rutina';
+  } else if (s === 'dias') { // (88) sin días fijos: este paso solo pregunta la duración (solo fuerza)
+    body = `<h1 class="ob-title">¿Cuánto dura cada sesión?</h1><p class="ob-sub">Sin días fijos: haz cada sesión el día que te venga bien.</p>
+      ${minutosSegHTML(o.minutos, 'rw-min', 'Duración por sesión', 'Ajusta cuántos ejercicios y series lleva cada día.')}`;
   } else if (s === 'prio') {
     const mujer = st.profile && st.profile.sexo === 'mujer';
     body = `<h1 class="ob-title">¿Qué quieres priorizar?</h1>
@@ -1441,7 +1417,7 @@ function viewRutWizard() {
 function rwCfg(o) {
   const fuerza = o.main === 'fuerza';
   const gymCompleto = o.donde.includes('gym') && ['maquina', 'mancuernas', 'barra'].every((x) => o.eq.includes(x)) && !o.eq.includes('ninguno');
-  return { tipos: [o.main], dias: o.flex ? [...E.DIAS_DEF[o.n]] : [...o.dias], otro: o.main === 'otro' ? o.otro.trim() : '',
+  return { tipos: [o.main], dias: o.dias.length === o.n ? [...o.dias] : [...E.DIAS_DEF[o.n]], // (88) la clave 0-6 solo ordena las sesiones otro: o.main === 'otro' ? o.otro.trim() : '',
     split: 'auto', exp: o.exp, sexo: st.profile && st.profile.sexo, prio: fuerza ? o.prio : '', equipo: fuerza ? E.expandirEquipo(gymCompleto ? ['gym'] : o.eq) : null, run: o.main === 'cardio', escalar: o.main === 'bici' || o.main === 'cardio', minutos: E.minutosDe(o.minutos) };
 }
 // Rutina personalizada de fuerza: los días ya traen su enfoque (Push, Pierna…) pero sin ejercicios.
@@ -1808,9 +1784,9 @@ function liveCargarSesion(op) {
   L.ex = ej.map((e) => liveEx(e.n, e.series, `${e.series} × ${e.reps}`, e));
 }
 // Un entreno de fuerza nuevo pregunta el modo; si ya hay uno en curso, se continúa.
-function empezarFuerza(fecha) {
+function empezarFuerza(fecha, ses) {
   if (st.live) return startLive(fecha);
-  st.modoSel = { fecha }; render();
+  st.modoSel = { fecha, ses }; render();
 }
 // Pro: resumen al terminar (st.resumen = { id, nombre, vol, sets, min, record }). El Coach AI NO se pide solo: botón «Solicitar Análisis AI ${I.brain}».
 function resumenSheetHTML() {
@@ -1955,14 +1931,16 @@ function modoSheetHTML() {
       </div>
     </div>`;
 }
-function startLive(fecha, modo = 'guiado') {
+// ses (opcional, botón «+»): { rid, d } = esa sesión de esa rutina; 'libre' = entreno vacío. Sin ses: la siguiente sesión de la rutina activa (si hoy toca).
+function startLive(fecha, modo = 'guiado', ses) {
   if (st.live) {
     st.liveMin = false; st.wk = null; render(); window.scrollTo(0, 0);
     if (st.live.fecha !== fecha) toast('Ya tienes un entrenamiento de fuerza en curso');
     return;
   }
-  const dp = dayPlan(fecha), plan = dp && dp.t === 'fuerza' ? dp : null;
-  st.live = { uid: st.user.uid, fecha, start: Date.now(), nombre: plan ? plan.nombre : 'Entrenamiento', foco: (plan && plan.foco) || '', custom: !plan && !liveOpciones().length, modo, plan: plan ? planRef(fecha) : null,
+  const elegida = ses && ses !== 'libre' ? rutinasList().find((r) => r.id === ses.rid) : null, sx = elegida && elegida.sesiones && elegida.sesiones[ses.d];
+  const dp = ses ? (sx && sx.t === 'fuerza' ? sx : null) : dayPlan(fecha), plan = dp && dp.t === 'fuerza' ? dp : null;
+  st.live = { uid: st.user.uid, fecha, start: Date.now(), nombre: plan ? plan.nombre : 'Entrenamiento', foco: (plan && plan.foco) || '', custom: ses === 'libre' || (!plan && !liveOpciones().length), modo, plan: plan ? (sx ? { rid: ses.rid, d: ses.d } : planRef()) : null,
     ex: plan ? plan.ej.map((e) => liveEx(e.n, e.series, `${e.series} × ${e.reps}`, e)) : [], msg: '' };
   st.liveMin = false; st.wk = null; liveSave(); render(); window.scrollTo(0, 0);
 }
@@ -2208,6 +2186,11 @@ function coachSesion() {
   const L = st.live;
   let rec = {};
   try { const r = E.recuperacion(st.workouts); for (const [k, v] of Object.entries(r)) rec[E.MUSC_DET[k] || k] = Math.round(v); } catch (e) { rec = {}; }
+  if (!L) { // (88) «Acompañamiento» desde el botón «+»: sin entreno en curso, el Coach ve el último entreno de fuerza y la siguiente sesión
+    const u = [...st.workouts].filter((w) => w.tipo === 'gym' && (w.ejercicios || []).length).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))[0], x = sigSesion();
+    return { nombre: `Sin entreno en curso${u ? ` · último: ${u.nombre || 'Entreno'} (${u.fecha})` : ''}${x ? ` · siguiente: ${x.s.nombre || RT[x.s.t]}` : ''}`, minutos: null, fatiga: rec,
+      ejercicios: u ? u.ejercicios.map((e) => (E.exCardio(e) ? { n: e.n, cardio: true } : { n: e.n, carga: e.carga, uni: !!e.uni, series: (e.series || []).map((q) => ({ tipo: q.w ? 'warmup' : q.isDropSet ? 'dropset' : 'normal', kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: q.done !== false })) })) : [] };
+  }
   return {
     nombre: L.nombre, minutos: liveConReloj(L) ? minTranscurridos(L) : null, fatiga: rec,
     ejercicios: L.ex.map((e) => (e.tipo === 'cardio' ? { n: e.n, cardio: true } : { n: e.n, carga: cargaLive(e), uni: !!e.uni, series: e.s.map((q) => ({ tipo: tipoSerie(q), kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: !!q.done })) })),
@@ -2240,6 +2223,51 @@ function coachSheetHTML() {
     </div>
     ${C.quedan != null ? `<p class="small muted cc-q" role="status">Te quedan ${C.quedan} de ${C.limite} mensajes hoy.</p>` : ''}
   </div>`;
+}
+/* ---------- (88) botón central «+»: Registrar entrenamiento y Acompañamiento (Cadencia Coach) ---------- */
+// st.plus = 'menu' | 'reg'. La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
+function plusSheetHTML() {
+  if (!st.plus) return '';
+  const head = (titulo, back) => `<div class="sheet-back" data-act="plus-close"></div>
+    <div class="sheet short plus-sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">${back ? `<button type="button" class="iconbtn" data-act="plus-menu" aria-label="${esc(tt('plus.volver'))}">${I.back}</button>` : '<span style="width:36px"></span>'}<h2>${esc(titulo)}</h2><button type="button" class="iconbtn" data-act="plus-close" aria-label="${esc(tt('plus.cerrar'))}">${I.close}</button></div>`;
+  if (st.plus === 'menu') {
+    const opt = (act, ico, t1, t2) => `<button type="button" class="plus-opt" data-act="${act}"><span class="plus-ico" aria-hidden="true">${ico}</span><span><b>${esc(t1)}</b><small>${esc(t2)}</small></span></button>`;
+    return `${head(tt('plus.titulo'), false)}<div class="sheet-list plus-menu">
+      ${opt('plus-reg', I.dumb, tt('plus.registrar'), tt('plus.registrar.sub'))}
+      ${opt('plus-coach', I.cadencia, tt('plus.coach'), tt('plus.coach.sub'))}
+    </div></div>`;
+  }
+  const act = rutinaOf(), x = sigSesion(), lista = rutinasList().slice().sort((a, b) => (b.id === (act && act.id)) - (a.id === (act && act.id)));
+  const fila = (r, o) => {
+    const sig = act && r.id === act.id && x && x.d === o.d;
+    return `<button type="button" class="plus-ses ${sig ? 'sig' : ''}" data-act="plus-ses" data-rid="${esc(r.id)}" data-d="${o.d}"><span class="plus-n">${esc(tt('sem.dia', { n: o.i + 1 }))}</span><span class="plus-t"><b>${esc(o.s.nombre || RT[o.s.t])}</b><small class="muted">${esc(sesDuracion(o.s))}</small></span>${sig ? `<span class="plus-badge">${esc(tt('plus.siguiente'))}</span>` : ''}</button>`;
+  };
+  return `${head(tt('plus.registrar'), true)}<div class="sheet-list plus-reg">
+    <button type="button" class="plus-libre" data-act="plus-libre">${I.plus}<span>${esc(tt('plus.libre'))}</span></button>
+    ${lista.map((r) => `<section class="plus-rut"><h3>${esc(r.nombre || 'Rutina')}${act && r.id === act.id ? ` <span class="tag ok">${esc(tt('plus.enuso'))}</span>` : ''}</h3>${ordenSes(r).map((o) => fila(r, o)).join('')}</section>`).join('') || `<p class="small muted">${esc(tt('plus.sinrutina'))}</p>`}
+  </div></div>`;
+}
+function plusClick(act, b) {
+  const hoy = todayISO();
+  if (act === 'plus-open' || act === 'plus-menu') { st.plus = 'menu'; return render(); }
+  if (act === 'plus-close') { st.plus = null; return render(); }
+  if (act === 'plus-reg') { st.plus = 'reg'; return render(); }
+  if (act === 'plus-coach') {
+    st.plus = null;
+    const k = st.live ? st.live.start : 'fuera';
+    if (!st.cc || st.cc.start !== k) st.cc = { start: k, msgs: [], txt: '', busy: false, err: '', quedan: null, limite: 15 };
+    st.ccOpen = true; if (st.live) st.liveMin = false; return render();
+  }
+  if (act === 'plus-libre') { st.plus = null; return empezarFuerza(hoy, 'libre'); }
+  if (act === 'plus-ses') {
+    const r = rutinasList().find((y) => y.id === b.dataset.rid), d = Number(b.dataset.d), s = r && r.sesiones && r.sesiones[d];
+    st.plus = null;
+    if (!s) return render();
+    if (s.t === 'fuerza') return empezarFuerza(hoy, { rid: r.id, d });
+    st.wk = { ...newWk(hoy, WK_DE[s.t]), nombre: s.nombre || '', min: s.min ? String(s.min) : '', ses: { rid: r.id, d } }; render(); return window.scrollTo(0, 0);
+  }
 }
 const ccBajar = () => { const l = document.getElementById('cc-list'); if (l) l.scrollTop = l.scrollHeight; };
 async function coachEnviar() {
@@ -2710,6 +2738,7 @@ async function liveFinish() {
   // Al editar se sobrescribe el mismo documento (mismo id) conservando el resto de sus datos.
   const o = { ...(L.edit ? L.orig : {}), id: L.edit || 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: L.fecha, tipo: 'gym', nombre: L.nombre.trim().slice(0, 60), min, esf: L.edit ? L.orig.esf || 2 : 2, ejercicios: ejs };
   o.kcal = E.estimateKcal(o, currentKg());
+  if (L.plan && !L.edit) o.ses = { rid: L.plan.rid || null, d: L.plan.d }; // (88) qué sesión de la rutina era: decide la siguiente
   if (L.edit) AI_CAMPOS.forEach((k) => delete o[k]); // si cambian las series, el análisis guardado ya no vale
   toast('Guardando…');
   try {
@@ -2745,7 +2774,7 @@ function resolveTipo(date, tipo) {
 }
 function newWk(date, t) {
   const f = date || todayISO(), dp = dayPlan(f), same = dp && WK_DE[dp.t] === t;
-  return { fecha: f, tipo: t, nombre: same ? dp.nombre || '' : '', min: same && dp.min ? String(dp.min) : '', km: '', elev: '', pulso: '', esf: 2, msg: '', saving: false };
+  return { fecha: f, tipo: t, nombre: same ? dp.nombre || '' : '', min: same && dp.min ? String(dp.min) : '', ses: same ? planRef() : null, km: '', elev: '', pulso: '', esf: 2, msg: '', saving: false };
 }
 // Con tipo (botón «Empezar» de la sesión de hoy) abre directamente; sin tipo pregunta qué vas a registrar.
 function openRegistro(date, tipo) {
@@ -2820,6 +2849,7 @@ async function wkSave() {
   const o = { ...(w.orig || {}), id: w.id || 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: w.fecha, tipo: w.tipo, min: Math.round(min), esf: w.esf };
   if (!w.nombre.trim()) delete o.nombre;
   if (w.nombre.trim()) o.nombre = w.nombre.trim().slice(0, 60);
+  if (w.ses && !w.id) o.ses = w.ses;
   const opt = (raw, lo, hi, msg) => { if (!String(raw).trim()) return null; const v = num(raw); if (!(v >= lo && v <= hi)) throw new Error(msg); return v; };
   try {
     if (w.tipo === 'bici' || w.tipo === 'cardio') { const km = opt(w.km, 0, 500, 'La distancia tiene que estar entre 0 y 500 km.'); if (km) o.km = Math.round(km * 10) / 10; }
@@ -3021,8 +3051,6 @@ root.addEventListener('click', async (e) => {
     return render();
   }
   if (o && act === 'rw-n') { o.n = Number(v); if (!o.flex && o.dias.length > o.n) o.dias = o.dias.slice(0, o.n); render(); return rwAuto(); }
-  if (o && act === 'rw-dia') { const d = Number(v); o.flex = false; o.dias = o.dias.includes(d) ? o.dias.filter((x) => x !== d) : [...o.dias, d].sort((a, c) => a - c); return render(); }
-  if (o && act === 'rw-flex') { o.flex = !o.flex; if (o.flex) o.dias = []; return render(); }
   if (o && act === 'rw-prio') { o.prio = v; return render(); }
   if (o && act === 'rw-min') { o.minutos = E.minutosDe(v); return render(); }
   if (o && act === 'rw-modo') { o.modo = v; render(); return rwAuto(); }
@@ -3062,15 +3090,14 @@ root.addEventListener('click', async (e) => {
     else if (act === 're-up' || act === 're-dn') { // intercambia con el día de entreno anterior / siguiente (sin IA)
       const orden = [...R.dias].sort((a, b) => a - b), d = Number(v), j = orden.indexOf(d) + (act === 're-up' ? -1 : 1);
       if (orden[j] == null) return;
-      reMover(re, d, orden[j]); render(); toast(`${E.DIAS_LARGO[d]} y ${E.DIAS_LARGO[orden[j]]} intercambiados`); return irADia(orden[j]);
+      reMover(re, d, orden[j]); render(); toast(`Día ${j + 1 + (act === 're-up' ? 1 : -1)} y día ${j + 1} intercambiados`); return irADia(orden[j]);
     }
     else if (act === 're-rest') { // quita la sesión del día: pasa a descanso (siempre queda al menos un día de entreno)
       const d = Number(v); if (R.dias.length <= 1 || !R.sesiones[d]) return;
       const nom = R.sesiones[d].nombre || RT[R.sesiones[d].t];
       delete R.sesiones[d]; R.dias = R.dias.filter((x) => x !== d); const f = { ...(re.fold || {}) }; delete f[d]; re.fold = f;
-      re.alt = re.ses = re.copy = null; re.dirty = true; render(); return toast(`${E.DIAS_LARGO[d]} queda libre (descanso). «${nom}» se ha quitado de la rutina`);
+      re.alt = re.ses = re.copy = null; re.dirty = true; render(); return toast(`«${nom}» se ha quitado de la rutina`);
     }
-    else if (act === 're-goto') { re.fold = { ...(re.fold || {}), [v]: false }; render(); return irADia(Number(v)); }
     else if (act === 're-ses-open') re.ses = Number(v);
     else if (act === 're-ses-close') re.ses = null;
     else if (act === 're-ses') { const s = R.sesiones[Number(v)], x = E.sesionPorId(b.dataset.id); s.ses = x.id; s.nombre = x.n; s.min = x.min; s.km = x.km || ''; E.aplicarGuia(s, { exp: R.exp, kind: goalsKind() }); re.ses = null; touch(); }
@@ -3080,6 +3107,10 @@ root.addEventListener('click', async (e) => {
     }
     return render();
   }
+
+  if (act.startsWith('plus-')) return plusClick(act, b);
+  if (!Lv && act === 'live-coach-close') { st.ccOpen = false; return render(); } // Coach abierto desde «+» sin entreno en curso
+  if (!Lv && act === 'live-coach-send') return void coachEnviar();
 
   // entrenamiento en directo
   if (Lv && act.startsWith('live-')) {
@@ -3219,7 +3250,7 @@ root.addEventListener('click', async (e) => {
     st.calentar = null; return void aplicarCalentamiento(c.i, kg, n);
   }
   if (act === 'modo-close') { st.modoSel = null; return render(); }
-  if (act === 'modo-pick' && st.modoSel) { const f = st.modoSel.fecha; st.modoSel = null; st.regPick = null; return startLive(f, v); }
+  if (act === 'modo-pick' && st.modoSel) { const { fecha: f, ses } = st.modoSel; st.modoSel = null; st.regPick = null; return startLive(f, v, ses); }
 
   // qué registrar
   if (act === 'reg-close') { st.regPick = null; return render(); }
@@ -3395,14 +3426,6 @@ root.addEventListener('change', async (e) => {
   }
   if (st.lib && t.dataset.libeq != null) { st.lib.soloEq = t.checked; const l = document.getElementById('lib-list'); if (l) l.innerHTML = libListHTML(); return; }
   if (st.lib && st.lib.crear && t.dataset.libc) { st.lib.crear[t.dataset.libc] = t.value; return; }
-  // Pasar la sesión de un día a otro día de la semana (intercambia si está ocupado).
-  if (st.re && t.dataset.rem != null) {
-    const de = Number(t.dataset.rem), a = Number(t.value);
-    if (t.value === '' || !Number.isInteger(a)) return;
-    const r = reMover(st.re, de, a); render();
-    if (r) { toast(r === 'swap' ? `${E.DIAS_LARGO[de]} y ${E.DIAS_LARGO[a]} intercambiados` : `Sesión movida al ${E.DIAS_LARGO[a].toLowerCase()}`); irADia(a); }
-    return;
-  }
   // Cambiar el tipo de un día de la rutina.
   if (st.re && t.dataset.ret != null) {
     const d = Number(t.dataset.ret), R = st.re.draft;
@@ -3447,5 +3470,5 @@ function recuperacionHTML() {
     ${esPro() ? cuerpo : muro}</section>`;
 }
 function cuerpoSheetHTML() { return C3.sheetHTML(st.cuerpo3d, sexoCuerpo(), datosCuerpo(), todayISO()); }
-  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, modoSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion };
+  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, modoSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
 }

@@ -125,8 +125,8 @@ export function streakDays(ws, hoy, plan = () => true, hueco = 0) {
   }
   return n;
 }
-// Descansos seguidos que permite una meta de `dias` entrenos por semana: 7 → 0, 6 → 1, 5 → 1, 4 → 1, 3 → 2, 2 → 3.
-export const huecoDeMeta = (dias) => (dias >= 2 && dias <= 7 ? Math.ceil(7 / dias) - 1 : 0);
+// Descansos seguidos que permite una meta de `dias` entrenos por semana: 7 → 0, 6 → 1, 5 → 1, 4 → 1, 3 → 2, 2 → 3, 1 → 6.
+export const huecoDeMeta = (dias) => (dias >= 1 && dias <= 7 ? Math.ceil(7 / dias) - 1 : 0);
 
 /* ---------- mover entreno a otro día de la semana (Pro; sustituye al «salvavidas de racha») ---------- */
 // Lista guardada en el perfil (campo `salvavidas`, se mantiene el nombre por compatibilidad):
@@ -1670,6 +1670,42 @@ function diasPorSemana(entrenos, hastaISO) {
     sem.set(l, (sem.get(l) || 0) + 1);
   }
   return sem;
+}
+
+/* ---------- (88) rutina flexible: objetivo semanal y siguiente sesión ---------- */
+// Meta de días por semana (1-7): la elegida (`weeklyGoalDays`) o, si no hay, las sesiones de la rutina, la del cuestionario o 3.
+// El servidor (recordatorios) repite esta regla: si la cambias, cambia también `metaDe` de functions/index.js.
+export function metaSemanal(p, r) {
+  const v = Number(p && p.weeklyGoalDays);
+  if (Number.isInteger(v) && v >= 1 && v <= 7) return v;
+  const n = r && Array.isArray(r.dias) ? r.dias.length : 0;
+  return clamp(n || Number(p && p.diasSemana) || 3, 1, 7);
+}
+// Sesiones de una rutina en orden: Día 1…N. Se guardan con clave 0-6 (formato antiguo de días de la semana, que se conserva por compatibilidad);
+// la clave solo decide el orden.
+export const sesionesOrden = (r) => (r && Array.isArray(r.dias) ? [...r.dias].sort((a, b) => a - b).filter((d) => r.sesiones && r.sesiones[d]).map((d, i) => ({ d, i, s: r.sesiones[d] })) : []);
+// Siguiente sesión tras el último entreno de ESTA rutina: por `ses` ({rid, d}) guardado con el entreno o, en entrenos antiguos, por el nombre.
+// orden = sesionesOrden(r) (ya filtrada); devuelve un elemento de `orden` o null.
+export function siguienteSesion(orden, rid, entrenos) {
+  if (!orden.length) return null;
+  const nom = (x) => normTxt(String(x || ''));
+  const ws = [...(entrenos || [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id || '').localeCompare(String(a.id || '')));
+  for (const w of ws) {
+    let k = -1;
+    if (w.ses && w.ses.rid === rid) k = orden.findIndex((o) => o.d === w.ses.d);
+    else if (!w.ses && w.nombre) k = orden.findIndex((o) => nom(o.s.nombre) && nom(o.s.nombre) === nom(w.nombre));
+    if (k >= 0) return orden[(k + 1) % orden.length];
+    if (w.ses) return orden[0]; // el último entreno fue de otra rutina (p. ej. la semana anterior del ciclo): empieza por el Día 1
+  }
+  return orden[0];
+}
+// Progreso de la semana (lunes a domingo) y si toca recordar: faltan entrenos y quedan pocos días para llegar (sin penalizar el día concreto).
+// `quedan` = días que aún puedes entrenar (hoy cuenta si no has entrenado hoy). Avisa cuando quedan ≤ faltan + 1.
+export function progresoSemanal(entrenos, meta, hoyISO = toISO(new Date())) {
+  const lunes = mondayOf(hoyISO), dias = Array.from({ length: 7 }, (_, i) => addDays(lunes, i));
+  const hechos = new Set((entrenos || []).map((w) => w.fecha).filter((f) => f >= lunes && f <= dias[6]));
+  const n = hechos.size, faltan = Math.max(0, meta - n), quedan = 7 - dias.indexOf(hoyISO) - (hechos.has(hoyISO) ? 1 : 0);
+  return { dias, hechos, n, meta, faltan, quedan, avisar: faltan > 0 && quedan <= faltan + 1 };
 }
 
 // La semana en curso suma en cuanto llega al objetivo; mientras no llega, no rompe nada.
