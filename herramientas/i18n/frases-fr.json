@@ -3572,5 +3572,8 @@
  "Guardar *": "Ajouter aux favoris : *",
  "Quitar de guardados *": "Retirer des favoris : *",
  "series esta semana": "séries cette semaine",
- "* series esta semana": "* séries cette semaine"
+ "* series esta semana": "* séries cette semaine",
+ "* semana seguida": "* semaine d'affilée",
+ "* semanas seguidas": "* semaines d'affilée",
+ "* semana": "* semaine"
 }
