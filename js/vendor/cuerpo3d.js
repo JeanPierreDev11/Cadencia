@@ -89,14 +89,15 @@ export async function foto(sexo, colores, lado, ancho = 480, alto = 960) {
 }
 
 // ── Visor giratorio ──
-export async function visor(el, sexo, colores, { onElegir } = {}) {
+// touch: 'none' (hoja de la app) o 'pan-y' (portada: el dedo en vertical sigue haciendo scroll de la página).
+export async function visor(el, sexo, colores, { onElegir, touch = 'none' } = {}) {
   const c = await cargar(sexo);
   const r = new WebGLRenderer({ antialias: true, alpha: true });
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0);
   const cam = new PerspectiveCamera(28, 1, 0.1, 50);
-  const cv = r.domElement; cv.className = 'c3-canvas'; cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
+  const cv = r.domElement; cv.className = 'c3-canvas'; cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:' + touch + ';cursor:grab';
   el.appendChild(cv);
-  let sel = null, giro = 0, vel = 0, arrastra = false, movido = 0, ultimo = 0, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, destino = null, vivo = true, cols = colores;
+  let sel = null, giro = 0, vel = 0, arrastra = false, movido = 0, ultimo = 0, auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, destino = null, vivo = true, cols = colores, raf = 0;
   const ajustar = () => {
     const w = el.clientWidth || 1, h = el.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h;
     const t = Math.tan(MathUtils.degToRad(cam.fov / 2));
@@ -110,9 +111,9 @@ export async function visor(el, sexo, colores, { onElegir } = {}) {
     else if (!arrastra) { if (auto) giro += 0.004; else { giro += vel; vel *= 0.93; } }
     mostrar(c); pintar(c, cols, sel);
     c.raiz.rotation.y = giro; r.render(escena, cam);
-    requestAnimationFrame(dibujar);
+    raf = requestAnimationFrame(dibujar);
   };
-  requestAnimationFrame(dibujar);
+  raf = requestAnimationFrame(dibujar);
   const elegir = (k) => { sel = k; if (onElegir) onElegir(k); };
   cv.addEventListener('pointerdown', (e) => { arrastra = true; movido = 0; ultimo = e.clientX; vel = 0; auto = false; destino = null; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
   cv.addEventListener('pointermove', (e) => { if (!arrastra) return; const dx = e.clientX - ultimo; ultimo = e.clientX; movido += Math.abs(dx); giro += dx * 0.012; vel = dx * 0.012; });
@@ -133,6 +134,14 @@ export async function visor(el, sexo, colores, { onElegir } = {}) {
     actualizar(nuevos) { cols = nuevos; },
     elegir,
     girarA(lado) { auto = false; const vuelta = Math.round(giro / (2 * Math.PI)); destino = vuelta * 2 * Math.PI + (lado === 'back' ? Math.PI : 0); if (Math.abs(destino - giro) > Math.PI) destino += destino < giro ? 2 * Math.PI : -2 * Math.PI; },
-    destruir() { vivo = false; ro.disconnect(); r.dispose(); try { r.forceContextLoss(); } catch (e) { /* ya perdido */ } cv.remove(); },
+    pausa(p) { cancelAnimationFrame(raf); if (!p && vivo) raf = requestAnimationFrame(dibujar); },
+    // Libera también geometría, material y texturas en la GPU (Safari iOS limita los contextos WebGL). Los objetos siguen
+    // en memoria y three.js los vuelve a subir solo si otro visor o foto() los usa después.
+    destruir() {
+      vivo = false; cancelAnimationFrame(raf); ro.disconnect();
+      const m = c.malla.material;
+      c.malla.geometry.dispose(); c.u.tZ.value.dispose();
+      ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach((k) => m[k] && m[k].dispose()); m.dispose();
+      r.dispose(); try { r.forceContextLoss(); } catch (e) { /* ya perdido */ } cv.remove(); },
   };
 }

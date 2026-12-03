@@ -11,5 +11,6 @@ export const claves = {
   'lang.cambiado': 'Langue changée en français',
   'meta.titulo': 'Cadencia · Entraîne-toi, scanne et progresse',
   'borrar.palabra': 'SUPPRIMER',
+  'lp.cuerpo.ayuda': 'Fais glisser pour faire pivoter le modèle 3D ou touche chaque groupe musculaire.',
 };
 export { frases, ejercicios };

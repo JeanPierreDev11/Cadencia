@@ -2554,7 +2554,10 @@ html:has(.lp), body:has(.lp) { background: var(--bg-primary); }
 .lp-ref-ant b { color: var(--text-primary); }
 .lp-ref-ant span { color: var(--status-success); font-weight: 800; margin-left: 4px; }
 /* Maniquí */
-.lp-body-in { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 14px; align-items: center; }
+.lp-body-in { display: grid; grid-template-columns: minmax(120px, 170px) 1fr; gap: 14px; align-items: center; }
+/* (86) maniquí 3D: el SVG se ve hasta que llega el visor (o si WebGL falla); fondo transparente sobre la tarjeta #0E0E11 */
+.lp-3d { position: relative; height: 300px; display: grid; place-items: center; min-width: 0; }
+.lp-3d.is-3d .lp-body { display: none; }
 .lp-body { width: 100%; height: auto; max-height: 300px; }
 .lp-mz-base > * { fill: #1A1A1E; stroke: var(--lp-line); }
 .lp-mz { cursor: pointer; }

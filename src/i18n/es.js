@@ -8,4 +8,5 @@ export default {
   'lang.cambiado': 'Idioma cambiado a español',
   'meta.titulo': 'Cadencia · Entrena, escanea y progresa',
   'borrar.palabra': 'BORRAR',
+  'lp.cuerpo.ayuda': 'Arrastra para girar el modelo 3D o pulsa cada grupo muscular.',
 };

@@ -4,7 +4,7 @@
 // Los botones que sí van a la app usan data-act (ob-empezar, auth-ingresar, legal-open, apoyo-open) y los atiende app.js como siempre.
 import { esc, nf, I } from './util.js';
 import { legalLinksHTML } from './legal.js';
-import { selectorHTML } from '../src/i18n/index.js';
+import { selectorHTML, t } from '../src/i18n/index.js';
 
 const MARCA = '<svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>';
 const NAV = [['lp-funciones', 'Funciones'], ['lp-cuerpo', 'Cuerpo 3D'], ['lp-nutri', 'Nutrición IA'], ['lp-coach', 'Coach AI'], ['lp-como', 'Cómo funciona']];
@@ -54,10 +54,11 @@ const regFilas = (modo, rir) => (modo === 'bi'
 const regPie = (modo) => (modo === 'bi' ? 'Press inclinado · 30 kg/lado · volumen 480 kg' : 'Remo a una mano · volumen 266 kg (I + D)');
 
 /* ---------- tarjeta 2: maniquí ---------- */
+// m = músculos del modelo 3D (claves de CLAVES en js/vendor/cuerpo3d.js); col = color en el modelo (mismo tono que .lp-ze.<cls>).
 const ZONAS = {
-  pecho: { t: 'Pecho', estado: '94 % recuperado', cls: 'ok', series: 12, nota: 'Listo para cargar hoy.' },
-  espalda: { t: 'Espalda', estado: 'Fatiga media', cls: 'mid', series: 16, nota: 'Mejor volumen moderado.' },
-  pierna: { t: 'Pierna', estado: 'Recuperando', cls: 'bad', series: 18, nota: 'Entrenada hace 20 h.' },
+  pecho: { t: 'Pecho', estado: '94 % recuperado', cls: 'ok', col: '#22C55E', series: 12, nota: 'Listo para cargar hoy.', m: ['ch'] },
+  espalda: { t: 'Espalda', estado: '62 % recuperado', cls: 'mid', col: '#F2C116', series: 14, nota: 'En recuperación activa.', m: ['la', 'mb', 'tp', 'lb'] },
+  pierna: { t: 'Pierna', estado: '28 % recuperado', cls: 'bad', col: '#EF4444', series: 16, nota: 'Fatiga alta · Descansa 24–48 h.', m: ['qu', 'ha', 'gl', 'ca', 'ad', 'abd'] },
 };
 const cuerpoSVG = () => `<svg class="lp-body" viewBox="0 0 200 360" role="img" aria-label="Maniquí: pulsa una zona">
     <g class="lp-mz-base"><ellipse cx="100" cy="32" rx="17" ry="21"/><rect x="92" y="50" width="16" height="14" rx="3"/>
@@ -72,13 +73,13 @@ const cuerpoHTML = () => `<article class="lp-bento lp-b-body lp-rv" id="lp-cuerp
     <span class="lp-kick">${I.body} Maniquí 3D de fatiga</span>
     <h3>Mira qué músculo está listo</h3>
     <div class="lp-body-in">
-      ${cuerpoSVG()}
+      <div class="lp-3d" data-lp-3d>${cuerpoSVG()}</div>
       <div class="lp-zinfo">
         <div class="lp-chips" role="group" aria-label="Zona">${Object.entries(ZONAS).map(([k, z]) => `<button type="button" data-lp="zona" data-z="${k}" aria-pressed="${k === 'pecho'}">${z.t}</button>`).join('')}</div>
         <div class="lp-zdato" data-lp-zona aria-live="polite"></div>
       </div>
     </div>
-    <p class="lp-foot-n">En la app es un cuerpo 3D que gira; la recuperación sale de tus series, tu carga y tu RIR.</p>
+    <p class="lp-foot-n">${t('lp.cuerpo.ayuda')}</p>
   </article>`;
 const zonaDatoHTML = (k) => { const z = ZONAS[k]; return `<span class="lp-zt">${z.t}</span><b class="lp-ze ${z.cls}">${z.estado}</b><span class="lp-zs"><b>${z.series}</b> series esta semana</span><small>${z.nota}</small>`; };
 
@@ -309,7 +310,28 @@ export function enganchar(root) {
       if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', String(on));
       else { el.classList.toggle('on', on); el.setAttribute('data-st', ZONAS[el.dataset.z].cls); }
     });
+    if (v3) { v3.elegir(null); v3.actualizar(cols3()); }
   };
+  // Maniquí 3D: three.js y el modelo se piden solo cuando la tarjeta se acerca a la pantalla (no frenan la carga de la portada).
+  // Hasta entonces, o si WebGL falla, se queda el SVG. Fuera de pantalla se pausa el dibujo.
+  const caja3 = q('[data-lp-3d]');
+  let v3 = null, pedido = false, fuera = false, vivo3 = true;
+  const cols3 = () => Object.fromEntries(Object.entries(ZONAS).flatMap(([k, z]) => z.m.map((m) => [m, [z.col, k === zona ? 0.95 : 0.4]])));
+  const deMusculo = (m) => Object.keys(ZONAS).find((k) => ZONAS[k].m.includes(m));
+  const montar3 = () => import('./vendor/cuerpo3d.js')
+    .then((M) => M.visor(caja3, 'hombre', cols3(), { touch: 'pan-y', onElegir: (m) => { const k = m && deMusculo(m); if (k) { zona = k; pintarZona(); } } }))
+    .then((v) => {
+      if (!vivo3) return v.destruir();
+      v3 = v; v.pausa(fuera); v.actualizar(cols3());
+      caja3.classList.add('is-3d'); caja3.setAttribute('role', 'img'); caja3.setAttribute('aria-label', 'Maniquí 3D de fatiga: arrastra para girar');
+    })
+    .catch(() => { /* sin WebGL o sin red: se queda el SVG */ });
+  const io3 = caja3 && 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => {
+    fuera = !e.isIntersecting;
+    if (!fuera && !pedido) { pedido = true; montar3(); }
+    if (v3) v3.pausa(fuera);
+  }, { rootMargin: '200px 0px' }) : null;
+  if (io3) io3.observe(caja3);
   let ciclo = 0, maq = 0;
   const pintarCiclo = () => {
     q('[data-lp-ciclo-t]').textContent = CICLO[ciclo].t + ' · ' + CICLO[ciclo].n;
@@ -349,7 +371,7 @@ export function enganchar(root) {
     else if (a === 'saltar') pararReloj();
     else if (a === 'modo') { R.modo = v; pintarReg(); }
     else if (a === 'rir') { R.rir = +v; pintarReg(); }
-    else if (a === 'zona') { zona = b.dataset.z; pintarZona(); }
+    else if (a === 'zona') { zona = b.dataset.z; pintarZona(); if (v3) v3.girarA(zona === 'espalda' ? 'back' : 'front'); }
     else if (a === 'ciclo') { ciclo = 1 - ciclo; pintarCiclo(); }
     else if (a === 'maq') { maq = (maq + 1) % MAQ.length; pintarCiclo(); }
     else if (a === 'coach') preguntar(+v);
@@ -357,5 +379,5 @@ export function enganchar(root) {
   lp.addEventListener('click', onClick);
   pintarHero(); pintarReloj(); pintarReg(); pintarZona(); pintarCiclo();
 
-  limpiar = () => { lp.removeEventListener('click', onClick); if (io) io.disconnect(); if (H.tic) clearInterval(H.tic); timers.forEach(clearTimeout); };
+  limpiar = () => { lp.removeEventListener('click', onClick); if (io) io.disconnect(); vivo3 = false; if (io3) io3.disconnect(); if (v3) v3.destruir(); if (H.tic) clearInterval(H.tic); timers.forEach(clearTimeout); };
 }
