@@ -1862,15 +1862,16 @@ root.addEventListener('click', async (e) => {
   const act = b.dataset.act, v = b.dataset.v;
   if (act === 'ref-share') { refCompartir(); return; } // sin esperar a nada: navigator.share y el portapapeles solo valen justo tras el toque
   if (act === 'ref-copy') { refCopiar(); return; }
+  // Google antes de cualquier await: Safari iOS bloquea la ventana emergente si se abre fuera del gesto del toque.
+  if (act === 'login-google') { onSocial('google'); return; }
+  if (act === 'reg-google') { obRegistrar('google'); return; }
   if (R.click(act, v)) return; // sin esperar a nada: el permiso de notificaciones debe pedirse al instante del toque
   if (await S.click(act, v)) return;
   if (await M.click(act, v, b)) return;
   if (act === 'auth-ingresar') { st.authMode = 'login'; st.authMsg = null; render(); }
   else if (act === 'auth-volver') { st.authMode = 'welcome'; st.authMsg = null; render(); }
-  else if (act === 'login-google') onSocial('google');
   else if (act === 'login-apple') onSocial('apple');
   else if (act === 'ob-empezar') startOnboarding(null, { anon: true });
-  else if (act === 'reg-google') obRegistrar('google');
   else if (act === 'reg-apple') obRegistrar('apple');
   else if (act === 'reg-email') { st.ob.regEmail = true; st.ob.msg = ''; render(); const i = root.querySelector('[data-ob="regEmail"]'); if (i) i.focus(); }
   else if (act === 'pw-cerrar') { if (st.vieneDeRegistro && PAGOS_ACTIVOS) { st.pwAviso = true; render(); } else pwSalir(); }

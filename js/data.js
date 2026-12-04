@@ -70,6 +70,10 @@ async function firebaseBackend(config) {
   }
   const auth = A.getAuth(app);
   auth.languageCode = idioma(); // correos de Firebase Auth (recuperar contraseña) en el idioma de la app
+  // Sesión que sobrevive a cerrar el navegador o la PWA. El SDK encola sus operaciones, así que getRedirectResult y los logins esperan a que termine.
+  A.setPersistence(auth, A.browserLocalPersistence).catch((e) => console.warn('Persistencia local no disponible', e && e.code));
+  // Selector «Selecciona una cuenta» de Google cada vez que se pulsa «Continuar con Google».
+  const google = () => { const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
   let db;
   try {
     db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
@@ -128,7 +132,7 @@ async function firebaseBackend(config) {
     // Entrar o crear la cuenta con Google / Apple (ventana emergente). Requieren el proveedor activado en Firebase Authentication (Apple, además, la configuración de Apple Developer).
     // Devuelve null si la página se va a Google (redirección): el resultado llega al volver, con redirectResult().
     async loginGoogle() {
-      const p = new A.GoogleAuthProvider();
+      const p = google(); // síncrono: signInWithPopup se lanza dentro del gesto del toque
       if (usaRedireccion()) { await A.signInWithRedirect(auth, p); return null; }
       try { return toUser((await A.signInWithPopup(auth, p)).user); }
       catch (e) {
@@ -155,7 +159,7 @@ async function firebaseBackend(config) {
       await A.reauthenticateWithCredential(u, A.EmailAuthProvider.credential(u.email, actual));
       await A.updatePassword(u, nueva);
     },
-    async linkGoogle() { await A.linkWithPopup(auth.currentUser, new A.GoogleAuthProvider()); },
+    async linkGoogle() { await A.linkWithPopup(auth.currentUser, google()); },
     async uploadAvatar(uid, blob) {
       const S = await import(/* @vite-ignore */ FB + 'firebase-storage.js');
       const r = S.ref(S.getStorage(app), `profile_pictures/${uid}/avatar.jpg`);
