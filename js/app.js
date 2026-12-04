@@ -784,11 +784,11 @@ function focusFirst() {
 /* App principal                                                       */
 /* ================================================================== */
 // Entreno vive en entreno-ui.js; Nutrición, Rutas, Taller, Progreso y Objetivos en secciones.js.
-const W = crearEntreno({ st, root, get api() { return api; }, render, get M() { return M; }, currentKg: () => currentKg(), goalById: (id) => goalById(id), stravaBtn: () => (CICLISMO ? S.syncBtnHTML() : ''), gearHTML: () => gearHTML() });
+const W = crearEntreno({ st, root, get api() { return api; }, render, get M() { return M; }, currentKg: () => currentKg(), goalById: (id) => goalById(id), stravaBtn: () => (CICLISMO ? S.syncBtnHTML() : ''), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML() });
 const { exViewHTML, progSheetHTML, rutinaOf, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, regSheetHTML, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, modoSheetHTML, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, dia7SheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, resumenSheetHTML, compartirSheetHTML, pintarCompartir, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, finSheetHTML, cicloSheetHTML, plusSheetHTML, coachSheetHTML } = W;
 const M = crearSecciones({
   st, get api() { return api; }, render, toast, esc, num, nf, todayISO, fmtDate, lsGet, lsSet, I, E, errorText,
-  currentKg: () => currentKg(), rutinaOf: () => rutinaOf(), viewPeso: (sub) => viewPeso(sub), gearHTML: () => gearHTML(),
+  currentKg: () => currentKg(), rutinaOf: () => rutinaOf(), viewPeso: (sub) => viewPeso(sub), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML(),
 });
 
 const S = crearStrava({ st, get api() { return api; }, render, toast, esc, E, currentKg: () => currentKg(), todayISO, fmtDate, lsGet, lsSet, errorText });
@@ -796,6 +796,12 @@ const R = crearRecordatorios({ st, get api() { return api; }, render, toast, esc
 let irPendiente = leerIr(); // si venimos de tocar un aviso, aquí queda la pantalla a la que ir
 let stravaRet = CICLISMO ? leerRetorno() : null; // si venimos de la pantalla de permisos de Strava, aquí queda el código temporal
 
+// Perfil: avatar circular arriba a la izquierda (foto guardada, la de Google o iniciales; borde amarillo con Pro).
+function avatarBtnHTML() {
+  const p = st.profile || {}, src = p.fotoUrl || st.user.photo || '';
+  const ini = (p.nombreCompleto || p.nombre || st.user.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase();
+  return `<button type="button" class="hd-av${p.isPro === true ? ' pro' : ''}" data-act="tab" data-v="perfil" aria-label="Perfil">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : esc(ini)}</button>`;
+}
 const gearHTML = () => `<button type="button" class="gear" data-act="cfg-open" aria-label="Configuración">${I.gear}</button>`;
 function viewMain() {
   const sheet = st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.modoSel ? modoSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
@@ -839,7 +845,7 @@ function viewInicio() {
 
   return `
     <header class="hello hello-home">
-      <div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
+      ${avatarBtnHTML()}<div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
       <div class="hello-r">${st.profile && st.profile.isPro === true ? '<button class="protag pill" data-act="tab" data-v="perfil" aria-label="Tu plan: Cadencia Pro">Pro</button>' : ''}<div class="hello-ico">${M.novBell()}${gearHTML()}</div></div>
     </header>
 
@@ -1380,6 +1386,7 @@ function viewPerfil() {
   const p = st.profile;
   const idioma = I18N.t('lang.' + I18N.idioma()), tema = { dark: 'Oscuro', light: 'Claro', system: 'Sistema' }[themePref()];
   return `
+    <header class="hello pf-head"><div><button type="button" class="link pf-back" data-act="tab" data-v="${st.tabPrev || 'inicio'}">${I.arrl} Volver</button><h1>Perfil</h1></div></header>
     <header class="perfil-hero">${fotoHTML(true)}
       <h2 class="pf-user">${p.usuario ? `@${esc(p.usuario)}` : esc((p.nombreCompleto || p.nombre || st.user.name || 'Tu perfil').trim())}</h2>
       ${p.isPro === true ? `<span class="pro-badge">${I.crown} PRO</span>` : ''}
@@ -1876,7 +1883,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'ob-recomp-usar') { st.ob.pesoObjetivo = nf(Number(v), 1); st.ob.msg = ''; render(); }
   else if (act === 'sex') { st.ob.sexo = v; render(); }
   else if (act === 'ob-back') obBack();
-  else if (act === 'tab') { st.tab = v; st.editGoals = null; st.perfilDirty = false; st.mealDet = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); }
+  else if (act === 'tab') { if (v === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); st.tab = v; st.editGoals = null; st.perfilDirty = false; st.mealDet = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); }
   else if (act === 'install') { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') installEvt = null; render(); } }
   else if (act === 'install-hide') { lsSet('cadencia-install-hide', '1'); render(); }
   else if (act === 'peso-sheet') { st.pesoEdit = null; st.pesoSheet = true; render(); }

@@ -101,7 +101,7 @@ const IDEAS = {
 
 export function crearSecciones(ctx) {
   const api = new Proxy({}, { get: (_, k) => ctx.api[k] }); // el acceso a datos se crea al arrancar
-  const { st, render, toast, esc, num, nf, todayISO, fmtDate, lsGet, lsSet, I, E, errorText, currentKg, rutinaOf, viewPeso, gearHTML } = ctx;
+  const { st, render, toast, esc, num, nf, todayISO, fmtDate, lsGet, lsSet, I, E, errorText, currentKg, rutinaOf, viewPeso, gearHTML, avatarHTML } = ctx;
   const r1 = (x) => Math.round(x * 10) / 10;
   const eur = (n) => nf(n, 0) + ' €';
   const sgn = (n, d = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n), d);
@@ -114,9 +114,7 @@ export function crearSecciones(ctx) {
   const seg = (act, opts, cur, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
   const bul = (arr, cls = '') => (arr && arr.length ? `<ul class="bul ${cls}">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
   const head = (t, sub, avatar = false, extra = '', cls = '') => {
-    const name = P().nombre || st.user.name || '';
-    const av = ''; // el perfil está en la barra de abajo y los ajustes en el engranaje fijo
-    return `<header class="hello ${cls}"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra ? `<div class="hello-r">${extra}${av}</div>` : av}</header>`;
+    return `<header class="hello ${cls}">${avatarHTML()}<div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra ? `<div class="hello-r">${extra}</div>` : ''}</header>`;
   };
 
   /* ================================================================ */
@@ -133,8 +131,7 @@ export function crearSecciones(ctx) {
   function tabs() {
     const t = [{ id: 'inicio', t: 'Inicio', ico: I.home }, { id: 'entreno', t: 'Entreno', ico: I.pulse }, { id: 'nutricion', t: 'Nutrición', ico: ICO.food }];
     if (tieneBici()) t.push({ id: 'bici', t: 'Bici', ico: ICO.bici });
-    t.push({ id: 'progreso', t: 'Forma física', ico: ICO.prog });
-    t.push({ id: 'perfil', t: 'Perfil', ico: I.user });
+    t.push({ id: 'progreso', t: tt('tab.progreso'), ico: ICO.prog }); // Perfil va en el avatar de la cabecera
     return t;
   }
   function tabActual() {

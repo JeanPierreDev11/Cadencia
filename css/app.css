@@ -3223,3 +3223,19 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .sem-rec input { width: 20px; height: 20px; accent-color: #F2C116; }
 
 @media (min-width: 1024px) { .tabbar nav .tab-plus { padding: 10px 0; order: -1; } }
+
+/* (89) Barra inferior simétrica 2 + [+] + 2 y Perfil en un avatar de la cabecera */
+.tabbar nav.n5.con-plus { grid-template-columns: repeat(5, 1fr); grid-auto-flow: row; }
+.tabbar nav.con-plus button { min-width: 0; grid-template-rows: 24px auto; }
+.tabbar nav.con-plus button > span:not(.tab-plus-c) { white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; line-height: 1.4; font-size: clamp(8px, 2.45vw, 9.5px); letter-spacing: clamp(0px, calc((100vw - 340px) * .0005), .01em); }
+.tabbar nav.con-plus button > svg { width: 22px; height: 22px; align-self: center; }
+.tabbar nav.con-plus .tab-plus { grid-template-rows: none; }
+.hello > .hd-av + div { flex: 1; min-width: 0; }
+.hd-av { flex: none; width: 38px; height: 38px; border-radius: 9999px; overflow: hidden; display: grid; place-items: center; padding: 0; margin-top: 2px; background: #0E0E11; color: #fff; border: 1px solid rgba(255, 255, 255, .14); font-weight: 800; font-stretch: 125%; font-size: 14px; letter-spacing: .02em; text-transform: uppercase; cursor: pointer; }
+.hd-av.pro { border: 1.5px solid #F2C116; }
+.hd-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hd-av:focus-visible { outline: 2px solid #F2C116; outline-offset: 2px; }
+.pf-head { border-bottom: 0; padding-bottom: 0; }
+.pf-head .pf-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 0; }
+@media (min-width: 1024px) { .tabbar nav.con-plus button > span:not(.tab-plus-c) { font-size: 10.5px; } }
+@media (max-width: 379px) { .hello-home .protag.pill { display: none; } } /* en móviles estrechos el borde amarillo del avatar ya indica Pro */

@@ -24,6 +24,7 @@ export const claves = {
   'sem.aviso.uno': "Il te manque 1 séance pour ton objectif et il reste {d} cette semaine.",
   'sem.siguiente.titulo': "Séance suivante",
   'sem.dia': "Jour {n}",
+  'tab.progreso': "Physique",
   'plus.aria': "Enregistrer une séance ou ouvrir Cadencia Coach",
   'plus.titulo': "Que veux-tu faire ?",
   'plus.registrar': "Enregistrer une séance",

@@ -247,13 +247,13 @@ function homeTraining() {
 /* ---------- pestaña Entreno ---------- */
 function viewEntreno() {
   if (!rutinaOf()) {
-    return `${ctx.stravaBtn ? ctx.stravaBtn() : ''}<div class="wk-empty"><button type="button" class="addbig" data-act="rw-start"><span class="addbig-c">${I.plusBig}</span><span>Añadir rutina</span></button><button type="button" class="btn ghost" data-act="rut-imp">Importar rutina con un código</button></div>`;
+    return `<header class="hello">${ctx.avatarHTML()}<div><h1>Entreno</h1></div></header>${ctx.stravaBtn ? ctx.stravaBtn() : ''}<div class="wk-empty"><button type="button" class="addbig" data-act="rw-start"><span class="addbig-c">${I.plusBig}</span><span>Añadir rutina</span></button><button type="button" class="btn ghost" data-act="rut-imp">Importar rutina con un código</button></div>`;
   }
   const sub = ['semana', 'rutina', 'objetivos', 'records'].includes(st.wkTab) ? st.wkTab : 'semana';
   const mon = sub === 'semana' ? semVista() : E.mondayOf(todayISO()), sun = E.addDays(mon, 6);
   const body = sub === 'rutina' ? wkRutina() : sub === 'objetivos' ? M.viewObjetivos() : sub === 'records' ? wkRecords() : wkSemana();
   // Reloj (historial) y engranaje comparten contenedor flex: misma línea y mismo hueco.
-  return `<header class="hello hello-gear"><div><h1>Entreno</h1><p>Semana del ${esc(fmtDate(mon))} al ${esc(fmtDate(sun))}</p></div>
+  return `<header class="hello hello-gear">${ctx.avatarHTML()}<div><h1>Entreno</h1><p>Semana del ${esc(fmtDate(mon))} al ${esc(fmtDate(sun))}</p></div>
       <div class="hello-ico"><button type="button" class="iconbtn hist-btn" data-act="wk-hist" aria-label="Historial de entrenos">${I.clock}</button>${ctx.gearHTML()}</div></header>
     ${ctx.stravaBtn ? ctx.stravaBtn() : ''}
     <div class="seg four" role="group" aria-label="Secciones de entreno">

@@ -21,6 +21,7 @@ export default {
   'sem.aviso.uno': "Te falta 1 entrenamiento para tu objetivo y quedan {d} esta semana.",
   'sem.siguiente.titulo': "Siguiente sesión",
   'sem.dia': "Día {n}",
+  'tab.progreso': "Forma física",
   'plus.aria': "Registrar entrenamiento o abrir Cadencia Coach",
   'plus.titulo': "¿Qué quieres hacer?",
   'plus.registrar': "Registrar entrenamiento",

@@ -75,7 +75,7 @@ async function firebaseBackend(config) {
   const weightRef = (uid, date) => F.doc(db, 'users', uid, 'pesos', date);
 
   const err = (code) => { const e = new Error(code); e.code = code; return e; };
-  const toUser = (u) => (u ? { uid: u.uid, email: u.email, name: u.displayName || '' } : null);
+  const toUser = (u) => (u ? { uid: u.uid, email: u.email, name: u.displayName || '', photo: u.photoURL || '' } : null);
   // Espera a que Auth haya cargado la sesión (al abrir la app, currentUser tarda un instante en estar listo).
   const authLista = () => new Promise((res) => {
     if (auth.currentUser) return res(auth.currentUser);
