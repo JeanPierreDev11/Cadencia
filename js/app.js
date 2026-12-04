@@ -2024,12 +2024,6 @@ root.addEventListener('submit', async (e) => {
   if (await M.submit(kind, f)) return;
   if (kind === 'login') onLogin(f);
   else if (kind === 'ob') obNext();
-  else if (kind === 'plus-peso') { // (92) pesaje rápido desde el «+»: hoy, solo el peso (la composición de hoy, si la había, se conserva por el merge)
-    if (st.plusBusy) return;
-    st.plusBusy = true; // sin repintar: si el valor no vale, lo escrito sigue en el campo
-    const ok = await saveWeight(todayISO(), f.kg.value);
-    st.plusBusy = false; if (ok) { st.plus = null; render(); }
-  }
   else if (kind === 'addweight') saveWeight(f.fecha.value, f.kg.value, { grasa: f.grasa.value, musculo: f.musculo.value, agua: f.agua.value, hueso: f.hueso.value }, pesoUnit(), !!f.dataset.edit, keepEdit(f), Object.fromEntries(RG_MEDIDAS.flatMap((m) => RG.REGIONES.map(({ k }) => [rgCampo(m.k, k), f.elements[rgCampo(m.k, k)] ? f.elements[rgCampo(m.k, k)].value : '']))));
   else if (kind.startsWith('pf-')) pfGuardar(kind, f);
   else if (kind === 'codigo') canjearCodigo(f.codigo.value);

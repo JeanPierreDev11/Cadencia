@@ -3193,16 +3193,6 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .plus-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .plus-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plus-badge { flex: none; padding: 3px 7px; border-radius: var(--r-sm); background: #F2C116; color: #000; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
-.plus-ult { margin: 0 0 14px; font-size: 14px; color: #A1A1AA; }
-.plus-kg-l { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #A1A1AA; }
-.plus-kg { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.plus-kg input { flex: 1; min-width: 0; height: 56px; padding: 0 12px; border: 1px solid #2A2A30; border-radius: var(--r-md); background: #000; color: #F5F5F5; font: inherit; font-size: 28px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
-.plus-kg input:focus { outline: 2px solid #F2C116; outline-offset: 0; border-color: transparent; }
-.plus-u { flex: none; font-weight: 700; color: #A1A1AA; }
-.plus-step { flex: none; min-width: 64px; height: 56px; border: 1px solid #2A2A30; border-radius: var(--r-md); background: #17171C; color: #F5F5F5; font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; }
-.plus-step:active { border-color: #F2C116; }
-.plus-step:focus-visible, .plus-guardar:focus-visible { outline: 2px solid #F2C116; outline-offset: 2px; }
-.plus-sheet .plus-guardar { background: #F2C116; color: #000; border-color: #F2C116; }
 .sem-meta { display: grid; gap: 12px; align-items: stretch; }
 .sem-top { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .sem-top:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }

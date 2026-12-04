@@ -2210,7 +2210,7 @@ function coachSheetHTML() {
   </div>`;
 }
 /* ---------- (92) botón central «+»: Registrar entreno y Registrar pesaje ---------- */
-// st.plus = 'menu' | 'reg' | 'peso'. La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
+// st.plus = 'menu' | 'reg'. «Registrar pesaje» abre el mismo «Añadir registro» de Forma física (st.pesoSheet). La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
 function plusSheetHTML() {
   if (!st.plus) return '';
   const head = (titulo, back) => `<div class="sheet-back" data-act="plus-close"></div>
@@ -2223,20 +2223,6 @@ function plusSheetHTML() {
       ${opt('plus-reg', I.dumb, tt('plus.registrar'), tt('plus.registrar.sub'))}
       ${opt('plus-peso', I.scale, tt('plus.peso'), tt('plus.peso.sub'))}
     </div></div>`;
-  }
-  if (st.plus === 'peso') {
-    const ult = st.weights.length ? st.weights[st.weights.length - 1] : null;
-    return `${head(tt('plus.peso'), true)}<form class="sheet-list plus-peso" data-form="plus-peso" novalidate>
-      <p class="plus-ult">${ult ? esc(tt('plus.peso.ultimo', { kg: nf(ult.kg, 1), fecha: fmtDate(ult.fecha, { day: 'numeric', month: 'short' }) })) : esc(tt('plus.peso.nada'))}</p>
-      <label class="plus-kg-l" for="plus-kg">${esc(tt('plus.peso.label'))}</label>
-      <div class="plus-kg">
-        <button type="button" class="plus-step" data-act="plus-kg" data-v="-1" aria-label="${esc(tt('plus.peso.menos'))}">−0,1</button>
-        <input id="plus-kg" name="kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${ult ? esc(nf(ult.kg, 1)) : ''}" placeholder="${esc(nf(70, 1))}">
-        <span class="plus-u" aria-hidden="true">kg</span>
-        <button type="button" class="plus-step" data-act="plus-kg" data-v="1" aria-label="${esc(tt('plus.peso.mas'))}">+0,1</button>
-      </div>
-      <button type="submit" class="btn block plus-guardar">${esc(tt('plus.peso.guardar'))}</button>
-    </form></div>`;
   }
   const act = rutinaOf(), x = sigSesion(), lista = rutinasList().slice().sort((a, b) => (b.id === (act && act.id)) - (a.id === (act && act.id)));
   const fila = (r, o) => {
@@ -2253,12 +2239,7 @@ function plusClick(act, b) {
   if (act === 'plus-open' || act === 'plus-menu') { st.plus = 'menu'; return render(); }
   if (act === 'plus-close') { st.plus = null; return render(); }
   if (act === 'plus-reg') { st.plus = 'reg'; return render(); }
-  if (act === 'plus-peso') { st.plus = 'peso'; return render(); }
-  if (act === 'plus-kg') { // ±0,1 sin repintar, para no cerrar el teclado
-    const i = document.getElementById('plus-kg'), base = num(i.value) || currentKg() || 70;
-    i.value = nf(Math.max(30, Math.min(250, Math.round(base * 10 + Number(b.dataset.v)) / 10)), 1);
-    return;
-  }
+  if (act === 'plus-peso') { st.plus = null; st.pesoEdit = null; st.pesoSheet = true; return render(); }
   if (act === 'plus-libre') { st.plus = null; return empezarFuerza(hoy, 'libre'); }
   if (act === 'plus-ses') {
     const r = rutinasList().find((y) => y.id === b.dataset.rid), d = Number(b.dataset.d), s = r && r.sesiones && r.sesiones[d];
