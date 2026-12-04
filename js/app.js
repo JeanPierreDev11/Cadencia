@@ -108,7 +108,7 @@ function render() {
   RG.pintarMapas(root);
   PT.enganchar(root); // (81) demos de la portada pública; sin .lp solo limpia
   if (st.view === 'main' && st.compartir) pintarCompartir();
-  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.mealDet != null || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.modoSel || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk));
+  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.mealDet != null || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk));
 }
 
 /* ================================================================== */
@@ -331,7 +331,7 @@ async function borrarCuenta() {
     await api.deleteAccount(D.pass);
     // Limpia lo que la app guarda en este móvil (salvo el tema claro u oscuro).
     try { Object.keys(localStorage).filter((k) => k.startsWith('cadencia-') && k !== 'cadencia-theme' && k !== 'cadencia-local-v1').forEach((k) => localStorage.removeItem(k)); } catch (e) { /* nada */ }
-    st.del = null; st.modoSel = null; st.resumen = null; st.postEnt = null; st.compartir = null; st.ultimosPR = null; st.rutNuevos = null; st.rmod = null; st.cuerpo3d = null; st.limite = null; st.calentar = null; st.discos = null; st.moverSel = null; st.dia7 = null; st.checkin = null; st.liveFin = null; st.live = null; st.tab = 'inicio'; st.authMode = 'login';
+    st.del = null; st.resumen = null; st.postEnt = null; st.compartir = null; st.ultimosPR = null; st.rutNuevos = null; st.rmod = null; st.cuerpo3d = null; st.limite = null; st.calentar = null; st.discos = null; st.moverSel = null; st.dia7 = null; st.checkin = null; st.liveFin = null; st.live = null; st.tab = 'inicio'; st.authMode = 'login';
     obAnonBorrar();
     st.authMsg = { ok: true, text: 'Tu cuenta y todos tus datos se han borrado.' };
     if (st.user) enter(null); else render();
@@ -807,7 +807,7 @@ function focusFirst() {
 /* ================================================================== */
 // Entreno vive en entreno-ui.js; Nutrición, Rutas, Taller, Progreso y Objetivos en secciones.js.
 const W = crearEntreno({ st, root, get api() { return api; }, render, get M() { return M; }, currentKg: () => currentKg(), goalById: (id) => goalById(id), stravaBtn: () => (CICLISMO ? S.syncBtnHTML() : ''), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML() });
-const { exViewHTML, progSheetHTML, rutinaOf, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, regSheetHTML, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, modoSheetHTML, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, dia7SheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, resumenSheetHTML, compartirSheetHTML, pintarCompartir, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, finSheetHTML, cicloSheetHTML, plusSheetHTML, coachSheetHTML } = W;
+const { exViewHTML, progSheetHTML, rutinaOf, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, regSheetHTML, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, dia7SheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, resumenSheetHTML, compartirSheetHTML, pintarCompartir, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, finSheetHTML, cicloSheetHTML, plusSheetHTML, coachSheetHTML } = W;
 const M = crearSecciones({
   st, get api() { return api; }, render, toast, esc, num, nf, todayISO, fmtDate, lsGet, lsSet, I, E, errorText,
   currentKg: () => currentKg(), rutinaOf: () => rutinaOf(), viewPeso: (sub) => viewPeso(sub), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML(),
@@ -826,7 +826,7 @@ function avatarBtnHTML() {
 }
 const gearHTML = () => `<button type="button" class="gear" data-act="cfg-open" aria-label="Configuración">${I.gear}</button>`;
 function viewMain() {
-  const sheet = st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.modoSel ? modoSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
+  const sheet = st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
   if (st.rw) return viewRutWizard() + sheet;
   if (st.live && !st.liveMin) return viewLive() + sheet;
   if (st.wk) return viewWkForm();
@@ -2023,6 +2023,12 @@ root.addEventListener('submit', async (e) => {
   if (await M.submit(kind, f)) return;
   if (kind === 'login') onLogin(f);
   else if (kind === 'ob') obNext();
+  else if (kind === 'plus-peso') { // (92) pesaje rápido desde el «+»: hoy, solo el peso (la composición de hoy, si la había, se conserva por el merge)
+    if (st.plusBusy) return;
+    st.plusBusy = true; // sin repintar: si el valor no vale, lo escrito sigue en el campo
+    const ok = await saveWeight(todayISO(), f.kg.value);
+    st.plusBusy = false; if (ok) { st.plus = null; render(); }
+  }
   else if (kind === 'addweight') saveWeight(f.fecha.value, f.kg.value, { grasa: f.grasa.value, musculo: f.musculo.value, agua: f.agua.value, hueso: f.hueso.value }, pesoUnit(), !!f.dataset.edit, keepEdit(f), Object.fromEntries(RG_MEDIDAS.flatMap((m) => RG.REGIONES.map(({ k }) => [rgCampo(m.k, k), f.elements[rgCampo(m.k, k)] ? f.elements[rgCampo(m.k, k)].value : '']))));
   else if (kind.startsWith('pf-')) pfGuardar(kind, f);
   else if (kind === 'codigo') canjearCodigo(f.codigo.value);

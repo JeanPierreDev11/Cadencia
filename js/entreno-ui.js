@@ -1783,11 +1783,8 @@ function liveCargarSesion(op) {
   L.plan = d != null ? { rid: (rutinasList(), r.id || null), d } : null;
   L.ex = ej.map((e) => liveEx(e.n, e.series, `${e.series} × ${e.reps}`, e));
 }
-// Un entreno de fuerza nuevo pregunta el modo; si ya hay uno en curso, se continúa.
-function empezarFuerza(fecha, ses) {
-  if (st.live) return startLive(fecha);
-  st.modoSel = { fecha, ses }; render();
-}
+// (92) Solo existe el entreno acompañado: se entra directo (si ya hay uno en curso, se continúa).
+const empezarFuerza = (fecha, ses) => startLive(fecha, 'guiado', ses);
 // Pro: resumen al terminar (st.resumen = { id, nombre, vol, sets, min, record }). El Coach AI NO se pide solo: botón «Solicitar Análisis AI ${I.brain}».
 function resumenSheetHTML() {
   const r = st.resumen, w = st.workouts.find((x) => x.id === r.id);
@@ -1919,18 +1916,6 @@ function dia7SheetHTML() {
       </div>
     </div>`;
 }
-function modoSheetHTML() {
-  const opt = (v, ico, t, sub) => `<button type="button" class="regopt" data-act="modo-pick" data-v="${v}">${ico}<span><b>${esc(t)}</b><small class="muted">${esc(sub)}</small></span></button>`;
-  return `<div class="sheet-back" data-act="modo-close"></div>
-    <div class="sheet short" role="dialog" aria-modal="true" aria-label="Cómo quieres entrenar">
-      <div class="sheet-grab"></div>
-      <div class="sheet-head"><button type="button" class="iconbtn" data-act="modo-close" aria-label="Cerrar">${I.back}</button><h2>¿Cómo quieres entrenar?</h2><span style="width:36px"></span></div>
-      <div class="sheet-list regopts">
-        ${opt('guiado', I.dumb, 'Acompañamiento de entrenamiento', 'Descanso entre series con aviso y vibración, y sugerencias de peso')}
-        ${opt('simple', I.pencil, 'Simple registro', 'Rellena kilos y repeticiones de todo de golpe y guarda')}
-      </div>
-    </div>`;
-}
 // ses (opcional, botón «+»): { rid, d } = esa sesión de esa rutina; 'libre' = entreno vacío. Sin ses: la siguiente sesión de la rutina activa (si hoy toca).
 function startLive(fecha, modo = 'guiado', ses) {
   if (st.live) {
@@ -1945,7 +1930,7 @@ function startLive(fecha, modo = 'guiado', ses) {
   st.liveMin = false; st.wk = null; liveSave(); render(); window.scrollTo(0, 0);
 }
 // Una serie cuenta si la marcaste con ✓ o si escribiste algo en ella.
-// Un calentamiento viene rellenado de antemano: con ✓ cuenta solo si lo marcaste (en «simple registro», que no tiene ✓, cuenta si lo dejas escrito).
+// Un calentamiento viene rellenado de antemano: con ✓ cuenta solo si lo marcaste (al editar, que no tiene ✓, cuenta si lo dejas escrito).
 const CAMPOS_NUM = ['min', 'kmh', 'inc', 'km', 'nivel', 'tiempo', 'velocidad', 'inclinacion'];
 const lleno = (v) => v != null && String(v).trim() !== '';
 // Un intervalo de cinta cuenta si está ✓ o tiene el tiempo escrito (velocidad e inclinación vienen copiadas del anterior).
@@ -1973,12 +1958,12 @@ function minPropuestos(L, nSets) {
   if (L.edit) return Math.max(1, Math.round(L.orig.min || 0) || nSets * 3);
   const est = Math.max(15, nSets * 3), real = liveConReloj(L) ? minTranscurridos(L) : 0;
   if (!livePlano(L) && real >= 1) return Math.min(600, real);
-  return Math.min(600, real >= 10 ? real : est); // «simple registro»: el reloj solo vale si llevas un rato; si no, estimación (editable)
+  return Math.min(600, real >= 10 ? real : est); // registro a posteriori: el reloj solo vale si llevas un rato; si no, estimación (editable)
 }
 // Entreno con reloj: el de hoy (aunque pase de medianoche: cuenta desde la hora de inicio).
 const liveIsToday = () => liveConReloj(st.live);
-// Modos sin temporizador: «simple registro» y editar un entreno ya guardado.
-const livePlano = (L) => L.modo === 'simple' || !!L.edit;
+// Sin temporizador solo al editar un entreno ya guardado (un entreno guardado en «simple registro» antes del cambio 92 sigue como acompañado).
+const livePlano = (L) => !!L.edit;
 // Guiado: si superas las repeticiones del objetivo → sube peso; si no llegas → baja. (Objetivos en segundos se ignoran.)
 function sugerencia(ex, s) {
   if (!s.done || !ex.objReps || /\b(s|seg|min)\b/i.test(ex.objReps)) return '';
@@ -2224,8 +2209,8 @@ function coachSheetHTML() {
     ${C.quedan != null ? `<p class="small muted cc-q" role="status">Te quedan ${C.quedan} de ${C.limite} mensajes hoy.</p>` : ''}
   </div>`;
 }
-/* ---------- (88) botón central «+»: Registrar entrenamiento y Acompañamiento (Cadencia Coach) ---------- */
-// st.plus = 'menu' | 'reg'. La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
+/* ---------- (92) botón central «+»: Registrar entreno y Registrar pesaje ---------- */
+// st.plus = 'menu' | 'reg' | 'peso'. La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
 function plusSheetHTML() {
   if (!st.plus) return '';
   const head = (titulo, back) => `<div class="sheet-back" data-act="plus-close"></div>
@@ -2236,8 +2221,22 @@ function plusSheetHTML() {
     const opt = (act, ico, t1, t2) => `<button type="button" class="plus-opt" data-act="${act}"><span class="plus-ico" aria-hidden="true">${ico}</span><span><b>${esc(t1)}</b><small>${esc(t2)}</small></span></button>`;
     return `${head(tt('plus.titulo'), false)}<div class="sheet-list plus-menu">
       ${opt('plus-reg', I.dumb, tt('plus.registrar'), tt('plus.registrar.sub'))}
-      ${opt('plus-coach', I.cadencia, tt('plus.coach'), tt('plus.coach.sub'))}
+      ${opt('plus-peso', I.scale, tt('plus.peso'), tt('plus.peso.sub'))}
     </div></div>`;
+  }
+  if (st.plus === 'peso') {
+    const ult = st.weights.length ? st.weights[st.weights.length - 1] : null;
+    return `${head(tt('plus.peso'), true)}<form class="sheet-list plus-peso" data-form="plus-peso" novalidate>
+      <p class="plus-ult">${ult ? esc(tt('plus.peso.ultimo', { kg: nf(ult.kg, 1), fecha: fmtDate(ult.fecha, { day: 'numeric', month: 'short' }) })) : esc(tt('plus.peso.nada'))}</p>
+      <label class="plus-kg-l" for="plus-kg">${esc(tt('plus.peso.label'))}</label>
+      <div class="plus-kg">
+        <button type="button" class="plus-step" data-act="plus-kg" data-v="-1" aria-label="${esc(tt('plus.peso.menos'))}">−0,1</button>
+        <input id="plus-kg" name="kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${ult ? esc(nf(ult.kg, 1)) : ''}" placeholder="${esc(nf(70, 1))}">
+        <span class="plus-u" aria-hidden="true">kg</span>
+        <button type="button" class="plus-step" data-act="plus-kg" data-v="1" aria-label="${esc(tt('plus.peso.mas'))}">+0,1</button>
+      </div>
+      <button type="submit" class="btn block plus-guardar">${esc(tt('plus.peso.guardar'))}</button>
+    </form></div>`;
   }
   const act = rutinaOf(), x = sigSesion(), lista = rutinasList().slice().sort((a, b) => (b.id === (act && act.id)) - (a.id === (act && act.id)));
   const fila = (r, o) => {
@@ -2254,11 +2253,11 @@ function plusClick(act, b) {
   if (act === 'plus-open' || act === 'plus-menu') { st.plus = 'menu'; return render(); }
   if (act === 'plus-close') { st.plus = null; return render(); }
   if (act === 'plus-reg') { st.plus = 'reg'; return render(); }
-  if (act === 'plus-coach') {
-    st.plus = null;
-    const k = st.live ? st.live.start : 'fuera';
-    if (!st.cc || st.cc.start !== k) st.cc = { start: k, msgs: [], txt: '', busy: false, err: '', quedan: null, limite: 15 };
-    st.ccOpen = true; if (st.live) st.liveMin = false; return render();
+  if (act === 'plus-peso') { st.plus = 'peso'; return render(); }
+  if (act === 'plus-kg') { // ±0,1 sin repintar, para no cerrar el teclado
+    const i = document.getElementById('plus-kg'), base = num(i.value) || currentKg() || 70;
+    i.value = nf(Math.max(30, Math.min(250, Math.round(base * 10 + Number(b.dataset.v)) / 10)), 1);
+    return;
   }
   if (act === 'plus-libre') { st.plus = null; return empezarFuerza(hoy, 'libre'); }
   if (act === 'plus-ses') {
@@ -2367,7 +2366,7 @@ function viewLive() {
       <div><span>Volumen</span><b class="num" id="live-vol">${nf(t.vol)} kg</b></div>
       <div><span>Series</span><b class="num" id="live-sets">${t.sets}</b></div>
     </div>
-    <p class="small muted live-hint">${L.edit ? 'Corrige kilos, repeticiones o series y pulsa Guardar: se sobrescribe este entreno.' : L.modo === 'simple' ? 'Escribe kilos y repeticiones de cada serie y pulsa Guardar. Las series vacías no se apuntan.' : 'Los números grises son tu referencia (la última vez o el objetivo). Si marcas ✓ sin escribir, se apunta ese valor.'}</p>
+    <p class="small muted live-hint">${L.edit ? 'Corrige kilos, repeticiones o series y pulsa Guardar: se sobrescribe este entreno.' : 'Los números grises son tu referencia (la última vez o el objetivo). Si marcas ✓ sin escribir, se apunta ese valor.'}</p>
     ${blocks || `<div class="empty"><b>Aún no hay ejercicios</b><span>Elige la sesión arriba o añade los que vayas a hacer.</span></div>`}
     <button type="button" class="btn block" data-act="live-lib">${I.plus} Añadir ejercicios</button>
     ${L.msg ? `<div class="msg" role="alert" id="live-msg">${esc(L.msg)}</div>` : ''}
@@ -3249,8 +3248,6 @@ root.addEventListener('click', async (e) => {
     if (!(kg > 0 && kg <= 600)) { c.msg = 'Escribe un peso de trabajo entre 1 y 600 kg.'; render(); const el = document.querySelector('[data-calkg]'); if (el) el.focus(); return; }
     st.calentar = null; return void aplicarCalentamiento(c.i, kg, n);
   }
-  if (act === 'modo-close') { st.modoSel = null; return render(); }
-  if (act === 'modo-pick' && st.modoSel) { const { fecha: f, ses } = st.modoSel; st.modoSel = null; st.regPick = null; return startLive(f, v, ses); }
 
   // qué registrar
   if (act === 'reg-close') { st.regPick = null; return render(); }
@@ -3470,5 +3467,5 @@ function recuperacionHTML() {
     ${esPro() ? cuerpo : muro}</section>`;
 }
 function cuerpoSheetHTML() { return C3.sheetHTML(st.cuerpo3d, sexoCuerpo(), datosCuerpo(), todayISO()); }
-  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, modoSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
+  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
 }
