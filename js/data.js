@@ -13,6 +13,9 @@ import { idioma } from '../src/i18n/index.js';
 const sinBici = (l) => (CICLISMO ? l : l.filter((w) => w.tipo !== 'bici')); // con el ciclismo apagado, los entrenos de bici guardados no se enseñan
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+// iOS (iPadOS se presenta como «MacIntel» táctil) o app instalada (PWA): ahí la ventana emergente de Google se queda colgada, así que se usa redirección.
+export const usaRedireccion = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
 // Referidos: 1 semana de Pro por amigo invitado (máx. 10). Mismas cifras que las Cloud Functions miCodigo / canjearCodigo / reclamarReferido.
 export const REF_MAX = 10;
 export const REF_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
@@ -52,6 +55,9 @@ async function firebaseBackend(config) {
     import(/* @vite-ignore */ FB + 'firebase-firestore.js'),
     import(/* @vite-ignore */ FB + 'firebase-app-check.js').catch(() => null), // si no carga, la app sigue sin App Check
   ]);
+  // Con redirección, Safari (ITP) bloquea el almacenamiento de un authDomain ajeno y getRedirectResult vuelve vacío: en cadenciafit.app se usa el propio
+  // dominio (Firebase Hosting sirve /__/auth/handler). Requiere https://<dominio>/__/auth/handler en las URI de redirección del cliente OAuth de Google.
+  if (usaRedireccion() && /(^|\.)cadenciafit\.app$/.test(location.hostname)) config = { ...config, authDomain: location.hostname };
   const app = initializeApp(config);
   // App Check (reCAPTCHA v3): va justo tras initializeApp y ANTES de Auth/Firestore/Functions, que lo recogen al crearse.
   // Un fallo aquí no debe romper la app: el servidor (APPCHECK_MODO 'suave') deja pasar a quien tenga sesión aunque no llegue token.
@@ -120,7 +126,25 @@ async function firebaseBackend(config) {
     },
     async login(email, pass) { return toUser((await A.signInWithEmailAndPassword(auth, email, pass)).user); },
     // Entrar o crear la cuenta con Google / Apple (ventana emergente). Requieren el proveedor activado en Firebase Authentication (Apple, además, la configuración de Apple Developer).
-    async loginGoogle() { return toUser((await A.signInWithPopup(auth, new A.GoogleAuthProvider())).user); },
+    // Devuelve null si la página se va a Google (redirección): el resultado llega al volver, con redirectResult().
+    async loginGoogle() {
+      const p = new A.GoogleAuthProvider();
+      if (usaRedireccion()) { await A.signInWithRedirect(auth, p); return null; }
+      try { return toUser((await A.signInWithPopup(auth, p)).user); }
+      catch (e) {
+        if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request')) { await A.signInWithRedirect(auth, p); return null; }
+        throw e;
+      }
+    },
+    // Al arrancar: vuelta de signInWithRedirect. Asegura users/{uid} (merge: no pisa nada más) y devuelve el usuario, o null si no venía de Google.
+    async redirectResult(lang) {
+      const r = await A.getRedirectResult(auth);
+      if (!r || !r.user) return null;
+      const u = r.user;
+      try { await F.setDoc(userRef(u.uid), { email: u.email || '', displayName: u.displayName || '', photoURL: u.photoURL || '', lang, actualizado: F.serverTimestamp() }, { merge: true }); }
+      catch (e) { console.warn('No se pudo guardar el perfil tras Google', e && e.code); } // enter() vuelve a leer y crear lo que falte
+      return toUser(u);
+    },
     async loginApple() { const p = new A.OAuthProvider('apple.com'); p.addScope('email'); p.addScope('name'); return toUser((await A.signInWithPopup(auth, p)).user); },
     async logout() { await A.signOut(auth); },
     // Cuenta: proveedores de acceso, contraseña, Google y foto de perfil (Firebase Storage).
@@ -314,6 +338,7 @@ function localBackend() {
       return current();
     },
     async loginGoogle() { throw err('local/no-social'); },
+    async redirectResult() { return null; },
     async loginApple() { throw err('local/no-social'); },
     async logout() { const s = read(); s.session = null; write(s); emit(); },
     providers() { return ['password']; },

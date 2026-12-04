@@ -11,6 +11,7 @@ export const claves = {
   'lang.cambiado': 'Langue changée en français',
   'meta.titulo': 'Cadencia · Entraîne-toi, scanne et progresse',
   'borrar.palabra': 'SUPPRIMER',
+  'auth.google.lento': "La fenêtre Google n'a pas répondu. Si le navigateur l'a bloquée, autorise les fenêtres pop-up pour cadenciafit.app et réessaie.",
   'lp.cuerpo.ayuda': 'Fais glisser pour faire pivoter le modèle 3D ou touche chaque groupe musculaire.',
   // (88) objetivo semanal y botón «+»
   'sem.objetivo': "Objectif hebdomadaire",

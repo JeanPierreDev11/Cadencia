@@ -72,6 +72,9 @@ a { color: var(--accent-text); }
 /* ---------- arranque ---------- */
 .boot { min-height: 100dvh; display: grid; place-items: center; color: var(--accent-text); }
 .boot-mark { width: 64px; height: 64px; animation: pulse 1.2s ease-in-out infinite; }
+/* volviendo de Google (redirección): giro discreto bajo la marca */
+.boot.esperando { position: relative; }
+.boot.esperando::after { content: ''; position: absolute; left: 50%; top: calc(50% + 52px); width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 2.5px solid var(--accent); border-right-color: transparent; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- contenedor ---------- */

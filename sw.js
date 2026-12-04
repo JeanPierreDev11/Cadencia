@@ -47,6 +47,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // Páginas: primero la red (para ver siempre lo último), si no hay conexión, la copia guardada.
+  if (url.pathname.startsWith('/__/')) return; // páginas de Firebase (/__/auth/handler del inicio con Google): siempre de la red y sin guardarlas como index.html
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)); return res; })

@@ -8,6 +8,7 @@ export default {
   'lang.cambiado': 'Idioma cambiado a español',
   'meta.titulo': 'Cadencia · Entrena, escanea y progresa',
   'borrar.palabra': 'BORRAR',
+  'auth.google.lento': 'La ventana de Google no ha respondido. Si el navegador la ha bloqueado, permite las ventanas emergentes para cadenciafit.app y vuelve a probar.',
   'lp.cuerpo.ayuda': 'Arrastra para girar el modelo 3D o pulsa cada grupo muscular.',
   // (88) objetivo semanal y botón «+»
   'sem.objetivo': "Objetivo semanal",

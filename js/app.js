@@ -349,13 +349,25 @@ async function onLogin(form) {
   try { await api.login(email, pass); } catch (e) { st.authMsg = { text: errorText(e) }; st.busy = false; render(); keepForm({ email }); }
 }
 
+// «Continuar con Google» por redirección (iOS / PWA): marca de qué flujo venía ('login' | 'reg') para retomarlo al volver a la app.
+const GOOGLE_PEND = 'cadencia-google-redir', GOOGLE_LENTO_MS = 12000;
+async function legalSocial(u) {
+  try { const p = await api.getProfile(u.uid); if (!p || !p.legal) await api.saveProfile(u.uid, { legal: { v: LEGAL_V, fecha: new Date().toISOString(), via: 'continuar' } }); } catch (e) { /* se reintenta en el siguiente guardado */ }
+}
+
 // Entrar con Google o Apple desde la pantalla de acceso (cuentas que ya existen; si es la primera vez, se crea y pasa por el cuestionario).
 async function onSocial(prov) {
   st.busy = true; st.authMsg = null; render();
+  // Seguro anti-spinner: si la ventana no responde (bloqueada o cerrada sin aviso), se libera el botón; si al final responde, se entra igual.
+  const lento = setTimeout(() => { st.busy = false; st.authMsg = { text: I18N.t('auth.google.lento') }; render(); }, GOOGLE_LENTO_MS);
+  let redirige = false;
   try {
+    if (prov === 'google') lsSet(GOOGLE_PEND, 'login');
     const u = prov === 'google' ? await api.loginGoogle() : await api.loginApple();
-    try { const p = await api.getProfile(u.uid); if (!p || !p.legal) await api.saveProfile(u.uid, { legal: { v: LEGAL_V, fecha: new Date().toISOString(), via: 'continuar' } }); } catch (e) { /* se reintenta en el siguiente guardado */ }
-  } catch (e) { st.busy = false; st.authMsg = { text: errorText(e) }; render(); }
+    redirige = u === null; // la página se va a Google: el botón sigue cargando (el seguro lo suelta si no llega a irse)
+    if (u) await legalSocial(u);
+  } catch (e) { st.authMsg = { text: errorText(e) }; }
+  finally { if (!redirige) { clearTimeout(lento); lsSet(GOOGLE_PEND, null); st.busy = false; render(); } }
 }
 
 function keepForm(vals) {
@@ -586,11 +598,18 @@ async function obRegistrar(via) {
     if (pass.length < 6) { o.msg = 'La contraseña necesita al menos 6 caracteres.'; return render(); }
   }
   o.saving = true; st.registering = true; render();
+  let lento = 0, redirige = false;
   try {
     let u = o.cuenta;
     if (!u) {
       const completo = `${o.nombre.trim()} ${o.apellidos.trim()}`.replace(/\s+/g, ' ');
+      if (via === 'google') {
+        lsSet(GOOGLE_PEND, 'reg'); // el cuestionario ya está guardado en este móvil (obGuardarAnon): al volver de Google se termina el registro
+        lento = setTimeout(() => { st.registering = false; o.saving = false; o.msg = I18N.t('auth.google.lento'); render(); }, GOOGLE_LENTO_MS);
+      }
       u = via === 'google' ? await api.loginGoogle() : via === 'apple' ? await api.loginApple() : await api.register(completo, email, pass);
+      if (u === null) { redirige = true; return; } // la página se va a Google
+      clearTimeout(lento); st.registering = true; o.saving = true; // por si el seguro ya había soltado el botón y Google respondió tarde
       o.cuenta = u;
     }
     st.user = u;
@@ -618,6 +637,8 @@ async function obRegistrar(via) {
     pwVigilar(u);
   } catch (e) {
     st.registering = false; o.saving = false; o.msg = errorText(e); render();
+  } finally {
+    if (!redirige) { clearTimeout(lento); if (via === 'google') lsSet(GOOGLE_PEND, null); }
   }
 }
 
@@ -1794,7 +1815,7 @@ async function enter(u) {
     st.profile = await api.getProfile(u.uid);
     await sincronizarIdioma(u);
     if (!onboardingHecho(st.profile)) {
-      if (st.view === 'onboarding' && st.ob && st.ob.uid === u.uid) return; // ya está dentro (aviso de sesión repetido): no perder lo escrito
+      if (st.view === 'onboarding' && st.ob && (st.ob.uid === u.uid || st.ob.anon)) return; // ya está dentro (aviso de sesión repetido, o Google respondió tarde en el registro): no perder lo escrito
       // Cuenta antigua (ya tenía datos): su peso más reciente sale de la lista de pesos, no del perfil (puede estar desfasado).
       let ultimo = null;
       if (st.profile && (st.profile.onboarded === true || st.profile.pesoKg)) { const ws = await api.listWeights(u.uid); ultimo = ws.length ? ws[ws.length - 1].kg : null; }
@@ -2029,5 +2050,17 @@ root.addEventListener('submit', async (e) => {
     return;
   }
   st.view = 'auth';
+  // Vuelta de «Continuar con Google» por redirección (iOS / PWA): se resuelve ANTES de escuchar la sesión, sobre la marca de arranque, para no enseñar el acceso.
+  const pend = lsGet(GOOGLE_PEND);
+  if (pend) { const b = document.getElementById('boot'); if (b) b.classList.add('esperando'); }
+  let ru = null;
+  try { ru = await Promise.race([api.redirectResult(I18N.idioma()), new Promise((ok) => setTimeout(() => ok(null), 15000))]); }
+  catch (e) { if (pend) st.authMsg = { text: errorText(e) }; }
+  lsSet(GOOGLE_PEND, null);
+  if (ru) {
+    const g = pend === 'reg' ? obAnonLeer() : null;
+    if (g) { st.ob = { ...g, cuenta: ru }; st.view = 'onboarding'; obRegistrar('google'); } // termina el registro con el cuestionario guardado (st.registering: onAuth espera)
+    else await legalSocial(ru);
+  }
   api.onAuth((u) => { if (st.registering) return; enter(u); });
 })();
