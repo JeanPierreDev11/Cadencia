@@ -1,0 +1,64 @@
+// Notas de actualización (Perfil → al final). Para publicar algo nuevo, añade una entrada ARRIBA del todo,
+// con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
+export default [
+  {
+    v: '1.5', fecha: '2026-12-04',
+    es: [
+      'Icono de corona en lugar de «PRO» junto al saludo de Inicio.',
+      'Las novedades ya no salen en una ventana al abrir la app: están aquí, en Notas de actualización.',
+      'Perfil se abre a pantalla completa, sin la barra inferior.',
+    ],
+    fr: [
+      'Icône de couronne à la place de « PRO » à côté du message d\'accueil.',
+      'Les nouveautés ne s\'ouvrent plus dans une fenêtre au lancement : elles sont ici, dans les Notes de mise à jour.',
+      'Le Profil s\'ouvre en plein écran, sans la barre du bas.',
+    ],
+  },
+  {
+    v: '1.4', fecha: '2026-12-03',
+    es: [
+      'Nuevo flujo semanal flexible: objetivo de entrenos por semana y recordatorio inteligente.',
+      'Barra inferior simétrica con botón central «+» y Perfil en tu foto, arriba a la izquierda.',
+      'Teclado numérico propio para apuntar kilos y repeticiones en el entreno.',
+      'Cadencia en francés: selector ES | FR, catálogo de ejercicios y Coach AI.',
+      'Maniquí 3D en la ficha de cada ejercicio y en la tarjeta de fatiga.',
+    ],
+    fr: [
+      'Nouveau suivi hebdomadaire flexible : objectif de séances par semaine et rappel intelligent.',
+      'Barre du bas symétrique avec bouton central « + » et Profil sur ta photo, en haut à gauche.',
+      'Pavé numérique dédié pour noter kilos et répétitions pendant la séance.',
+      'Cadencia en français : sélecteur ES | FR, catalogue d\'exercices et Coach AI.',
+      'Mannequin 3D dans la fiche de chaque exercice et dans la carte de fatigue.',
+    ],
+  },
+  {
+    v: '1.3', fecha: '2026-12-02',
+    es: [
+      'Entreno activo renovado: tipo de serie, historial por ejercicio y Cadencia Coach durante el entreno.',
+      'Píldora «Discos» solo en ejercicios con discos; tus discos quedan guardados en el perfil.',
+      'GIFs de ejercicios adaptados al modo oscuro.',
+    ],
+    fr: [
+      'Séance en cours repensée : type de série, historique par exercice et Cadencia Coach pendant la séance.',
+      'Pastille « Disques » uniquement pour les exercices avec disques ; tes disques sont enregistrés dans le profil.',
+      'GIF d\'exercices adaptés au mode sombre.',
+    ],
+  },
+  {
+    v: '1.2', fecha: '2026-11-28',
+    es: [
+      'Ciclo semanal: alterna tus rutinas automáticamente cada semana.',
+      'Récords personales automáticos y tarjeta para Stories.',
+      'Racha semanal en Inicio y resumen mensual.',
+      'Series efectivas por músculo y curva de progresión por ejercicio.',
+      'Exporta tus entrenos (CSV/JSON) e impórtalos desde Hevy o Strong.',
+    ],
+    fr: [
+      'Cycle hebdomadaire : alterne automatiquement tes programmes chaque semaine.',
+      'Records personnels automatiques et carte pour les Stories.',
+      'Série de semaines sur l\'Accueil et bilan mensuel.',
+      'Séries efficaces par muscle et courbe de progression par exercice.',
+      'Exporte tes séances (CSV/JSON) et importe-les depuis Hevy ou Strong.',
+    ],
+  },
+];

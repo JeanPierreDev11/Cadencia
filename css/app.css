@@ -539,19 +539,8 @@ details.card[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
 
 /* ---------- novedades, rutinas, objetivos ---------- */
 .hello-r { display: flex; align-items: center; gap: 6px; }
-.iconbtn.bell { position: relative; width: 44px; height: 44px; color: var(--ink); }
-.iconbtn.bell i { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 2px; background: var(--bad); border: 2px solid var(--bg); }
 .nov { border: 1.5px solid var(--accent); }
 .nov h2 { display: flex; gap: 6px; align-items: center; color: var(--accent-text); }
-.nov-list { display: grid; }
-.nov-i { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 8px; }
-.nov-i[open] { padding-bottom: 14px; }
-.nov-i summary { list-style: none; cursor: pointer; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.nov-i summary::-webkit-details-marker { display: none; }
-.nov-i summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; flex: none; }
-.nov-i[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
-.nov-i p { margin-top: 6px; }
-.nov-i .btn { justify-self: start; margin-top: 8px; }
 .rutlist { display: grid; gap: 8px; }
 .rutrow { display: flex; align-items: center; gap: 10px; justify-content: space-between; text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: var(--r-md); padding: 12px 14px; color: var(--ink); }
 .rutrow > span:first-child { display: grid; gap: 2px; min-width: 0; }
@@ -787,7 +776,7 @@ a { color: var(--accent-text); }
 .stat .val { color: var(--ink); }
 .stat .val em { color: var(--accent-text); font-weight: 800; text-transform: none; }
 .stat-go { color: var(--accent-text); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
-.list .row, .prow, .meal, .nov-i, .tbl7 > *, .comp-row, .rec-row { border-color: var(--line); }
+.list .row, .prow, .meal, .tbl7 > *, .comp-row, .rec-row { border-color: var(--line); }
 
 /* ---------- botones ---------- */
 .btn, .restbtn, .fab {
@@ -810,7 +799,6 @@ a { color: var(--accent-text); }
 .iconbtn { border-radius: 2px; color: var(--ink); }
 .iconbtn:active { background: var(--surface2); }
 .iconbtn.bad { color: var(--bad); }
-.iconbtn.bell i { border-radius: 0; border-color: var(--text-on-brand); }
 .avatar { border-radius: 2px; background: var(--accent); color: var(--accent-ink); font-weight: 900; }
 .ob-back { background: transparent; border: 1px solid var(--line); border-radius: 2px; box-shadow: none; color: var(--ink); }
 .pass-wrap button { color: var(--accent-text); text-transform: uppercase; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
@@ -1608,7 +1596,7 @@ html, body, main, .sheet-list, .sheet-scroll, .modal-body { overscroll-behavior-
 /* 2026-11-15 · Puerta del cuestionario inicial (onboardingCompletado) */
 /* ================================================================== */
 /* Mientras se hace el cuestionario no se ve NADA más (el banner de instalar vive fuera de #root y taparía «Siguiente»). */
-body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[data-view="onboarding"] .gear, body[data-view="onboarding"] .nov-modal { display: none !important; }
+body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[data-view="onboarding"] .gear { display: none !important; }
 /* Entrada suave de la app al terminar de firmar */
 @keyframes appIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes appFade { from { opacity: 0; } to { opacity: 1; } }
@@ -3238,4 +3226,19 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .pf-head { border-bottom: 0; padding-bottom: 0; }
 .pf-head .pf-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 0; }
 @media (min-width: 1024px) { .tabbar nav.con-plus button > span:not(.tab-plus-c) { font-size: 10.5px; } }
-@media (max-width: 379px) { .hello-home .protag.pill { display: none; } } /* en móviles estrechos el borde amarillo del avatar ya indica Pro */
+
+/* (90) Corona Pro en la cabecera de Inicio (sustituye a la píldora «PRO»), y notas de actualización al fondo de Perfil */
+.pro-corona { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; padding: 0; border-radius: 6px; background: #F2C116; color: #000000; cursor: pointer; }
+.pro-corona svg { width: 18px; height: 18px; fill: #000000; stroke: #000000; }
+.pro-corona:focus-visible { outline: 2px solid #F2C116; outline-offset: 2px; }
+.pf-notas { margin: 4px 0 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pf-notas summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 0; }
+.pf-notas summary::-webkit-details-marker { display: none; }
+.pf-notas summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; }
+.pf-notas[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.pf-nota { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pf-nota:last-child { border-bottom: 0; }
+.pf-nota h4 { font-size: 14px; font-weight: 700; margin: 0 0 6px; }
+.pf-nota h4 .muted { font-weight: 500; }
+.pf-nota ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.hello-home h1 { font-size: clamp(18px, 5.2vw, 28px); } /* (90) el saludo con nombre cabe en una línea en móviles de 360 px o más */

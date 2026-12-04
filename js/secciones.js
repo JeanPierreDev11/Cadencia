@@ -43,8 +43,6 @@ const ICO = {
   sparkles: svg('<path d="M10 4l1.9 5.1L17 11l-5.1 1.9L10 18l-1.9-5.1L3 11l5.1-1.9z"/><path d="M18.5 3v4M16.5 5h4M18.5 16v4M16.5 18h4"/>', 22),
 };
 
-/* Novedades: cambia NOV_V cada vez que publiques algo nuevo: la ventana sale una sola vez al abrir la app. */
-export const NOV_V = '2026-11-11k';
 
 /* Objetivos de entreno: [id, grupo, texto, unidad, periodo (sem | mes | reto), ejemplo] */
 const META_T = [
@@ -1334,7 +1332,7 @@ export function crearSecciones(ctx) {
       case 'tl-deseo-del': { const g = garaje(); g.mejora.deseos = g.mejora.deseos.filter((x) => x.id !== v); await saveGaraje(g); return true; }
       // Progreso
       case 'p-sub': st.progSub = v; render(); return true;
-      case 'p-peso': st.progSub = 'peso'; st.tab = 'progreso'; lsSet('cadencia-tab', 'progreso'); st.novOpen = false; render(); window.scrollTo(0, 0); return true;
+      case 'p-peso': st.progSub = 'peso'; st.tab = 'progreso'; lsSet('cadencia-tab', 'progreso'); render(); window.scrollTo(0, 0); return true;
       case 'b-save': {
         const pct = Number(v), t = todayISO(), hoy = st.weights.find((w) => w.fecha === t), kg = hoy ? hoy.kg : currentKg();
         try {
@@ -1373,9 +1371,7 @@ export function crearSecciones(ctx) {
       }
       case 'n-scan': abrirCamara(st.food.meal, 'codigo'); return true; // directo al lector de barras: gratis, no mira ni gasta el cupo de IA
       case 'n-scan-retry': if (st.food && st.food.scan && st.food.scan.code) buscarCodigo(st.food.scan.code); return true;
-      // Novedades
-      case 'nov-open': st.novOpen = true; render(); return true;
-      case 'nov-ok': novCerrar(); render(); return true;
+      // Atajos (antes de Novedades; nov-wk lo usa «Tus objetivos»)
       case 'nov-rutas': st.tab = 'bici'; st.biciSub = 'rutas'; lsSet('cadencia-tab', 'bici'); lsSet('cadencia-bicisub', 'rutas'); render(); window.scrollTo(0, 0); return true;
       case 'nov-wk': st.tab = 'entreno'; st.wkTab = v; lsSet('cadencia-tab', 'entreno'); lsSet('cadencia-wktab', v); render(); window.scrollTo(0, 0); return true;
       // Objetivos
@@ -1872,43 +1868,6 @@ export function crearSecciones(ctx) {
   }
 
   /* ================================================================ */
-  /* Novedades                                                         */
-  /* ================================================================ */
-  function novItems() {
-    const bici = tieneBici();
-    return [
-      { t: 'Nutrición más ordenada', d: 'Hidratación y «Últimos 7 días» se despliegan al tocar su cabecera, con un resumen a la vista. En «Últimos 7 días», toca un día para ver el entreno que hiciste.', como: 'Pestaña «Nutrición».', act: 'tab', v: 'nutricion', btn: 'Ir a Nutrición' },
-      { t: 'Mis rutinas en acordeón, con edición', d: 'Verás solo los títulos y, al tocar uno, se despliegan sus días y ejercicios. El lápiz junto a «Nueva» te deja renombrar, editar o borrar rutinas.', como: 'Entreno → Rutinas → lápiz.', act: 'nov-wk', v: 'rutina', btn: 'Ver mis rutinas' },
-      { t: 'Crear rutinas más rápido', d: 'Al meter ejercicios, las series y repeticiones del primero se repiten en los siguientes. «Copiar día de otra rutina» importa un día entero. Y si das a Atrás en el asistente, no pierdes lo que ya habías puesto.', como: 'Entreno → Rutinas → Nueva.', act: 'rut-new', v: '', btn: 'Crear una rutina' },
-      { t: 'Buscador de ejercicios más listo', d: 'Perdona los acentos, las mayúsculas y las erratas, y entiende inglés: prueba «deadlift», «curl» o «squat».', como: 'Al añadir un ejercicio, escribe en el buscador.', act: 'nov-wk', v: 'semana', btn: 'Ir a Entreno' },
-      { t: 'Corrige a la IA sin repetir la foto', d: 'Si la IA se equivoca con tu plato, escríbele qué falló («son 100 g de pollo») y pulsa «Recalcular». La foto se elige entre cámara o galería.', como: 'Nutrición → «Escanear alimento» en una comida.', act: 'tab', v: 'nutricion', btn: 'Ir a Nutrición' },
-    ];
-  }
-  let novLS = ''; try { novLS = localStorage.getItem('cadencia-nov') || ''; } catch (e) { /* nada */ }
-  const novNueva = () => P().novVista !== NOV_V && novLS !== NOV_V;
-  const novBell = () => `<button type="button" class="iconbtn bell" data-act="nov-open" aria-label="Novedades${novNueva() ? ' (hay nuevas)' : ''}">${ICO.sparkles}${novNueva() ? '<i></i>' : ''}</button>`;
-  // Cierra la ventana y recuerda la versión vista (en el móvil y en tu perfil) para no volver a mostrarla hasta la próxima actualización.
-  function novCerrar() {
-    st.novOpen = false; st.novDone = true; novLS = NOV_V;
-    try { localStorage.setItem('cadencia-nov', NOV_V); } catch (e) { /* nada */ }
-    if (P().novVista !== NOV_V) saveProfile({ novVista: NOV_V });
-  }
-  function novModalHTML() {
-    if (!(st.novOpen || (novNueva() && !st.novDone))) return '';
-    return `<div class="modal-back" data-act="nov-ok"></div>
-      <div class="modal nov-modal" role="dialog" aria-modal="true" aria-labelledby="nov-t">
-        <div class="modal-head"><h2 id="nov-t">${ICO.spark} Novedades</h2><button type="button" class="iconbtn" data-act="nov-ok" aria-label="Cerrar">${ICO.close}</button></div>
-        <div class="modal-body">
-          <p class="small muted">Lo nuevo en Cadencia y dónde encontrarlo.</p>
-          <div class="nov-list">${novItems().map((x, i) => `<details class="nov-i"${i === 0 ? ' open' : ''}><summary>${esc(x.t)}</summary>
-            <p>${esc(x.d)}</p><p class="small"><b>Cómo:</b> ${esc(x.como)}</p>
-            <button class="btn small" data-act="${x.act}" data-v="${x.v}">${esc(x.btn)}</button></details>`).join('')}</div>
-        </div>
-        <div class="modal-foot"><button class="btn block" data-act="nov-ok">Entendido</button></div>
-      </div>`;
-  }
-
-  /* ================================================================ */
   /* Objetivos de entreno                                              */
   /* ================================================================ */
   const metas = () => P().metas || [];
@@ -2039,5 +1998,5 @@ export function crearSecciones(ctx) {
     return '';
   }
 
-  return { pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, novBell, novModalHTML, novCerrar, viewObjetivos };
+  return { pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, viewObjetivos };
 }

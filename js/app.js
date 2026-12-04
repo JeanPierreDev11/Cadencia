@@ -2,7 +2,8 @@ import './br.js'; // Fórmulas de Bilbao Ride (globalThis.BR): debe cargarse ant
 import { createBackend, errorText, REF_MAX, copiaSeguridad } from './data.js';
 import { APP_NAME, CICLISMO, APPLE_LOGIN, APOYO_URL } from './config.js';
 import * as E from './entreno.js';
-import { crearSecciones, NOV_V } from './secciones.js';
+import { crearSecciones } from './secciones.js';
+import CHANGELOG from '../src/data/changelog.js';
 import { crearEntreno } from './entreno-ui.js';
 import { LEGAL_V, legalDoc, legalTab, legalLinksHTML, legalCheckHTML, LEGAL_TABS, LEGAL_TITULOS, CONTACTO } from './legal.js';
 import { PORTAL_LINK, planUrl, PAGOS_ACTIVOS, betaTagHTML, listaProHTML, ventajasBetaHTML } from './pro.js';
@@ -529,7 +530,7 @@ async function obFirmado() {
     const p = obProfile(), uid = st.user.uid, hoy = todayISO();
     const ant = st.profile || {}; // cuenta antigua: conserva su punto de partida y los objetivos que el cuestionario no pregunta
     const extra = (Array.isArray(ant.objetivos) ? ant.objetivos : []).filter((g) => !['perder', 'musculo', 'mantener'].includes(g));
-    const data = { ...p, objetivos: [...p.objetivos, ...extra], firmaFecha: hoy, pesoInicial: ant.pesoInicial || p.pesoKg, fechaInicio: ant.fechaInicio || hoy, onboarded: true, onboardingCompletado: true, onboardingVersion: OB.VERSION, novVista: NOV_V };
+    const data = { ...p, objetivos: [...p.objetivos, ...extra], firmaFecha: hoy, pesoInicial: ant.pesoInicial || p.pesoKg, fechaInicio: ant.fechaInicio || hoy, onboarded: true, onboardingCompletado: true, onboardingVersion: OB.VERSION };
     data.calorias = CAL.resumen({ ...ant, ...data }, p.pesoKg);
     if (o.ultimoKg !== p.pesoKg) await api.addWeight(uid, hoy, p.pesoKg); // primero el peso (solo si cambió respecto al último)…
     await api.saveProfile(uid, data);        // …y el perfil con la marca al final: si algo falla antes, la marca NO queda puesta
@@ -600,7 +601,7 @@ async function obRegistrar(via) {
     }
     const p = obProfile(), hoy = todayISO(), ant = previo || {};
     const extra = (Array.isArray(ant.objetivos) ? ant.objetivos : []).filter((g) => !['perder', 'musculo', 'mantener'].includes(g));
-    const data = { ...p, email: u.email || ant.email || '', objetivos: [...p.objetivos, ...extra], firmaFecha: hoy, pesoInicial: ant.pesoInicial || p.pesoKg, fechaInicio: ant.fechaInicio || hoy, onboarded: true, onboardingCompletado: true, onboardingVersion: OB.VERSION, novVista: NOV_V, legal: { v: LEGAL_V, fecha: new Date().toISOString() } };
+    const data = { ...p, email: u.email || ant.email || '', objetivos: [...p.objetivos, ...extra], firmaFecha: hoy, pesoInicial: ant.pesoInicial || p.pesoKg, fechaInicio: ant.fechaInicio || hoy, onboarded: true, onboardingCompletado: true, onboardingVersion: OB.VERSION, legal: { v: LEGAL_V, fecha: new Date().toISOString() } };
     data.calorias = CAL.resumen({ ...ant, ...data }, p.pesoKg);
     await api.addWeight(u.uid, hoy, p.pesoKg); // primero el peso…
     await api.saveProfile(u.uid, data);        // …y el perfil con la marca al final: si algo falla antes, la marca NO queda puesta
@@ -812,8 +813,8 @@ function viewMain() {
   const body = tab === 'perfil' ? viewPerfil() : tab === 'entreno' ? viewEntreno() : tab === 'inicio' ? viewInicio() : M.view(tab);
   // El engranaje va DENTRO de la cabecera (junto al reloj del historial) en Inicio, Forma física y Entreno con rutina; en el resto, flotante.
   const gearEnCabecera = tab === 'inicio' || tab === 'progreso' || (tab === 'entreno' && !!rutinaOf());
-  return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${sheet}${M.novModalHTML()}
-  <div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus">${tabBtns(tabs, tab)}</nav></div>`;
+  return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${sheet}
+  ${tab === 'perfil' ? '' : `<div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus">${tabBtns(tabs, tab)}</nav></div>`}`; // (90) Perfil sin barra inferior
 }
 
 // (88) Botón central «+» (Registrar entrenamiento / Acompañamiento) en medio de las pestañas.
@@ -846,7 +847,7 @@ function viewInicio() {
   return `
     <header class="hello hello-home">
       ${avatarBtnHTML()}<div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
-      <div class="hello-r">${st.profile && st.profile.isPro === true ? '<button class="protag pill" data-act="tab" data-v="perfil" aria-label="Tu plan: Cadencia Pro">Pro</button>' : ''}<div class="hello-ico">${M.novBell()}${gearHTML()}</div></div>
+      <div class="hello-r">${st.profile && st.profile.isPro === true ? `<button class="pro-corona" data-act="tab" data-v="perfil" aria-label="${esc(I18N.t('pro.aria'))}">${I.crown}</button>` : ''}<div class="hello-ico">${gearHTML()}</div></div>
     </header>
 
     ${M.avisoMesHTML()}
@@ -1416,7 +1417,15 @@ function viewPerfil() {
     <p class="small muted pf-foot">${api.mode === 'firebase' ? 'Tus datos se guardan en la nube y los verás en cualquier dispositivo.' : 'Modo prueba: tus datos se guardan solo en este dispositivo.'}</p>
     <div class="fb-wrap"><button type="button" class="fb-btn" data-act="pf-open" data-v="feedback">Enviar sugerencia o reportar fallo</button></div>
     ${apoyoBtnHTML()}
-    ${legalLinksHTML('pf-legal')}`;
+    ${legalLinksHTML('pf-legal')}
+    ${notasHTML()}`;
+}
+
+// (90) Notas de actualización (src/data/changelog.js), plegadas al fondo de Perfil. translate="no": ya vienen en es y fr.
+function notasHTML() {
+  const fr = I18N.idioma() === 'fr';
+  return `<details class="pf-notas"><summary>${esc(I18N.t('notas.titulo'))}</summary><div translate="no">${CHANGELOG.map((n) => `
+    <section class="pf-nota"><h4>v${esc(n.v)} <span class="muted">· ${esc(fmtDate(n.fecha, { day: 'numeric', month: 'short', year: 'numeric' }))}</span></h4><ul>${(fr ? n.fr : n.es).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></details>`;
 }
 
 const PF_TITULO = { referidos: 'Invita a tus amigos', editar: 'Editar perfil', detalles: 'Detalles personales', prefs: 'Preferencias', idioma: 'Idioma', suscripcion: 'Administrar suscripción', integraciones: 'Integraciones', feedback: 'Sugerencia o fallo', faq: 'Preguntas frecuentes' };
@@ -1832,7 +1841,6 @@ root.addEventListener('click', async (e) => {
   const act = b.dataset.act, v = b.dataset.v;
   if (act === 'ref-share') { refCompartir(); return; } // sin esperar a nada: navigator.share y el portapapeles solo valen justo tras el toque
   if (act === 'ref-copy') { refCopiar(); return; }
-  if (b.closest('.nov-modal') && act !== 'nov-ok') M.novCerrar();
   if (R.click(act, v)) return; // sin esperar a nada: el permiso de notificaciones debe pedirse al instante del toque
   if (await S.click(act, v)) return;
   if (await M.click(act, v, b)) return;

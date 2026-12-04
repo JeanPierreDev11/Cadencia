@@ -35,4 +35,7 @@ export default {
   'plus.otra': "Elegir otra sesión",
   'plus.volver': "Volver",
   'plus.cerrar': "Cerrar",
+  // (90) notas de actualización en Perfil y corona Pro
+  'notas.titulo': "Notas de actualización",
+  'pro.aria': "Tu plan: Cadencia Pro",
 };

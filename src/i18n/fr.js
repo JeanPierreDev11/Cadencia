@@ -38,5 +38,8 @@ export const claves = {
   'plus.otra': "Choisir une autre séance",
   'plus.volver': "Retour",
   'plus.cerrar': "Fermer",
+  // (90) notas de actualización en Perfil y corona Pro
+  'notas.titulo': "Notes de mise à jour",
+  'pro.aria': "Ta formule : Cadencia Pro",
 };
 export { frases, ejercicios };
