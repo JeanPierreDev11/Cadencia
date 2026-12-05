@@ -87,3 +87,22 @@ t('meses disponibles: descendentes, con el actual y el anterior si hay datos', (
   assert.equal(E.mesAnterior('2027-01'), '2026-12');
 });
 console.log(`${n} pruebas correctas`);
+
+// (95) racha blindada: la semana en curso nunca la rompe antes de terminar y suma en cuanto llega a la meta
+t('95a) domingo de la semana en curso sin llegar a la meta: conserva las semanas previas', () => {
+  const r = racha([...previas, ...semana('2026-11-23', 4)], 5, '2026-11-29');
+  assert.equal(r.rachaActual, 3); assert.equal(r.actualCumplida, false);
+});
+t('95b) lunes siguiente a una semana cumplida: la cuenta como previa', () => {
+  const r = racha([...previas, ...semana('2026-11-23', 5)], 5, '2026-11-30');
+  assert.equal(r.rachaActual, 4); assert.equal(r.mejorRacha, 4); assert.equal(r.diasActual, 0);
+});
+t('95c) lunes siguiente a una semana incompleta: se rompe, el récord se conserva', () => {
+  const r = racha([...previas, ...semana('2026-11-23', 4)], 5, '2026-11-30');
+  assert.equal(r.rachaActual, 0); assert.equal(r.mejorRacha, 3);
+});
+t('95d) entrenos con fecha futura no cuentan', () => {
+  const r = racha([...previas, ...semana('2026-11-23', 2), w('2026-11-27'), w('2026-11-28'), w('2026-11-29')], 5, HOY);
+  assert.equal(r.diasActual, 2); assert.equal(r.actualCumplida, false);
+});
+console.log(`(95) ${n} pruebas ok`);

@@ -1099,13 +1099,15 @@ export function crearSecciones(ctx) {
       <ol class="sem-dias">${dias}</ol>
       ${aviso}
       <div class="sem-pie">
-        <div class="sem-goal" role="group" aria-label="${esc(tt('sem.objetivo'))}"><span>${esc(tt('sem.objetivo'))}</span>
-          <button type="button" class="sem-step" data-act="meta-sem" data-v="-1" aria-label="${esc(tt('sem.menos'))}" ${meta <= 1 ? 'disabled' : ''}>−</button>
-          <b class="num" aria-live="polite">${esc(tt(meta === 1 ? 'sem.dias.uno' : 'sem.dias', { n: meta }))}</b>
-          <button type="button" class="sem-step" data-act="meta-sem" data-v="1" aria-label="${esc(tt('sem.mas'))}" ${meta >= 7 ? 'disabled' : ''}>+</button></div>
+        <p class="sem-goal">${esc(tt('sem.objetivo.info', { n: meta }))}</p>
         <label class="sem-rec"><input type="checkbox" data-semrec ${recOn() ? 'checked' : ''}><span>${esc(tt('sem.recordatorios'))}</span></label>
       </div></section>`;
   }
+  // Selector de la meta (1-7): solo en Perfil → Preferencias; en Inicio la meta es informativa.
+  const metaSemHTML = () => { const meta = objetivoSem(); return `<div class="sem-goal" role="group" aria-label="${esc(tt('sem.objetivo'))}"><span>${esc(tt('sem.objetivo'))}</span>
+          <button type="button" class="sem-step" data-act="meta-sem" data-v="-1" aria-label="${esc(tt('sem.menos'))}" ${meta <= 1 ? 'disabled' : ''}>−</button>
+          <b class="num" aria-live="polite">${esc(tt(meta === 1 ? 'sem.dias.uno' : 'sem.dias', { n: meta }))}</b>
+          <button type="button" class="sem-step" data-act="meta-sem" data-v="1" aria-label="${esc(tt('sem.mas'))}" ${meta >= 7 ? 'disabled' : ''}>+</button></div>`; };
   async function cambiarMeta(paso) {
     const v = Math.max(1, Math.min(7, objetivoSem() + paso));
     if (v === objetivoSem()) return;
@@ -1998,5 +2000,5 @@ export function crearSecciones(ctx) {
     return '';
   }
 
-  return { pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, viewObjetivos };
+  return { pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, metaSemHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, viewObjetivos };
 }

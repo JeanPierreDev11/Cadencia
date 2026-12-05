@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '1.6', fecha: '2026-12-05',
+    es: [
+      'La corona de Inicio sale para todos: si aún no tienes PRO, compara Gratis vs PRO y elige plan (mensual, anual o de por vida).',
+      'El objetivo semanal se cambia en Perfil → Preferencias; en Inicio se muestra como dato.',
+    ],
+    fr: [
+      'La couronne de l\'Accueil s\'affiche pour tous : sans PRO, compare Gratuit vs PRO et choisis ta formule (mensuelle, annuelle ou à vie).',
+      'L\'objectif hebdomadaire se modifie dans Profil → Préférences ; sur l\'Accueil, il est affiché à titre indicatif.',
+    ],
+  },
+  {
     v: '1.5', fecha: '2026-12-04',
     es: [
       'Icono de corona en lugar de «PRO» junto al saludo de Inicio.',

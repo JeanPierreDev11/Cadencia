@@ -3245,3 +3245,13 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .pf-nota h4 .muted { font-weight: 500; }
 .pf-nota ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .hello-home h1 { font-size: clamp(18px, 5.2vw, 28px); } /* (90) el saludo con nombre cabe en una línea en móviles de 360 px o más */
+
+/* (95) corona para usuarios gratuitos y selector de planes del modal «Gratis vs PRO» */
+.pro-corona.free { background: #0E0E11; color: #F2C116; box-shadow: inset 0 0 0 1.5px #F2C116; }
+.pro-corona.free svg { fill: none; stroke: #F2C116; }
+.pinfo-plans .sub-plan { position: relative; }
+.pinfo-plans .sub-plan.is-best { border-color: rgba(242, 193, 22, .45); }
+.pinfo-plans .sub-plan.is-best[aria-checked="true"] { border-color: #F2C116; }
+.plan-best { justify-self: start; padding: 2px 6px; border-radius: 2px; background: #F2C116; color: #000000; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.pinfo-cta { display: grid; gap: 10px; margin-top: 16px; }
+.sem-pie p.sem-goal { margin: 0; color: var(--muted); }

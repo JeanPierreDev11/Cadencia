@@ -684,7 +684,7 @@ async function canjearCodigo(codigo) {
     const r = await api.canjearCodigo(cod);
     st.profile = { ...st.profile, isPro: true, proCaduca: r.proCaduca, codigoUsado: true };
     const enPaywall = st.view === 'paywall';
-    st.codigo = null;
+    st.codigo = null; st.proInfo = null;
     toast(`¡Listo! Tienes Cadencia PRO hasta el ${diaPro(r.proCaduca)}`);
     if (enPaywall) return pwSalir();
     render();
@@ -868,7 +868,7 @@ function viewInicio() {
   return `
     <header class="hello hello-home">
       ${avatarBtnHTML()}<div><h1>Hola, ${esc(name)}</h1><p>${esc(new Date().toLocaleDateString(I18N.locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>
-      <div class="hello-r">${st.profile && st.profile.isPro === true ? `<button class="pro-corona" data-act="tab" data-v="perfil" aria-label="${esc(I18N.t('pro.aria'))}">${I.crown}</button>` : ''}<div class="hello-ico">${gearHTML()}</div></div>
+      <div class="hello-r">${st.profile && st.profile.isPro === true ? `<button type="button" class="pro-corona" data-act="pf-open" data-v="suscripcion" aria-label="${esc(I18N.t('pro.aria'))}">${I.crown}</button>` : `<button type="button" class="pro-corona free" data-act="pro-info-open" aria-label="${esc(I18N.t('pro.free.aria'))}">${I.crown}</button>`}<div class="hello-ico">${gearHTML()}</div></div>
     </header>
 
     ${M.avisoMesHTML()}
@@ -1503,7 +1503,8 @@ function pfCuerpo(v) {
     const t = themePref();
     return `<div class="sheet-list"><section class="card"><h2>Apariencia</h2>
       <div class="seg" role="group" aria-label="Tema">${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([k, l]) => `<button type="button" data-act="theme" data-v="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>
-      <p class="small muted">${t === 'system' ? 'Sigue el modo claro u oscuro de tu móvil.' : t === 'light' ? 'Fondo claro con el mismo amarillo.' : 'Negro y amarillo, el estilo de Cadencia.'}</p></section></div>`;
+      <p class="small muted">${t === 'system' ? 'Sigue el modo claro u oscuro de tu móvil.' : t === 'light' ? 'Fondo claro con el mismo amarillo.' : 'Negro y amarillo, el estilo de Cadencia.'}</p></section>
+      <section class="card"><h2>${esc(I18N.t('sem.objetivo'))}</h2>${M.metaSemHTML()}<p class="small muted">${esc(I18N.t('sem.objetivo.nota'))}</p></section></div>`;
   }
   if (v === 'suscripcion') return suscripcionHTML();
   if (v === 'integraciones' && CICLISMO) return `<div class="sheet-list">${S.integracionesHTML()}</div>`;
@@ -1538,6 +1539,9 @@ const PLANES = [
 // Tabla comparativa Gratis vs Pro. true = ✓, false = ✗, texto = tal cual.
 // [función, gratis, pro, descripción corta]
 const COMPARATIVA = [
+  ['cmp.coach', 'cmp.coach.g', 'cmp.coach.p', 'cmp.coach.d'],
+  ['cmp.stats', false, true, 'cmp.stats.d'],
+  ['cmp.ajustes', 'cmp.ajustes.g', 'cmp.ajustes.p', 'cmp.ajustes.d'],
   ['Registrar entrenamientos', true, true, 'Apunta series, kilos y repeticiones'],
   ['Crear rutinas', '3', 'Ilimitadas', 'Guarda tus propios planes de entreno'],
   ['Escáner IA de alimentos', '1/día', 'Ilimitado', 'Calcula calorías y macros desde una foto'],
@@ -1545,7 +1549,19 @@ const COMPARATIVA = [
   ['Modo Bestia', false, true, 'RIR, drop-sets y superseries en tus series'],
   ['Calculadora de Calentamiento', false, true, 'Series de aproximación hasta tu peso de trabajo'],
 ];
-const cmpCelda = (v) => v === true ? `<span class="cmp-y" role="img" aria-label="Incluido">${I.check}</span>` : v === false ? `<span class="cmp-n" role="img" aria-label="No incluido">${I.no}</span>` : `<span class="cmp-t">${v}</span>`;
+const cmpTxt = (v) => (String(v).startsWith('cmp.') ? I18N.t(v) : v); // filas nuevas con clave en es.js/fr.js; el resto lo traduce frases_fr
+const cmpCelda = (v) => v === true ? `<span class="cmp-y" role="img" aria-label="Incluido">${I.check}</span>` : v === false ? `<span class="cmp-n" role="img" aria-label="No incluido">${I.no}</span>` : `<span class="cmp-t">${esc(cmpTxt(v))}</span>`;
+// Selector de tarifas del modal «Gratis vs PRO» (paso 2, tras «Mejorar plan»). Sin pasarela activa: lista prioritaria o código.
+const PINFO_PLANES = [['mensual', 'plan.mensual', 'plan.mensual.nota'], ['anual', 'plan.anual', 'plan.anual.nota'], ['siempre', 'plan.siempre', 'plan.siempre.nota']];
+function pinfoPlanesHTML(sel) {
+  const pr = st.profile || {}, precio = (id) => PLANES.find((x) => x.id === id).precio;
+  const cta = PAGOS_ACTIVOS
+    ? `<button type="button" class="btn block" data-act="pinfo-pagar">${esc(I18N.t('plan.continuar'))}</button>`
+    : `<p class="small muted">${esc(I18N.t('plan.beta'))}</p>${listaProHTML(pr, st.listaBusy)}${pr.codigoUsado ? '' : `<button type="button" class="btn ghost block" data-act="cod-open">${esc(I18N.t('plan.codigo'))}</button>`}`;
+  return `<div class="sub-plans pinfo-plans" role="radiogroup" aria-label="${esc(I18N.t('plan.titulo'))}">${PINFO_PLANES.map(([id, n, nota]) => `<button type="button" class="sub-plan${id === 'anual' ? ' is-best' : ''}" role="radio" aria-checked="${sel === id}" data-act="pinfo-plan" data-v="${id}">
+      <span class="sub-radio" aria-hidden="true"></span><span class="sub-pt"><b>${esc(I18N.t(n))}</b>${id === 'anual' ? `<span class="plan-best">${esc(I18N.t('plan.mejor'))}</span>` : ''}<small>${esc(I18N.t(nota))}</small></span><span class="sub-price">${precio(id)}</span></button>`).join('')}</div>
+    <div class="pinfo-cta">${cta}</div>`;
+}
 const planActivo = () => { const pr = st.profile || {}; return pr.isPro === true && PLANES.some((x) => x.id === pr.proPlan) ? pr.proPlan : null; };
 // Botón principal de Administrar suscripción según el plan elegido (sel) y el activo (act).
 // Pro recurrente (mensual/anual) que elige otro plan recurrente → portal de Stripe (prorrateo, sin cobro doble).
@@ -1597,16 +1613,16 @@ function suscripcionHTML() {
   </div>`;
 }
 function proInfoHTML() {
-  const pro = st.profile && st.profile.isPro === true;
+  const pro = st.profile && st.profile.isPro === true, planes = !pro && st.proInfo && st.proInfo.paso === 'planes';
   return `<div class="sheet-back sheet-back-top" data-act="pro-info-close"></div>
     <div class="sheet pinfo" role="dialog" aria-modal="true" aria-label="Ventajas de Cadencia PRO">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><span style="width:36px"></span><h2>Gratis vs PRO</h2><button type="button" class="iconbtn" data-act="pro-info-close" aria-label="Cerrar">${I.close}</button></div>
-      <div class="pinfo-scroll"><table class="cmp">
+      <div class="sheet-head">${planes ? `<button type="button" class="iconbtn" data-act="pro-info-open" aria-label="${esc(I18N.t('plus.volver'))}">${I.back}</button>` : '<span style="width:36px"></span>'}<h2>${planes ? esc(I18N.t('plan.titulo')) : 'Gratis vs PRO'}</h2><button type="button" class="iconbtn" data-act="pro-info-close" aria-label="Cerrar">${I.close}</button></div>
+      ${planes ? `<div class="pinfo-scroll">${pinfoPlanesHTML(st.proInfo.plan)}</div>` : `<div class="pinfo-scroll"><table class="cmp">
         <thead><tr><th scope="col"><span class="sr">Función</span></th><th scope="col">Gratis</th><th scope="col" class="cmp-pro">PRO</th></tr></thead>
-        <tbody>${COMPARATIVA.map(([f, g, p, d]) => `<tr><th scope="row">${f}${d ? `<small class="cmp-d">${d}</small>` : ''}</th><td>${cmpCelda(g)}</td><td class="cmp-pro">${cmpCelda(p)}</td></tr>`).join('')}</tbody>
+        <tbody>${COMPARATIVA.map(([f, g, p, d]) => `<tr><th scope="row">${esc(cmpTxt(f))}${d ? `<small class="cmp-d">${esc(cmpTxt(d))}</small>` : ''}</th><td>${cmpCelda(g)}</td><td class="cmp-pro">${cmpCelda(p)}</td></tr>`).join('')}</tbody>
       </table></div>
-      <div class="pinfo-foot"><button type="button" class="btn block" data-act="pro-info-close">${pro || !PAGOS_ACTIVOS ? 'Cerrar' : 'Elegir Plan'}</button></div>
+      <div class="pinfo-foot">${pro ? '<button type="button" class="btn block" data-act="pro-info-close">Cerrar</button>' : `<button type="button" class="btn block" data-act="pro-mejorar">${esc(I18N.t('plan.mejorar'))}</button>`}</div>`}
     </div>`;
 }
 function pfSheetHTML() {
@@ -1895,6 +1911,9 @@ root.addEventListener('click', async (e) => {
   else if (act === 'plan-sel') { if (planActivo() === 'siempre' && RECURRENTES.includes(v)) return; const actual = (st.pf && st.pf.plan) || planActivo() || 'anual'; if (v === actual) return; if (st.pf && PLANES.some((x) => x.id === v)) { st.pf.plan = v; if (!pintarSeleccion(v)) render(); } }
   else if (act === 'plan-go') { if (!PAGOS_ACTIVOS) return; const pa = planActivo(), el = (st.pf && st.pf.plan) || pa || 'anual'; if (subCta(el, pa).act !== 'plan-go') return; const url = planUrl((st.pf && st.pf.plan) || 'anual', st.user); if (!url) { toast('La suscripción estará disponible muy pronto.'); return; } const w = window.open(url, '_blank'); if (!w) location.assign(url); }
   else if (act === 'pro-info-open') { st.proInfo = true; render(); }
+  else if (act === 'pro-mejorar') { st.proInfo = { paso: 'planes', plan: 'anual' }; render(); }
+  else if (act === 'pinfo-plan') { if (st.proInfo && st.proInfo.paso === 'planes' && PINFO_PLANES.some(([id]) => id === v)) { st.proInfo.plan = v; render(); } }
+  else if (act === 'pinfo-pagar') { if (!PAGOS_ACTIVOS || !st.proInfo || !st.proInfo.plan) return; const url = planUrl(st.proInfo.plan, st.user); if (!url) { toast('La suscripción estará disponible muy pronto.'); return; } const w = window.open(url, '_blank'); if (!w) location.assign(url); }
   else if (act === 'pro-info-close') { st.proInfo = null; render(); }
   else if (act === 'pf-close') { st.pf = null; st.editGoals = null; render(); }
   else if (act === 'fb-pun') { if (st.pf) { const n = Number(v); st.pf.f.puntuacion = Number(st.pf.f.puntuacion) === n ? 0 : n; render(); } } // vuelve a pulsar la misma nota = sin nota
