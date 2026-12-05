@@ -1708,19 +1708,33 @@ export function progresoSemanal(entrenos, meta, hoyISO = toISO(new Date())) {
   return { dias, hechos, n, meta, faltan, quedan, avisar: faltan > 0 && quedan <= faltan + 1 };
 }
 
+// ISO 8601: «2026-W48». La semana es del año en el que cae su jueves.
+export function semanaId(iso) {
+  const [y, m, d] = addDays(mondayOf(iso), 3).split('-').map(Number);
+  return `${y}-W${String(Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5 / 7) + 1).padStart(2, '0')}`;
+}
+export const PERDON_MES = 4;
+
 // La semana en curso suma en cuanto llega al objetivo; mientras no llega, no rompe nada.
-export function calcularRachaSemanal(entrenos, objetivoDias = 4, hoyISO = toISO(new Date())) {
+// (96) Días perdonados: `perdon = { quedan, rescatadas, descartadas }`. Las semanas rescatadas cuentan como cumplidas.
+// Si la semana anterior quedó corta, cortaba una racha viva, no se ha decidido nada sobre ella y los días que faltan caben en
+// los perdonados del mes, la llama queda «at_risk»: la racha muestra lo que se conservaría al reavivarla.
+export function calcularRachaSemanal(entrenos, objetivoDias = 4, hoyISO = toISO(new Date()), perdon = {}) {
   const objetivo = objetivoSemanal(objetivoDias), sem = diasPorSemana(entrenos, hoyISO), actual = mondayOf(hoyISO);
-  const cumple = (l) => (sem.get(l) || 0) >= objetivo;
+  const rescatadas = new Set(perdon.rescatadas || []), descartadas = new Set(perdon.descartadas || []);
+  const cumple = (l) => (sem.get(l) || 0) >= objetivo || rescatadas.has(semanaId(l));
+  const seguidas = (l) => { let n = 0; for (; cumple(l); l = addDays(l, -7)) n++; return n; };
   const diasActual = sem.get(actual) || 0, actualCumplida = diasActual >= objetivo;
-  let rachaActual = actualCumplida ? 1 : 0;
-  for (let l = addDays(actual, -7); cumple(l); l = addDays(l, -7)) rachaActual++;
-  let mejorRacha = 0, seguidas = 0;
+  const prev = addDays(actual, -7), faltanPrev = objetivo - (sem.get(prev) || 0);
+  const enPeligro = !cumple(prev) && cumple(addDays(prev, -7)) && !descartadas.has(semanaId(prev)) && faltanPrev <= (Number(perdon.quedan) || 0)
+    ? { semana: semanaId(prev), faltan: faltanPrev } : null;
+  const rachaActual = (actualCumplida ? 1 : 0) + (enPeligro ? 1 + seguidas(addDays(prev, -7)) : seguidas(prev));
+  let mejorRacha = rachaActual, n = 0;
   for (let l = [...sem.keys()].sort()[0]; l && l <= actual; l = addDays(l, 7)) {
-    seguidas = cumple(l) ? seguidas + 1 : 0;
-    mejorRacha = Math.max(mejorRacha, seguidas);
+    n = cumple(l) ? n + 1 : 0;
+    mejorRacha = Math.max(mejorRacha, n);
   }
-  return { rachaActual, mejorRacha, diasActual, objetivo, actualCumplida, faltanDias: Math.max(0, objetivo - diasActual) };
+  return { rachaActual, mejorRacha, diasActual, objetivo, actualCumplida, faltanDias: Math.max(0, objetivo - diasActual), estado: enPeligro ? 'at_risk' : 'activa', enPeligro };
 }
 
 export const mesAnterior = (mesYYYYMM) => addDays(`${mesYYYYMM}-01`, -1).slice(0, 7);

@@ -13,7 +13,7 @@ const racha = (ws, obj = 5, hoy = HOY) => E.calcularRachaSemanal(ws, obj, hoy);
 
 t('1) semana en curso incompleta (2/5) no rompe la racha de 3', () => {
   const r = racha([...previas, ...semana('2026-11-23', 2)]);
-  assert.deepEqual(r, { rachaActual: 3, mejorRacha: 3, diasActual: 2, objetivo: 5, actualCumplida: false, faltanDias: 3 });
+  assert.deepEqual(r, { rachaActual: 3, mejorRacha: 3, diasActual: 2, objetivo: 5, actualCumplida: false, faltanDias: 3, estado: 'activa', enPeligro: null });
 });
 t('2) semana en curso completada (5/5) suma al momento', () => {
   const r = racha([...previas, ...semana('2026-11-23', 5)], 5, '2026-11-27');
@@ -32,6 +32,30 @@ t('objetivo acotado a 1–7, sin datos y domingo como fin de semana', () => {
   assert.deepEqual([racha([]).rachaActual, racha([]).mejorRacha], [0, 0]);
   assert.equal(racha([w('2026-11-22')], 1).rachaActual, 1);
   assert.equal(racha([w('2026-11-22')], 1).diasActual, 0);
+});
+
+// (96) días perdonados. Semana anterior (16-22 nov) con 3/5: faltan 2.
+const corta = [...semana('2026-11-02', 5), ...semana('2026-11-09', 5), ...semana('2026-11-16', 3)];
+t('96a) semanaId ISO 8601', () => {
+  assert.equal(E.semanaId('2026-11-25'), '2026-W48'); assert.equal(E.semanaId('2026-11-16'), '2026-W47');
+  assert.equal(E.semanaId('2027-01-01'), '2026-W53'); assert.equal(E.semanaId('2026-01-01'), '2026-W01'); assert.equal(E.semanaId('2025-12-29'), '2026-W01');
+});
+t('96b) semana anterior corta con perdonados suficientes → at_risk, conserva la racha', () => {
+  const r = E.calcularRachaSemanal(corta, 5, HOY, { quedan: 4 });
+  assert.equal(r.estado, 'at_risk'); assert.deepEqual(r.enPeligro, { semana: '2026-W47', faltan: 2 }); assert.equal(r.rachaActual, 3);
+});
+t('96c) sin perdonados suficientes o sin opción → racha a 0', () => {
+  assert.equal(E.calcularRachaSemanal(corta, 5, HOY, { quedan: 1 }).rachaActual, 0);
+  assert.equal(E.calcularRachaSemanal(corta, 5, HOY).estado, 'activa');
+});
+t('96d) rescatada cuenta como cumplida; descartada rompe y no vuelve a preguntar', () => {
+  const ok = E.calcularRachaSemanal(corta, 5, HOY, { quedan: 2, rescatadas: ['2026-W47'] });
+  assert.equal(ok.estado, 'activa'); assert.equal(ok.rachaActual, 3); assert.equal(ok.mejorRacha, 3);
+  const no = E.calcularRachaSemanal(corta, 5, HOY, { quedan: 4, descartadas: ['2026-W47'] });
+  assert.equal(no.estado, 'activa'); assert.equal(no.rachaActual, 0); assert.equal(no.mejorRacha, 2);
+});
+t('96e) sin racha previa no hay nada que reavivar', () => {
+  assert.equal(E.calcularRachaSemanal(semana('2026-11-16', 3), 5, HOY, { quedan: 4 }).estado, 'activa');
 });
 
 const banca = (series, extra = {}) => ({ n: 'Press banca', carga: 'total', series, ...extra });

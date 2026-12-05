@@ -148,6 +148,7 @@ export function crearSecciones(ctx) {
   async function cargar(u) {
     st.dias = {};
     escucharPro(); if (revisarBienvenida()) render();
+    if (P().streakForgivenessMonth !== mesHoy()) saveProfile({ streakForgivenessRemaining: E.PERDON_MES, streakForgivenessMonth: mesHoy() }); // (96) mes nuevo: 4 días perdonados
     try {
       const list = await api.listDias(u, E.addDays(todayISO(), -90));
       list.forEach((d) => { st.dias[d.fecha] = d; });
@@ -1086,16 +1087,34 @@ export function crearSecciones(ctx) {
   // (88) Tarjeta del objetivo semanal: «2 / 4 entrenamientos esta semana», lunes a domingo (solo días hechos en verde; nunca en rojo),
   // selector de la meta (1-7, perfil `weeklyGoalDays`), racha de semanas y recordatorio (perfil `remindersEnabled`, por defecto activo).
   const recOn = () => P().remindersEnabled !== false;
+  // (96) Días perdonados del mes (0-4). Con otro mes guardado valen 4 aunque aún no se haya escrito el reinicio.
+  const perdonQuedan = () => { const p = P(), v = p.streakForgivenessRemaining; return p.streakForgivenessMonth === mesHoy() && Number.isInteger(v) ? Math.max(0, Math.min(E.PERDON_MES, v)) : E.PERDON_MES; };
+  const rachaSem = () => { const p = P(); return E.calcularRachaSemanal(st.workouts, objetivoSem(), todayISO(), { quedan: perdonQuedan(), rescatadas: p.rescuedWeeks, descartadas: p.dismissedWeeks }); };
+  async function decidirRacha(reavivar) {
+    const r = rachaSem(), p = P();
+    if (r.estado !== 'at_risk') return;
+    const sem = r.enPeligro.semana, d = reavivar
+      ? { streakForgivenessRemaining: perdonQuedan() - r.enPeligro.faltan, streakForgivenessMonth: mesHoy(), rescuedWeeks: [...(p.rescuedWeeks || []), sem] }
+      : { dismissedWeeks: [...(p.dismissedWeeks || []), sem] };
+    st.profile = { ...p, ...d }; render();
+    if (reavivar) toast(tt('racha.reavivada'));
+    await saveProfile(d);
+  }
   function rachaSemanalHTML() {
-    const meta = objetivoSem(), r = E.calcularRachaSemanal(st.workouts, meta, todayISO()), g = E.progresoSemanal(st.workouts, meta, todayISO()), hoy = todayISO();
+    const meta = objetivoSem(), r = rachaSem(), g = E.progresoSemanal(st.workouts, meta, todayISO()), hoy = todayISO(), riesgo = r.estado === 'at_risk', quedan = perdonQuedan();
     const titulo = tt('sem.progreso', { n: g.n, meta });
     const racha = r.rachaActual ? `${r.rachaActual} ${plural(r.rachaActual, 'semana seguida', 'semanas seguidas')}` : '1.ª semana en marcha';
     const dias = g.dias.map((d, i) => { const ok = g.hechos.has(d); return `<li class="${ok ? 'on' : ''}${d === hoy ? ' now' : ''}" aria-label="${E.DIAS_LARGO[i]}: ${ok ? 'entrenado' : 'sin entreno'}"><span aria-hidden="true">${E.DIAS[i].charAt(0)}</span><i aria-hidden="true">${ok ? I.check : ''}</i></li>`; }).join('');
     const aviso = recOn() && g.avisar ? `<p class="sem-aviso" role="status">${esc(tt(g.faltan === 1 ? 'sem.aviso.uno' : 'sem.aviso', { n: g.faltan, d: tt(g.quedan === 1 ? 'sem.dias.uno' : 'sem.dias', { n: g.quedan }) }))}</p>` : '';
     return `<section class="sem-racha sem-meta" aria-label="${esc(titulo)}">
       <button type="button" class="sem-top" data-act="mes-open" aria-label="${esc(titulo)}. ${racha}. Mejor: ${r.mejorRacha} ${plural(r.mejorRacha, 'semana', 'semanas')}. Abrir el resumen mensual">
-        <span class="sem-ico" aria-hidden="true">${I.flame}</span>
-        <span class="sem-t"><b>${esc(titulo)}</b><span class="sem-d"><span>${racha}</span><span>Mejor: ${r.mejorRacha} sem</span></span></span></button>
+        <span class="sem-ico${riesgo ? ' riesgo' : ''}" aria-hidden="true">${I.flame}</span>
+        <span class="sem-t"><b>${esc(titulo)}</b><span class="sem-d"><span>${racha}</span><span>Mejor: ${r.mejorRacha} sem</span></span>
+          <span class="sem-perdon" title="${esc(tt('racha.perdon.titulo'))}">${esc(tt('racha.perdon', { n: quedan, max: E.PERDON_MES }))}</span></span></button>
+      ${riesgo ? `<div class="sem-riesgo" role="group" aria-label="${esc(tt('racha.peligro'))}">
+        <p><b>${esc(tt('racha.peligro'))}</b> ${esc(tt(r.enPeligro.faltan === 1 ? 'racha.peligro.texto.uno' : 'racha.peligro.texto', { n: r.enPeligro.faltan }))}</p>
+        <div class="sem-riesgo-bt"><button type="button" class="btn small" data-act="racha-reavivar">${esc(tt(r.enPeligro.faltan === 1 ? 'racha.reavivar.uno' : 'racha.reavivar', { n: r.enPeligro.faltan }))}</button>
+          <button type="button" class="btn small quiet" data-act="racha-dejar">${esc(tt('racha.dejar'))}</button></div></div>` : ''}
       <ol class="sem-dias">${dias}</ol>
       ${aviso}
       <div class="sem-pie">
@@ -1267,6 +1286,7 @@ export function crearSecciones(ctx) {
       }
       case 'ci-close': st.checkin = null; render(); return true;
       case 'mes-open': verMes(mesHoy()); return true;
+      case 'racha-reavivar': case 'racha-dejar': decidirRacha(act === 'racha-reavivar'); return true;
       case 'meta-sem': cambiarMeta(Number(b.dataset.v) || 0); return true;
       case 'mes-open-prev': verMes(E.mesAnterior(mesHoy())); return true;
       case 'mes-prev': case 'mes-next': {

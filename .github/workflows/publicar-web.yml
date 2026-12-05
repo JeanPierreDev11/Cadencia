@@ -9,7 +9,7 @@ name: Publicar web en Firebase Hosting
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'js/**', 'css/**', 'public/**', 'sw.js', 'vite.config.js', 'package.json', 'package-lock.json', 'firebase.json', '.github/workflows/publicar-web.yml']
+    paths: ['index.html', 'js/**', 'css/**', 'src/**', 'public/**', 'sw.js', 'vite.config.js', 'package.json', 'package-lock.json', 'firebase.json', '.github/workflows/publicar-web.yml']
   workflow_dispatch:
 
 concurrency:
