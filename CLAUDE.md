@@ -48,9 +48,9 @@ NUTRITION_PRO_MODEL=gemini-2.5-flash
 - Caché: memoria (10 min) + Firestore `foodCache/{hash}` (7 días, solo servidor).
 - La app lo usa en la hoja «Añadir alimento» (también desde «+ Añadir más» del detalle de comida) y en el código de barras. La tabla local `js/alimentos.js` sigue saliendo primero.
 
-Clave de USDA (opcional; sin ella usa `DEMO_KEY`, ~30 peticiones/hora): pídela gratis en https://fdc.nal.usda.gov/api-key-signup y ponla en `functions/.env` (no es secreto de Secret Manager):
+Clave de USDA en Secret Manager (pídela gratis en https://fdc.nal.usda.gov/api-key-signup). Es obligatorio que el secreto exista (si falta, falla el despliegue de todas las functions); si su valor está vacío se usa `DEMO_KEY` (~30 peticiones/hora):
 ```
-USDA_API_KEY=tu_clave
+firebase functions:secrets:set USDA_API_KEY --project cadencia-11cb6
 ```
 
 ### Analíticas internas en Discord

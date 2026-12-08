@@ -1594,16 +1594,17 @@ exports.discordStatsJob = onDocumentCreated({ document: 'discordJobs/{id}', memo
 // { q } o { ean } (+ lang) → { items: [{ id, source, nombre, marca, porcion_gramos, calorias_100g, proteina_100g, carbohidratos_100g,
 // grasas_100g, imagen_url, completitud_score }], incompleto? }. Reglas de prioridad y deduplicación en functions/alimentos.js.
 // Caché: memoria de la instancia (10 min) + Firestore foodCache/{hash} (7 días; solo el servidor la lee). No se guarda el uid.
-// USDA_API_KEY opcional en functions/.env (sin ella, DEMO_KEY: ~30 peticiones/hora por IP).
+// Clave de USDA en Secret Manager (USDA_API_KEY); vacía → DEMO_KEY (~30 peticiones/hora por IP).
 const ALIM = require('./alimentos');
+const USDA_KEY = defineSecret('USDA_API_KEY');
 const CACHE_MEM = new Map(), MEM_MS = 10 * 60 * 1000, FS_MS = 7 * 24 * 60 * 60 * 1000;
-exports.searchUnifiedFoods = onCall({ memory: '256MiB', timeoutSeconds: 30, concurrency: 20 }, async (req) => {
+exports.searchUnifiedFoods = onCall({ secrets: [USDA_KEY], memory: '256MiB', timeoutSeconds: 30, concurrency: 20 }, async (req) => {
   exigirSesion(req);
   const d = req.data || {}, lang = d.lang === 'fr' ? 'fr' : 'es';
   const ean = String(d.ean || '').replace(/\D/g, ''), q = String(d.q || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (d.ean != null && !(ean.length >= 8 && ean.length <= 14)) throw new HttpsError('invalid-argument', 'Código de barras no válido.');
   if (!ean && q.length < 2) throw new HttpsError('invalid-argument', 'Escribe al menos 2 letras.');
-  const clave = process.env.USDA_API_KEY || 'DEMO_KEY';
+  const clave = String(USDA_KEY.value() || '').trim() || 'DEMO_KEY';
   const k = require('crypto').createHash('sha1').update(`v1|${lang}|${ean ? `ean:${ean}` : `q:${ALIM.norm(q)}`}`).digest('hex');
   const mem = CACHE_MEM.get(k);
   if (mem && mem.exp > Date.now()) return mem.v;
