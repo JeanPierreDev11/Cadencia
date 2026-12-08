@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.0', fecha: '2026-12-08',
+    es: [
+      'Nueva animación de inicio: «CADENCIA» se convierte en el logo y la app aparece ya lista (si tenías un entreno a medias, directamente en él).',
+      'Navegación más fluida: las secciones entran con una transición suave y una línea amarilla se desliza hasta la pestaña que tocas.',
+    ],
+    fr: [
+      "Nouvelle animation d'ouverture : « CADENCIA » se transforme en logo et l'app apparaît déjà prête (si tu avais un entraînement en cours, directement dessus).",
+      "Navigation plus fluide : les sections arrivent avec une transition douce et une ligne jaune glisse jusqu'à l'onglet touché.",
+    ],
+  },
+  {
     v: '1.9', fecha: '2026-12-08',
     es: [
       'Forma física: el botón flotante que tapaba las gráficas pasa a ser un botón fijo «Registrar pesaje» bajo el peso actual.',

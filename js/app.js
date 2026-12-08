@@ -101,6 +101,7 @@ function render() {
   else if (st.view === 'main') root.innerHTML = viewMain();
   else if (st.view === 'error') root.innerHTML = viewError();
   UI.despues(root, antesUI);
+  if (st.view === 'main') pasoDeTab();
   document.body.dataset.view = st.view;
   document.title = st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
   if (M) M.afterRender();
@@ -110,6 +111,33 @@ function render() {
   if (st.view === 'main' && st.compartir) pintarCompartir();
   document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.mealDet != null || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk));
 }
+
+// Cambio de pestaña: entrada suave de la vista y el indicador amarillo se desliza desde la pestaña anterior (la barra se repinta entera, por eso se guarda su posición).
+let tabPintada = null, indX = null;
+function pasoDeTab() {
+  const tab = M.tabActual(), antes = tabPintada, m = root.querySelector('main.main');
+  if (m && antes && antes !== tab) m.classList.add('vista-in');
+  tabPintada = tab;
+  colocarInd(antes && antes !== tab ? antes : null);
+}
+function colocarInd(antes) {
+  const nav = root.querySelector('.tabbar nav'), ind = nav && nav.querySelector('.tab-ind');
+  if (!ind) return;
+  const b = nav.querySelector('button[aria-current="page"]'), viejo = antes && nav.querySelector(`button[data-v="${antes}"]`);
+  ind.style.opacity = b ? '' : '0';
+  if (!b) return;
+  const x = b.offsetLeft + b.offsetWidth / 2;
+  const animar = !!antes && indX != null;
+  ind.style.transition = 'none';
+  ind.style.transform = `translateX(${animar ? indX : x}px)`;
+  if (animar) { b.classList.add('t-off'); if (viejo) viejo.classList.add('t-on'); }
+  void ind.offsetWidth; // fija el punto de partida antes de moverlo
+  ind.style.transition = '';
+  ind.style.transform = `translateX(${x}px)`;
+  b.classList.remove('t-off'); if (viejo) viejo.classList.remove('t-on');
+  indX = x;
+}
+window.addEventListener('resize', () => colocarInd(null));
 
 /* ================================================================== */
 /* Acceso: iniciar sesión / crear cuenta                               */
@@ -835,7 +863,7 @@ function viewMain() {
   // El engranaje va DENTRO de la cabecera (junto al reloj del historial) en Inicio, Forma física y Entreno con rutina; en el resto, flotante.
   const gearEnCabecera = tab === 'inicio' || tab === 'progreso' || (tab === 'entreno' && !!rutinaOf());
   return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${sheet}
-  ${tab === 'perfil' ? '' : `<div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus">${tabBtns(tabs, tab)}</nav></div>`}`; // (90) Perfil sin barra inferior
+  ${tab === 'perfil' ? '' : `<div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus"><i class="tab-ind" aria-hidden="true"></i>${tabBtns(tabs, tab)}</nav></div>`}`; // (90) Perfil sin barra inferior
 }
 
 // (88) Botón central «+» (Registrar entrenamiento / Acompañamiento) en medio de las pestañas.
