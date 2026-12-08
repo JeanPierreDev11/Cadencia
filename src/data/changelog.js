@@ -2,6 +2,21 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.5', fecha: '2026-12-08',
+    es: [
+      'Nutrición rediseñada: sin franjas de desayuno, comida o cena. Todo lo que comes aparece en una sola lista, «Subido recientemente», de lo más reciente a lo más antiguo, con foto, hora, calorías y macros.',
+      'Toca el contador grande para ver calorías restantes o tomadas; proteína, hidratos y grasas llevan su propio anillo de color.',
+      'Nuevo detalle de cada comida a pantalla completa: cambia las raciones, ajusta calorías y macros, edita ingredientes, cambia o guarda la foto, cópiala a hoy o elimínala, y pide a la IA que la corrija con «Solucionar problema».',
+      'El botón + tiene una tercera opción: «Añadir comida».',
+    ],
+    fr: [
+      'Nutrition repensée : plus de créneaux petit-déjeuner, déjeuner ou dîner. Tout ce que tu manges apparaît dans une seule liste, « Importé récemment », du plus récent au plus ancien, avec photo, heure, calories et macros.',
+      'Touche le grand compteur pour voir les calories restantes ou consommées ; protéines, glucides et lipides ont chacun leur anneau de couleur.',
+      "Nouveau détail plein écran de chaque repas : change les portions, ajuste calories et macros, modifie les ingrédients, change ou enregistre la photo, copie-le à aujourd'hui ou supprime-le, et demande à l'IA de le corriger avec « Corriger un problème ».",
+      'Le bouton + a une troisième option : « Ajouter un repas ».',
+    ],
+  },
+  {
     v: '2.4', fecha: '2026-12-08',
     es: [
       'Animación de inicio más grande y mejor encajada: la C amarilla queda exactamente a la altura de «ADENCIA» y termina en el centro justo de la pantalla.',

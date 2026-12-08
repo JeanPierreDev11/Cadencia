@@ -2221,7 +2221,7 @@ function coachSheetHTML() {
     ${C.quedan != null ? `<p class="small muted cc-q" role="status">Te quedan ${C.quedan} de ${C.limite} mensajes hoy.</p>` : ''}
   </div>`;
 }
-/* ---------- (92) botón central «+»: Registrar entreno y Registrar pesaje ---------- */
+/* ---------- (92) botón central «+»: Registrar entreno, Registrar pesaje y Añadir comida (n-hoy, en secciones.js) ---------- */
 // st.plus = 'menu' | 'reg'. «Registrar pesaje» abre el mismo «Añadir registro» de Forma física (st.pesoSheet). La lista marca con «SIGUIENTE» la sesión que toca en la rutina activa (E.siguienteSesion).
 function plusSheetHTML() {
   if (!st.plus) return '';
@@ -2234,6 +2234,7 @@ function plusSheetHTML() {
     return `${head(tt('plus.titulo'), false)}<div class="sheet-list plus-menu">
       ${opt('plus-reg', I.dumb, tt('plus.registrar'), tt('plus.registrar.sub'))}
       ${opt('plus-peso', I.scale, tt('plus.peso'), tt('plus.peso.sub'))}
+      ${opt('n-hoy', I.plate, tt('plus.comida'), tt('plus.comida.sub'))}
     </div></div>`;
   }
   const act = rutinaOf(), x = sigSesion(), lista = rutinasList().slice().sort((a, b) => (b.id === (act && act.id)) - (a.id === (act && act.id)));
