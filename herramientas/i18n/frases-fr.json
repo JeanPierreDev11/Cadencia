@@ -3596,5 +3596,16 @@
  "Quitar la sesión del día *": "Retirer la séance du jour *",
  "* sin entreno": "* sans séance",
  "*: sin entreno": "* : sans séance",
- "*: entrenado": "* : entraîné"
+ "*: entrenado": "* : entraîné",
+ "Buscar «*» en USDA y Open Food Facts": "Chercher « * » dans USDA et Open Food Facts",
+ "Buscando en USDA y Open Food Facts…": "Recherche dans USDA et Open Food Facts…",
+ "Más alimentos": "Plus d'aliments",
+ "Los productos de marca los rellena una comunidad: compáralos con la etiqueta.": "Les produits de marque sont renseignés par une communauté : compare-les avec l'étiquette.",
+ "No hay más alimentos con ese nombre.": "Aucun autre aliment avec ce nom.",
+ "Datos de": "Données de",
+ "y de productos de marca de": "et des produits de marque de",
+ "Buscando *…": "Recherche de *…",
+ "Open Food Facts conoce el código *, pero no trae calorías o macros. Apúntalo a mano con la etiqueta.": "Open Food Facts connaît le code *, mais sans calories ou macros. Saisis-le à la main avec l'étiquette.",
+ "El código * no está en Open Food Facts ni en USDA. Búscalo por nombre o apúntalo a mano.": "Le code * n'est ni dans Open Food Facts ni dans USDA. Cherche-le par nom ou saisis-le à la main.",
+ "Las bases de alimentos no responden ahora. Revisa la conexión y vuelve a intentarlo, o apúntalo a mano.": "Les bases d'aliments ne répondent pas pour le moment. Vérifie la connexion et réessaie, ou saisis-le à la main."
 }

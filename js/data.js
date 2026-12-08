@@ -279,6 +279,7 @@ async function firebaseBackend(config) {
     },
     // IA (foto del plato y Taller) a través de la Cloud Function «ia».
     async ia(data) { return cf('ia', data, 95000); },
+    async buscarAlimentos(data) { return cf('searchUnifiedFoods', data, 30000); }, // { q } o { ean } → USDA + Open Food Facts fusionados
     // Coach AI (Gemini) a través de la Cloud Function «coach»: analiza el entreno guardado y lo guarda en su documento.
     async coach(id) { return cf('coach', { id }, 95000); },
     // Ajustes de la rutina propuesta con IA (Gemini) a través de «ajustarRutina»: { modo:'estado' } = cuántos ajustes quedan hoy; con { rutina, catalogo, contexto, instruccion } devuelve la rutina modificada.

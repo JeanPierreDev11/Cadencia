@@ -392,7 +392,7 @@ export function crearSecciones(ctx) {
     Object.values(st.dias || {}).forEach((d) => (d.items || []).forEach((x) => { if (x.fid) cnt[x.fid] = (cnt[x.fid] || 0) + 1; }));
     return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(asFood).filter(Boolean).slice(0, 10);
   }
-  const foodRow = (f) => `<button type="button" class="frow" data-act="n-pick" data-v="${esc(f.id)}"><span><b>${esc(f.n)}${f.mine ? ' <span class="tag">Marca</span>' : ''}</b><small>${nf(f.k)} kcal · P ${nf(f.p, 1)} · H ${nf(f.c, 1)} · G ${nf(f.f, 1)} <span class="muted">por 100 g</span></small></span>${I.plus}</button>`;
+  const foodRow = (f) => `<button type="button" class="frow" data-act="n-pick" data-v="${esc(f.id)}"><span><b>${esc(f.n)}${f.mine ? ` <span class="tag">${f.id.startsWith('u:') ? 'USDA' : 'Marca'}</span>` : ''}</b><small>${nf(f.k)} kcal · P ${nf(f.p, 1)} · H ${nf(f.c, 1)} · G ${nf(f.f, 1)} <span class="muted">por 100 g</span></small></span>${I.plus}</button>`;
   function foodResults() {
     const F = st.food, q = F.q.trim();
     if (!q) {
@@ -403,15 +403,15 @@ export function crearSecciones(ctx) {
         <button type="button" class="btn ghost small" style="margin-top:8px" data-act="n-quick">Apuntar calorías a mano</button>`;
     }
     const all = searchFoods(q), res = all.slice(0, 30), O = F.off && F.off.q === q ? F.off : null;
-    const off = !O ? `<button type="button" class="btn ${res.length ? 'ghost ' : ''}small" style="margin-top:8px" data-act="n-off">Buscar «${esc(q)}» en productos de marca</button>`
-      : O.loading ? '<p class="muted small" style="padding:8px 2px">Buscando productos de marca…</p>'
+    const off = !O ? `<button type="button" class="btn ${res.length ? 'ghost ' : ''}small" style="margin-top:8px" data-act="n-off">Buscar «${esc(q)}» en USDA y Open Food Facts</button>`
+      : O.loading ? '<p class="muted small" style="padding:8px 2px">Buscando en USDA y Open Food Facts…</p>'
       : O.err ? `<p class="small" style="padding:8px 2px">${esc(O.err)}</p>`
-      : O.list.length ? `<div class="lgroup">Productos de marca</div>${O.list.map(foodRow).join('')}<p class="small muted">Compáralos con la etiqueta: los rellena una comunidad.</p>`
-      : '<p class="small muted" style="padding:8px 2px">No hay productos de marca con ese nombre.</p>';
+      : O.list.length ? `<div class="lgroup">Más alimentos</div>${O.list.map(foodRow).join('')}<p class="small muted">Los productos de marca los rellena una comunidad: compáralos con la etiqueta.</p>`
+      : '<p class="small muted" style="padding:8px 2px">No hay más alimentos con ese nombre.</p>';
     return `${res.map(foodRow).join('') || `<p class="muted" style="padding:6px 2px">No está en la tabla de alimentos.</p>`}
       ${all.length > res.length ? `<p class="small muted">Hay ${all.length - res.length} más: afina la búsqueda.</p>` : ''}
       ${off}
-      <p class="offnote">Datos de productos de marca de <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (Licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>)</p>
+      <p class="offnote">Datos de <a href="https://fdc.nal.usda.gov" target="_blank" rel="noopener">USDA FoodData Central</a> y de productos de marca de <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (Licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>)</p>
       <button type="button" class="btn ghost small" style="margin-top:8px" data-act="n-quick">¿No está? Apúntalo a mano</button>`;
   }
   function foodChoice(food) {
@@ -440,7 +440,7 @@ export function crearSecciones(ctx) {
     } else if (F.scan) {
       const S = F.scan, er = S.err;
       body = `<div class="sheet-list form-grid">
-        ${S.busy ? `<p class="scanstat" role="status"><span class="spinner" aria-hidden="true"></span>Buscando ${esc(S.code)} en Open Food Facts…</p>`
+        ${S.busy ? `<p class="scanstat" role="status"><span class="spinner" aria-hidden="true"></span>Buscando ${esc(S.code)}…</p>`
         : er ? `<div class="scanerr" role="alert"><b>${esc(er.t)}</b><span>${esc(er.d)}</span>${er.retry ? `<button type="button" class="btn small" data-act="n-scan-retry">Reintentar</button>` : ''}</div>`
         : '<p class="small muted">Apunta la cámara al código de barras del envase o escríbelo aquí debajo.</p>'}
         <button type="button" class="btn block" data-act="n-scan">${I.barcode} Abrir cámara</button>
@@ -472,15 +472,10 @@ export function crearSecciones(ctx) {
         ${body}
       </div>`;
   }
-  function offFood(p) {
-    const n = String(p.product_name_es || p.product_name || '').trim(), nu = p.nutriments || {};
-    let k = num(nu['energy-kcal_100g']);
-    if (!(k >= 0)) { const kj = num(nu.energy_100g); if (kj > 0) k = kj / 4.184; }
-    if (!n || !(k >= 0) || k > 950 || !p.code) return null;
-    const brand = String(p.brands || '').split(',')[0].trim();
-    const name = (brand && !normFood(n).includes(normFood(brand)) ? `${n} · ${brand}` : n).slice(0, 70);
-    const sv = num(p.serving_quantity), g = (x) => { const v = num(x); return v >= 0 && v <= 100 ? r1(v) : 0; };
-    return { id: 'o:' + p.code, n: name, k: Math.round(k), p: g(nu.proteins_100g), c: g(nu.carbohydrates_100g), f: g(nu.fat_100g), u: sv > 0 && sv < 1000 ? { n: 'ración', g: Math.round(sv) } : null, s: normFood(name), mine: true };
+  // Resultado de searchUnifiedFoods (USDA u Open Food Facts, mismo esquema) → alimento de la app. Solo llegan fichas completas.
+  function unifFood(x) {
+    const n = x.marca && !normFood(x.nombre).includes(normFood(x.marca)) ? `${x.nombre} · ${x.marca}` : x.nombre, name = String(n).slice(0, 70);
+    return { id: x.id, n: name, k: x.calorias_100g, p: x.proteina_100g, c: x.carbohidratos_100g, f: x.grasas_100g, u: x.porcion_gramos ? { n: 'ración', g: x.porcion_gramos } : null, s: normFood(name), mine: true };
   }
   const refreshRes = () => { const r = document.getElementById('food-res'); if (r) r.innerHTML = foodResults(); };
   async function buscarOFF() {
@@ -489,12 +484,7 @@ export function crearSecciones(ctx) {
     F.off = { q, loading: true, list: [] }; refreshRes();
     let res;
     try {
-      const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 15000);
-      const u = `https://es.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&fields=code,product_name,product_name_es,brands,nutriments,serving_quantity`;
-      const r = await fetch(u, { signal: ctrl.signal });
-      clearTimeout(tm);
-      if (!r.ok) throw new Error('off');
-      const list = ((await r.json()).products || []).map(offFood).filter(Boolean);
+      const list = ((await api.buscarAlimentos({ q })).items || []).map(unifFood);
       list.forEach((f) => { offCache[f.id] = f; });
       res = { q, list };
     } catch (e) {
@@ -572,19 +562,6 @@ export function crearSecciones(ctx) {
     render(); focusSheet();
     const i = document.querySelector('.sheet input[name="code"]'); if (i) i.focus();
   }
-  // Producto de Open Food Facts por código. null = no existe (404); lanza si no hay red o el servicio falla. Un UPC-A de 12 cifras se prueba también con 0 delante (EAN-13).
-  async function consultarOFF(code) {
-    for (const c of code.length === 12 ? [code, '0' + code] : [code]) {
-      const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 15000);
-      let r;
-      try { r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=code,product_name,product_name_es,brands,nutriments,serving_quantity`, { signal: ctrl.signal }); } finally { clearTimeout(tm); }
-      if (r.status === 404) continue;
-      if (!r.ok) throw new Error('off');
-      const j = await r.json();
-      if (j && j.product) return { ...j.product, code: j.product.code || c };
-    }
-    return null;
-  }
   async function buscarCodigo(raw) {
     const F = st.food; if (!F) return;
     const code = String(raw || '').replace(/\D/g, '');
@@ -595,20 +572,20 @@ export function crearSecciones(ctx) {
     F.scan = { code, busy: true }; render();
     const vigente = () => st.food === F && F.scan && F.scan.code === code;
     try {
-      const p = await consultarOFF(code);
+      const r = await api.buscarAlimentos({ ean: code }); // Open Food Facts primero; si no está, USDA Branded
       if (!vigente()) return;
-      const f = p ? offFood(p) : null;
+      const f = r.items && r.items[0] ? unifFood(r.items[0]) : null;
       if (!f) {
-        F.scan = { code, err: p
-          ? { t: 'Datos incompletos', d: `Open Food Facts conoce el código ${code}, pero no trae nombre o calorías. Apúntalo a mano con la etiqueta.` }
-          : { t: 'Producto no encontrado', d: `El código ${code} no está en Open Food Facts. Búscalo por nombre o apúntalo a mano.` } };
+        F.scan = { code, err: r.incompleto
+          ? { t: 'Datos incompletos', d: `Open Food Facts conoce el código ${code}, pero no trae calorías o macros. Apúntalo a mano con la etiqueta.` }
+          : { t: 'Producto no encontrado', d: `El código ${code} no está en Open Food Facts ni en USDA. Búscalo por nombre o apúntalo a mano.` } };
         render(); return;
       }
       offCache[f.id] = f;
       F.scan = null; F.sel = f.id; F.mode = f.u ? 'u' : 'g'; F.amt = ''; F.prep = null;
       render(); toast(f.n);
     } catch (e) {
-      if (vigente()) { F.scan = { code, err: { t: 'No se pudo consultar el producto', d: 'Open Food Facts no responde ahora. Revisa la conexión y vuelve a intentarlo, o apúntalo a mano.', retry: true } }; render(); }
+      if (vigente()) { F.scan = { code, err: { t: 'No se pudo consultar el producto', d: 'Las bases de alimentos no responden ahora. Revisa la conexión y vuelve a intentarlo, o apúntalo a mano.', retry: true } }; render(); }
     }
   }
   function afterRender() { pintarMapa(); if (st.view === 'main' && tabActual() === 'inicio') avisoLocal(); }

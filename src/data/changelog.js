@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.8', fecha: '2026-12-08',
+    es: [
+      'Nuevo buscador de alimentos: en «Añadir alimento» y en «+ Añadir más» de una comida, «Buscar en USDA y Open Food Facts» reúne la base de USDA (alimentos frescos y genéricos) y Open Food Facts (productos de supermercado de España y Francia) en una sola lista, sin repetidos y solo con fichas que traen calorías y macros.',
+      'El código de barras busca primero en Open Food Facts y, si no está, en la base de productos de marca de USDA.',
+    ],
+    fr: [
+      "Nouvelle recherche d'aliments : dans « Ajouter un aliment » et dans « + Ajouter plus » d'un repas, « Chercher dans USDA et Open Food Facts » réunit la base USDA (aliments frais et génériques) et Open Food Facts (produits de supermarché d'Espagne et de France) en une seule liste, sans doublons et uniquement avec des fiches qui ont calories et macros.",
+      "Le code-barres est d'abord cherché dans Open Food Facts puis, s'il n'y est pas, dans la base des produits de marque USDA.",
+    ],
+  },
+  {
     v: '2.7', fecha: '2026-12-08',
     es: [
       'En iPhone y iPad, «Escanear alimento» abre la cámara y la galería del sistema: ya no te pide permiso de cámara cada vez que vuelves a abrir la app.',

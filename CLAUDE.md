@@ -40,6 +40,19 @@ NUTRITION_PRO_MODEL=gemini-2.5-flash
 ```
 (o `functions/.env.cadencia-11cb6` solo para este proyecto). No editar la variable en la consola de Google Cloud: el siguiente despliegue la pisa. Lista de IDs vigentes: ai.google.dev/gemini-api/docs/models.
 
+### Buscador unificado de alimentos (USDA + Open Food Facts)
+
+`searchUnifiedFoods` (callable, con sesión) recibe `{ q }` o `{ ean }` y devuelve `items` con un esquema único (`id`, `source: usda|off`, `nombre`, `marca`, `porcion_gramos`, `calorias_100g`, `proteina_100g`, `carbohidratos_100g`, `grasas_100g`, `imagen_url`, `completitud_score`). Lógica en `functions/alimentos.js` (prueba: `node scripts/prueba-alimentos.mjs`, `--red` para una búsqueda real).
+- Texto: USDA `Foundation`/`SR Legacy` (consulta traducida ES/FR → EN con el diccionario `DICC`) y Open Food Facts en paralelo; USDA `Branded` solo si hay pocos resultados. Sin marca en la consulta gana USDA y se quitan los genéricos de OFF (tokens > 75 %); con marca va OFF primero. Solo fichas con kcal + 3 macros.
+- EAN: Open Food Facts y, si no está, USDA `Branded` por GTIN.
+- Caché: memoria (10 min) + Firestore `foodCache/{hash}` (7 días, solo servidor).
+- La app lo usa en la hoja «Añadir alimento» (también desde «+ Añadir más» del detalle de comida) y en el código de barras. La tabla local `js/alimentos.js` sigue saliendo primero.
+
+Clave de USDA (opcional; sin ella usa `DEMO_KEY`, ~30 peticiones/hora): pídela gratis en https://fdc.nal.usda.gov/api-key-signup y ponla en `functions/.env` (no es secreto de Secret Manager):
+```
+USDA_API_KEY=tu_clave
+```
+
 ### Analíticas internas en Discord
 
 `functions/estadisticas.js` (cálculo puro, prueba: `node scripts/prueba-estadisticas.mjs`) + en `functions/index.js`:
