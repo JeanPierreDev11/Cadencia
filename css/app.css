@@ -74,20 +74,20 @@ a { color: var(--accent-text); }
 .small { font-size: 13px; }
 
 /* ---------- arranque ---------- */
-/* Splash: «CADENCIA» se contrae (0–650 ms) y emerge el logo; .fin = salto elástico + fundido. Encima de #root para que la app ya esté lista debajo. */
-.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--bg); color: var(--accent-text); transition: opacity .2s ease .05s; }
+/* Splash: secuencia única de 3 s sin bucles. 0–0,4 s «CADENCIA» entra; 0,4–2,1 s se cierra al centro y emerge el logo; 2,1–2,7 s salto; 2,7–3 s .fin = fundido (index.html). Encima de #root para que la app ya esté lista debajo. */
+.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #000000; color: var(--accent-text); transition: opacity .3s ease; }
 .boot > * { grid-area: 1 / 1; }
-.boot-word { font-family: var(--f); font-weight: 800; font-stretch: 125%; font-size: 22px; letter-spacing: .5em; margin-right: -.5em; color: var(--ink); opacity: 0; animation: bootWord .65s ease-out both; }
-.boot-mark { width: 64px; height: 64px; opacity: 0; transform: scale(.9); animation: bootMark .3s ease-out .35s both, pulse 1.2s ease-in-out .9s infinite; }
+.boot-word { font-family: var(--f); font-weight: 900; text-transform: uppercase; font-size: clamp(2.6rem, 11vw, 4.5rem); line-height: 1; letter-spacing: .24em; margin-right: -.24em; color: var(--ink); white-space: nowrap; opacity: 0; animation: bootWord 2.1s linear 1 forwards; }
+.boot-mark { width: 84px; height: 84px; opacity: 0; transform: scale(.55); animation: bootMark 1.7s cubic-bezier(.2, .8, .2, 1) .4s 1 forwards, bootPop .6s cubic-bezier(.34, 1.56, .64, 1) 2.1s 1 forwards; }
 .boot.fin { opacity: 0; pointer-events: none; }
-.boot.fin .boot-mark { opacity: 1; transform: none; animation: bootPop .25s cubic-bezier(.34, 1.56, .64, 1); }
-.boot.fin .boot-word { animation: none; opacity: 0; }
-@keyframes bootWord { 0% { opacity: 0; } 54% { opacity: 1; letter-spacing: .5em; margin-right: -.5em; } 100% { opacity: 0; letter-spacing: -.2em; margin-right: .2em; transform: scale(.85); } }
-@keyframes bootMark { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(.9); } }
-@keyframes bootPop { 0% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
-/* volviendo de Google (redirección): giro discreto bajo la marca */
-.boot.esperando::after { content: ''; position: absolute; left: 50%; top: calc(50% + 52px); width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; border: 2.5px solid var(--accent); border-right-color: transparent; animation: spin .7s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bootWord {
+  0% { opacity: 0; letter-spacing: .24em; margin-right: -.24em; transform: scaleX(1); }
+  10%, 19% { opacity: 1; letter-spacing: .24em; margin-right: -.24em; transform: scaleX(1); animation-timing-function: ease-in-out; }
+  80% { opacity: 1; }
+  100% { opacity: 0; letter-spacing: -.08em; margin-right: .08em; transform: scaleX(.55); }
+}
+@keyframes bootMark { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+@keyframes bootPop { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
 
 /* ---------- contenedor ---------- */
 .screen { max-width: 520px; margin: 0 auto; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 28px); min-height: 100dvh; display: flex; flex-direction: column; }

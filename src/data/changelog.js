@@ -2,6 +2,15 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.1', fecha: '2026-12-08',
+    es: [
+      'Animación de inicio más limpia: «CADENCIA» más grande se cierra en el logo, que da un único salto; dura siempre 3 segundos, sin parpadeos ni bucles.',
+    ],
+    fr: [
+      "Animation d'ouverture plus nette : « CADENCIA », plus grand, se referme sur le logo qui fait un seul rebond ; elle dure toujours 3 secondes, sans clignotement ni boucle.",
+    ],
+  },
+  {
     v: '2.0', fecha: '2026-12-08',
     es: [
       'Nueva animación de inicio: «CADENCIA» se convierte en el logo y la app aparece ya lista (si tenías un entreno a medias, directamente en él).',

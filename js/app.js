@@ -2098,9 +2098,8 @@ root.addEventListener('submit', async (e) => {
     return;
   }
   st.view = 'auth';
-  // Vuelta de «Continuar con Google» por redirección (iOS / PWA): se resuelve ANTES de escuchar la sesión, sobre la marca de arranque, para no enseñar el acceso.
+  // Vuelta de «Continuar con Google» por redirección (iOS / PWA): se resuelve ANTES de escuchar la sesión, para no enseñar el acceso.
   const pend = lsGet(GOOGLE_PEND);
-  if (pend) { const b = document.getElementById('boot'); if (b) b.classList.add('esperando'); }
   let ru = null;
   try { ru = await Promise.race([api.redirectResult(I18N.idioma()), new Promise((ok) => setTimeout(() => ok(null), 15000))]); }
   catch (e) { if (pend) st.authMsg = { text: errorText(e) }; }
