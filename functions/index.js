@@ -43,8 +43,8 @@ const APPCHECK_MODO = 'suave'; // 'suave' | 'estricto'
 const EXIGIR_APPCHECK = APPCHECK_MODO === 'estricto';
 // Foto del plato con Gemini. Los IDs se cambian sin tocar código con functions/.env (ver CLAUDE.md).
 const NUTRITION_FAST_MODEL = process.env.NUTRITION_FAST_MODEL || 'gemini-2.5-flash-lite'; // escaneo normal
-const NUTRITION_PRO_MODEL = process.env.NUTRITION_PRO_MODEL || 'gemini-2.5-pro'; // platos complejos y «Solucionar problema»
-const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
+const NUTRITION_PRO_MODEL = process.env.NUTRITION_PRO_MODEL || 'gemini-2.5-flash'; // platos complejos y «Solucionar problema» (sin modelos Pro: coste)
+const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']; // solo modelos con nivel gratuito
 const MODELO_TALLER = 'claude-sonnet-5-5'; // más conocimiento de componentes y compatibilidades
 
 const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
@@ -231,9 +231,9 @@ async function analizarPlato(clave, data) {
   return res;
 }
 // Llama a `primero` y, si responde 404 (ID no disponible), 429 (cuota) u otro fallo pasajero, sigue con FALLBACK_MODELS
-// y al final con los modelos del Coach (IDs ya comprobados en producción) sin enseñar el error a la persona.
+// sin enseñar el error a la persona.
 async function platoGemini(clave, partes, cfg, primero, fin) {
-  const modelos = [...new Set([primero, ...FALLBACK_MODELS, MODELO_COACH, MODELO_COACH_RESPALDO])];
+  const modelos = [...new Set([primero, ...FALLBACK_MODELS])];
   let ultimo = null;
   for (const m of modelos) {
     const queda = fin - Date.now();

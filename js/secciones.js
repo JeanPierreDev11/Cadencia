@@ -1618,16 +1618,16 @@ export function crearSecciones(ctx) {
   const noPro = (e) => { if (!(e && e.code === 'functions/permission-denied')) return false; if (st.profile) st.profile.isPro = false; st.scans = []; st.iaTallerBusy = false; st.iaTallerMsg = ''; st.pro = { from: 'servidor' }; render(); return true; };
   const iaErr = (e) => (e && e.code === 'functions/resource-exhausted' ? e.message : errorText(e));
 
-  // Reduce la foto (lado largo 1024 px, JPEG) para que suba rápido y gaste menos.
+  // Reduce la foto (lado largo 800 px, JPEG 0,75) para que suba rápido y gaste menos tokens de visión.
   async function comprimir(file) {
     let img;
     try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {
       img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
     }
-    const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+    const k = Math.min(1, 800 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.72);
+    const url = c.toDataURL('image/jpeg', 0.75);
     return { url, b64: url.split(',')[1] };
   }
   // Miniatura cuadrada de 320 px (JPEG) que se guarda con la comida: tarjeta del feed y cabecera del detalle.
