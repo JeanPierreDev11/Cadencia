@@ -1,0 +1,57 @@
+# Cadencia (cadenciafit.app)
+
+PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules) compilado con Vite, Firebase (Auth, Firestore, Storage, Hosting, Cloud Functions). Proyecto Firebase: `cadencia-11cb6`.
+
+## Estructura
+
+| Ruta | Qué es |
+|------|--------|
+| `index.html` | Entrada única de la app. |
+| `js/` | Toda la app: `app.js` (arranque, Perfil, notas de actualización), `secciones.js` (pantallas), `entreno.js` / `entreno-ui.js` (entreno en vivo, teclado, discos), `pro.js` (PRO y beta), `config.js` (Firebase, `BETA_OPEN_ACCESS`), `cuerpo.js` + `vendor/cuerpo3d.js` (maniquí 3D Three.js), `coach.js` (Coach AI), `strava*.js`, `push.js`, `onboarding.js`… |
+| `css/app.css` | Todos los estilos (variables en `:root`). |
+| `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
+| `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
+| `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), códigos (`miCodigo`, `canjearCodigo`). |
+| `firestore.rules`, `storage.rules` | Reglas de seguridad. |
+| `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |
+| `herramientas/` | Scripts de generación (i18n, ejercicios 3D, ExerciseDB, OG). No van en la app. |
+| `scripts/` | Pruebas sueltas (`node scripts/prueba-*.mjs`, `python scripts/prueba-*.py`). |
+| `.github/workflows/` | `publicar-web.yml` (Hosting en cada push a `main` que toque la web), `desplegar-ia.yml` (functions + reglas). |
+
+Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y ofuscado, genera `sw.js`), `npm run deploy`.
+
+## Internacionalización ES / FR
+
+Dos capas, ambas obligatorias:
+1. **Textos con clave**: `I18N.t('clave')` → añade la clave en `src/i18n/es.js` **y** en `claves` de `src/i18n/fr.js`.
+2. **Textos escritos en español dentro de `js/*.js`**: se traducen con el diccionario `herramientas/i18n/frases-fr.json` («*» = trozo variable). Tras añadir la traducción: `node herramientas/i18n/construir.mjs` (regenera `frases_fr.js`; no editarlo a mano). Para ver los que faltan: `node herramientas/i18n/extraer.mjs > /tmp/textos.json` y `node herramientas/i18n/construir.mjs --faltan`.
+
+## Diseño visual
+
+Estética industrial oscura, sin sombras y esquinas casi rectas.
+- Fondo `#000000` (`--bg`).
+- Tarjetas `#0E0E11` (`--lp-card`), borde `rgba(255,255,255,.08)`.
+- Acento primario `#F2C116` (`--brand-yellow`), texto sobre acento `#000000`.
+- Fuente `Archivo` (`--f`). Usa las variables CSS existentes, no colores sueltos.
+
+## Reglas de negocio
+
+- **Barra inferior simétrica 2 + [+] + 2**: `Inicio`, `Entreno`, botón central `+`, `Nutrición`, `Forma Física`.
+- **Cabecera**: avatar circular de Perfil arriba a la izquierda (Perfil se abre a pantalla completa y oculta la barra inferior); corona interactiva arriba a la derecha (para todos: sin PRO muestra «Gratis vs PRO» y el selector de tarifas).
+- **Botón `+`**: solo dos opciones.
+  - `Registrar entreno` → entra directo al modo acompañamiento en vivo. No existe modo «Simple registro».
+  - `Registrar pesaje` → abre el modal completo `AÑADIR REGISTRO`.
+- **Rutinas flexibles**: objetivo semanal `weeklyGoalDays` (se cambia en Perfil → Preferencias), sin días fijos de calendario.
+- **Racha**: cuenta semanas cumplidas. **4 días perdonados al mes** (`streakForgivenessRemaining`) para reavivar la llama.
+- **Beta abierta**: `BETA_OPEN_ACCESS = true` en tres sitios que deben ir a la par: `js/config.js`, `functions/index.js` y `firestore.rules` (`betaOpenAccess()`). El acceso se comprueba con `canUseProFeatures(user)` (`js/pro.js`), nunca con `isPro` directamente. `isPro` sigue siendo el dato real de Firestore (corona, suscripción, Stripe) y no se toca. Cada función PRO/IA muestra la etiqueta de futura función PRO gratuita por tiempo limitado (`betaProAvisoHTML`).
+- **Ergonomía de sala** (`js/entreno-ui.js`):
+  - Teclado numérico propio con `-2.5 / +2.5`.
+  - Selector rápido de tipo de serie: `W` (calentamiento), `D` (drop), `F` (fallo), normal.
+  - Calculadora de discos con memoria persistente (`localStorage` `cadencia-discos`); todos los discos descartados por defecto; solo visible en ejercicios con discos.
+  - Maniquí 3D: al cerrarlo, liberar WebGL (`dispose` de geometrías, materiales, texturas y renderer + `forceContextLoss`). Todo visor 3D nuevo debe hacer lo mismo.
+
+## Reglas obligatorias para cualquier cambio
+
+1. **Todo texto visible nuevo va en `es` y `fr`** (ver Internacionalización). Nada de textos solo en español.
+2. **Todo cambio visible se registra en `src/data/changelog.js`**: entrada nueva ARRIBA del todo, con versión, fecha y líneas en `es` y `fr`. Solo cambios que note el usuario.
+3. Datos que se envían a Gemini/Claude: nunca nombre, usuario, correo ni uid.
