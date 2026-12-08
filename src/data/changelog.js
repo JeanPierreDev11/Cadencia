@@ -2,6 +2,15 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '1.9', fecha: '2026-12-08',
+    es: [
+      'Forma física: el botón flotante que tapaba las gráficas pasa a ser un botón fijo «Registrar pesaje» bajo el peso actual.',
+    ],
+    fr: [
+      'Forme physique : le bouton flottant qui masquait les graphiques devient un bouton fixe « Enregistrer une pesée » sous le poids actuel.',
+    ],
+  },
+  {
     v: '1.8', fecha: '2026-12-08',
     es: [
       'Tacto de app nativa: sin zoom por doble toque ni selección de texto accidental (solo se selecciona donde escribes).',

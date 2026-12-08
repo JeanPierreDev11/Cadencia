@@ -1279,11 +1279,10 @@ function viewPeso(sub = false) {
   return `
     ${sub ? '' : `<header class="hello"><div><h1>Peso</h1><p>${ws.length} ${ws.length === 1 ? 'registro' : 'registros'}${p.pesoObjetivo ? ` · objetivo ${nf(p.pesoObjetivo, 1)} kg` : ''}</p></div></header>`}
     ${dialPeso(ws, p.pesoObjetivo)}
+    <div class="peso-cta"><button type="button" class="btn block" data-act="peso-sheet">${esc(I18N.t('plus.peso'))}</button></div>
     ${compCardHTML(ws)}
     ${sub ? recuperacionHTML() : ''}
-    ${sub ? imcGastoHTML() : ''}
-    <div class="fab-space" aria-hidden="true"></div>
-    <button type="button" class="fab" data-act="peso-sheet">${I.plus} Añadir registro</button>`;
+    ${sub ? imcGastoHTML() : ''}`;
 }
 
 // IMC y gasto en reposo: abajo del todo de Forma física.
@@ -1523,7 +1522,7 @@ function pfCuerpo(v) {
       <a class="small muted" href="mailto:${CONTACTO}?subject=${encodeURIComponent('Sugerencia o fallo en Cadencia')}">O escríbenos por correo</a></form>`;
   }
   if (v === 'faq') {
-    const Q = [['¿Cómo registro mi peso?', 'En Forma física, pulsa «Añadir registro». También puedes cambiarlo en Perfil → Detalles personales.'],
+    const Q = [['¿Cómo registro mi peso?', 'En Forma física, pulsa «Registrar pesaje». También puedes cambiarlo en Perfil → Detalles personales.'],
       ['¿Cómo se calcula la recuperación muscular?', 'Al entrenar un músculo baja a 0–20 % según las series, y se recupera en torno a un 33 % cada 24 horas hasta el 100 % a las 72 horas.'],
       ['¿Cómo cancelo Cadencia Pro?', 'Desde Perfil → Administrar suscripción, con «Gestionar suscripción». Seguirás con Pro hasta que termine el periodo pagado.'],
       ['¿Mis datos son privados?', 'Solo tú puedes verlos en la app, y no los vendemos ni los usamos para publicidad. Las funciones de IA envían solo lo necesario a sus proveedores (detalles en Privacidad, al final de Perfil). Puedes borrar todo cuando quieras con «Eliminar cuenta».']];
