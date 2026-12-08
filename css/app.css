@@ -76,9 +76,9 @@ a { color: var(--accent-text); }
 /* ---------- arranque ---------- */
 /* Splash: secuencia única de 3 s sin bucles. 0–0,6 s «[C]ADENCIA» quieto; 0,6–2,2 s «ADENCIA» se mete en la C (máscara: ancho medido --w → 0 con el texto pegado a la derecha) y la C queda centrada sola; 2,2–2,65 s salto; 2,65 s .fin = fondo fuera (200 ms) y luego la C (150 ms) (index.html). Encima de #root para que la app ya esté lista debajo. */
 .boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #000000; transition: background-color .2s ease; }
-.boot-word { display: flex; align-items: baseline; font-family: var(--f); font-weight: 800; letter-spacing: .04em; font-size: clamp(2.2rem, 9.5vw, 3.6rem); line-height: 1; color: var(--ink); white-space: nowrap; }
-/* La C ocupa 48/64 del viewBox: 0,96em de alto ≈ altura de mayúscula; el margen inferior negativo apoya el trazo en la línea base. */
-.boot-mark { width: .96em; height: .96em; margin: 0 -.02em -.12em 0; flex: none; color: var(--accent-text); animation: bootPop .45s ease-in-out 2.2s 1 forwards; }
+.boot-word { display: flex; align-items: baseline; font-family: var(--f); font-weight: 800; letter-spacing: .04em; font-size: clamp(2.8rem, 11.5vw, 4.4rem); line-height: 1; color: var(--ink); white-space: nowrap; }
+/* La C ocupa 48/64 del viewBox (y 8→56): .93em de alto → trazo de .70em = altura de mayúscula de Archivo 800 (medida); top .12em baja el borde inferior (y=56) justo a la línea base; márgenes ±.03em compensan que el trazo inclinado no está centrado en el viewBox (la C sola acaba en el centro exacto). */
+.boot-mark { position: relative; top: .12em; width: .93em; height: .93em; margin: 0 .03em 0 -.03em; flex: none; color: var(--accent-text); animation: bootPop .45s ease-in-out 2.2s 1 forwards; }
 .boot-rest { display: flex; justify-content: flex-end; max-width: var(--w, 6em); overflow: hidden; animation: bootIn 1.6s cubic-bezier(.22, 1, .36, 1) .6s 1 forwards; }
 .boot-rest > span { flex: none; }
 .boot.fin { background-color: transparent; pointer-events: none; }

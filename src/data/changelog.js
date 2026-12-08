@@ -2,6 +2,15 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.4', fecha: '2026-12-08',
+    es: [
+      'Animación de inicio más grande y mejor encajada: la C amarilla queda exactamente a la altura de «ADENCIA» y termina en el centro justo de la pantalla.',
+    ],
+    fr: [
+      "Animation d'ouverture plus grande et mieux ajustée : le C jaune est exactement à la hauteur de « ADENCIA » et finit pile au centre de l'écran.",
+    ],
+  },
+  {
     v: '2.3', fecha: '2026-12-08',
     es: [
       'Animación de inicio afinada: «CADENCIA» se lee un instante, las letras se meten en la C, que salta en el centro; luego se funde el fondo dejando ver la app y la C desaparece. 3 segundos exactos.',
