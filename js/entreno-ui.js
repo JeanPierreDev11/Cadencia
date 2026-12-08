@@ -2148,7 +2148,7 @@ const kpPaso = (cur, ph, paso, k) => {
   return String(k === 'rir' ? Math.min(5, n) : n).replace('.', ',');
 };
 function kpActivar(lv) {
-  const [i, j, k] = lv.split('.'), antes = !!document.getElementById('kp');
+  const [i, j, k] = lv.split('.'), antes = !!document.getElementById('kp'), misma = antes && st.kp && st.kp.i === Number(i) && st.kp.j === Number(j);
   st.kp = { i: Number(i), j: Number(j), k, nuevo: true };
   if (!kpInfo()) { st.kp = null; return render(); }
   if (!antes) render();
@@ -2157,7 +2157,9 @@ function kpActivar(lv) {
     const kpEl = document.getElementById('kp'); if (kpEl) kpEl.outerHTML = keypadHTML();
   }
   const el = root.querySelector(`[data-lv="${lv}"]`);
-  if (el) { el.classList.add('kp-on'); el.scrollIntoView({ block: 'nearest' }); } // solo se mueve si el campo queda tapado (scroll-margin = alto del teclado)
+  if (!el) return;
+  el.classList.add('kp-on');
+  if (!misma) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // kg ↔ reps ↔ RIR de la misma serie: sin scroll; si cambia de serie, solo se mueve si queda tapada (scroll-margin = alto del teclado)
 }
 // «Siguiente»: el próximo campo en el orden de la pantalla (kg → reps → I/D → RIR de esa misma serie → fila siguiente), sin series hechas.
 function kpSiguiente() {
@@ -2888,6 +2890,8 @@ async function wkSave() {
 }
 
 /* ---------- eventos del entreno ---------- */
+// Las celdas kg/reps/RIR son <input readonly>: sin foco nativo, Safari no hace auto-scroll ni zoom al tocarlas (el click sigue llegando).
+root.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('[data-act="live-kp"]')) e.preventDefault(); });
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;

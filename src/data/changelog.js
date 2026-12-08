@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '1.8', fecha: '2026-12-08',
+    es: [
+      'Tacto de app nativa: sin zoom por doble toque ni selección de texto accidental (solo se selecciona donde escribes).',
+      'Teclado de sala: cambiar entre kg, reps y RIR de la misma serie ya no mueve la pantalla.',
+    ],
+    fr: [
+      "Toucher d'app native : plus de zoom au double tap ni de sélection de texte accidentelle (seulement là où tu écris).",
+      "Clavier de salle : passer des kg aux reps et au RIR de la même série ne fait plus bouger l'écran.",
+    ],
+  },
+  {
     v: '1.7', fecha: '2026-12-08',
     es: [
       'Si tienes un entreno en curso, la app se abre directamente dentro de él.',
