@@ -26,6 +26,20 @@ Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y 
 - `publicar-web.yml` → compila y publica en Firebase Hosting (https://cadenciafit.app) si cambió la web (`index.html`, `js/`, `css/`, `src/`, `public/`, `package*.json`, `vite.config.js`, `firebase.json`).
 - `desplegar-ia.yml` → Cloud Functions + reglas de Firestore/Storage si cambió `functions/`, `firestore.rules`, `storage.rules` o `firebase.json`.
 
+### IA de la foto del plato (Gemini, doble modelo)
+
+`ia` modo `plato` usa Gemini (secreto `GEMINI_API_KEY`); el Taller sigue con Claude.
+- Escaneo: `NUTRITION_FAST_MODEL` (por defecto `gemini-2.5-flash-lite`). Si devuelve `es_complejo: true`, se repite con `NUTRITION_PRO_MODEL` (por defecto `gemini-2.5-pro`); si este falla, vale el rápido.
+- «Solucionar problema» (llega `correccion`): directo a `NUTRITION_PRO_MODEL`.
+- Si un modelo da 404/429/5xx/timeout se pasa al siguiente de `FALLBACK_MODELS` y, al final, a los modelos del Coach (`MODELO_COACH`, `MODELO_COACH_RESPALDO`).
+
+Cambiar los IDs sin tocar código: crear `functions/.env` (Firebase lo lee al desplegar) y hacer push:
+```
+NUTRITION_FAST_MODEL=gemini-2.5-flash-lite
+NUTRITION_PRO_MODEL=gemini-2.5-pro
+```
+(o `functions/.env.cadencia-11cb6` solo para este proyecto). No editar la variable en la consola de Google Cloud: el siguiente despliegue la pisa. Lista de IDs vigentes: ai.google.dev/gemini-api/docs/models.
+
 ### Analíticas internas en Discord
 
 `functions/estadisticas.js` (cálculo puro, prueba: `node scripts/prueba-estadisticas.mjs`) + en `functions/index.js`:
