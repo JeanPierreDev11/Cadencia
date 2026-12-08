@@ -11,7 +11,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
 | `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
-| `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), códigos (`miCodigo`, `canjearCodigo`). |
+| `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`). |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
 | `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |
 | `herramientas/` | Scripts de generación (i18n, ejercicios 3D, ExerciseDB, OG). No van en la app. |
@@ -25,6 +25,20 @@ Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y 
 `git push origin main` despliega solo mediante GitHub Actions (no hace falta `firebase deploy`):
 - `publicar-web.yml` → compila y publica en Firebase Hosting (https://cadenciafit.app) si cambió la web (`index.html`, `js/`, `css/`, `src/`, `public/`, `package*.json`, `vite.config.js`, `firebase.json`).
 - `desplegar-ia.yml` → Cloud Functions + reglas de Firestore/Storage si cambió `functions/`, `firestore.rules`, `storage.rules` o `firebase.json`.
+
+### Analíticas internas en Discord
+
+`functions/estadisticas.js` (cálculo puro, prueba: `node scripts/prueba-estadisticas.mjs`) + en `functions/index.js`:
+- `dailyDiscordReport`: cada día a las 21:00 (Europe/Madrid) envía al webhook un embed con totales, nuevos, activos 7 días, sexo, entrenos, antigüedad media y top 3 ejercicios. Lee Firebase Auth (`listUsers`: alta y última actividad de cuentas antiguas), `users` y todos los `entrenos`.
+- `discordStatsEndpoint` (HTTPS): con `x-admin-key: <ADMIN_STATS_KEY>` (o `?key=`) envía el informe al instante; con `?format=csv` descarga `uid_corto, fecha_registro, dias_registrado, sexo, entrenos_totales, ultimo_entreno, idioma, plan`. Para usarlo como Interactions Endpoint de Discord (`/stats`), poner la Public Key de la aplicación en `DISCORD_APP_PUBLIC_KEY` y la URL de la función en el Developer Portal.
+- La app guarda en `users/{uid}` `lastActiveAt` (día `YYYY-MM-DD`, una vez al día) y `createdAt` si falta.
+
+Secretos (crear ANTES del push: si falta uno, falla el despliegue de todas las functions):
+```
+firebase functions:secrets:set DISCORD_STATS_WEBHOOK_URL --project cadencia-11cb6   # URL del webhook del canal privado
+firebase functions:secrets:set ADMIN_STATS_KEY --project cadencia-11cb6             # token largo aleatorio
+```
+Uso: `curl -H "x-admin-key: $KEY" https://europe-west1-cadencia-11cb6.cloudfunctions.net/discordStatsEndpoint` (añade `?format=csv -o usuarios.csv` para el CSV).
 
 El comando `/deploy` (`.claude/commands/deploy.md`) hace la auditoría ES/FR, `npm run build`, changelog, commit y push. Seguimiento en https://github.com/JeanPierreDev11/Cadencia/actions.
 

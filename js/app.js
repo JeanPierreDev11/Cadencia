@@ -1848,6 +1848,16 @@ async function sincronizarIdioma(u) {
   if (pl !== I18N.idioma()) { p.lang = I18N.idioma(); api.saveProfile(u.uid, { lang: p.lang }).catch(() => {}); }
 }
 
+// Analíticas internas (dailyDiscordReport): último día con sesión (una escritura al día como mucho) y fecha de alta si falta.
+function marcarActivo(u) {
+  const p = st.profile, hoy = todayISO();
+  if (!p || p.lastActiveAt === hoy) return;
+  const d = { lastActiveAt: hoy };
+  if (!p.createdAt && u.metadata && u.metadata.creationTime) d.createdAt = new Date(u.metadata.creationTime).toISOString();
+  Object.assign(p, d);
+  api.saveProfile(u.uid, d).catch(() => {});
+}
+
 async function enter(u) {
   if (u && st.view === 'paywall' && st.vieneDeRegistro) return; // aviso de sesión repetido mientras se ve el paywall: no entrar en la app todavía
   st.user = u; st.busy = false;
@@ -1858,6 +1868,7 @@ async function enter(u) {
     // Sin `onboardingCompletado: true` solo se ve el cuestionario: nada de cabecera, barra inferior ni secciones.
     st.profile = await api.getProfile(u.uid);
     await sincronizarIdioma(u);
+    marcarActivo(u);
     if (!onboardingHecho(st.profile)) {
       if (st.view === 'onboarding' && st.ob && (st.ob.uid === u.uid || st.ob.anon)) return; // ya está dentro (aviso de sesión repetido, o Google respondió tarde en el registro): no perder lo escrito
       // Cuenta antigua (ya tenía datos): su peso más reciente sale de la lista de pesos, no del perfil (puede estar desfasado).
