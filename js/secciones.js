@@ -1465,6 +1465,7 @@ export function crearSecciones(ctx) {
   async function change(t) {
     if (t.dataset.semrec != null) { cambiarRec(!!t.checked); return true; }
     if (st.fd && t.dataset.mg) { mealGramos(t.dataset.mg, t.value); return true; }
+    if (t.dataset.fotoplato != null) { const f = t.files && t.files[0], m = Number(t.dataset.fotoplato); t.value = ''; if (!f) return true; st.food = null; fotoPlato(f, m); return true; }
     if (st.fd && t.dataset.fdfoto != null) { const f = t.files && t.files[0]; t.value = ''; fdFoto(f); return true; }
     if (st.fd && t.dataset.fdrac != null) { // raciones: escala calorías, macros y gramos de toda la comida
       const g = fdG(), r = num(t.value);
@@ -1514,7 +1515,12 @@ export function crearSecciones(ctx) {
   const hoyES = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
   const libreAgotado = () => !acceso() && !!st.profile && st.profile.ultimoEscaneo === hoyES();
   // Botón «Escanear alimento»: abre la cámara con dos modos. Plato (IA) gasta cupo; si el gratis ya gastó su escaneo del día, entra en «Código de barras» (gratis) y la pestaña Plato lleva la etiqueta Pro y abre el modal Pro.
-  const scanBtn = (i, extra = '') => `<button type="button" class="chipbtn chip iachip" data-act="scan-open" data-v="${i}" ${extra}>${ICO.camara} Escanear alimento</button>`;
+  // iOS borra el permiso de getUserMedia cada vez que se cierra la PWA: allí la foto del plato usa la cámara y la galería nativas (input file), que no piden permiso.
+  // Sin IA disponible (cupo gastado) se mantiene el botón de siempre, que abre la cámara propia en modo código de barras.
+  const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const scanBtn = (i, extra = '') => (esIOS() && !libreAgotado() && st.iaQuedan !== 0
+    ? `<span class="iosfoto"><label class="chipbtn chip iachip">${ICO.camara} ${esc(tt('nut.foto.hacer'))}<input type="file" accept="image/*" capture="environment" data-fotoplato="${i}" hidden></label><label class="chipbtn chip">${ICO.imagen} ${esc(tt('nut.foto.galeria'))}<input type="file" accept="image/*" data-fotoplato="${i}" hidden></label></span>`
+    : `<button type="button" class="chipbtn chip iachip" data-act="scan-open" data-v="${i}" ${extra}>${ICO.camara} Escanear alimento</button>`);
   // Cuando la cuenta pasa a Pro (el servidor lo activa al cobrar), se actualiza sola y se da la bienvenida.
   const bienvenidaKey = () => `cadencia-pro-bienvenida-${st.user ? st.user.uid : ''}`;
   function revisarBienvenida() {

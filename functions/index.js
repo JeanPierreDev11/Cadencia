@@ -126,7 +126,8 @@ Qué analizas (siempre, sin rechazar nada ni opinar):
 - Cualquier cosa que se coma o se beba: platos cocinados, alimentos sueltos, fruta, productos envasados de supermercado (chicles, caramelos, latas, barritas, galletas, snacks, lácteos, salsas, embutidos), bebidas (refrescos, zumos, café, alcohol, batidos) y suplementos (proteína en polvo, creatina, cápsulas). No importa la hora del día ni si es «comida de verdad»: un chicle o un refresco se analizan igual que un plato.
 - Envases (bote, paquete, lata, botella, abierto o cerrado): estima 1 unidad o 1 ración habitual de consumo, no el envase entero. Pon en «gramos» el peso de esa unidad o ración (1 chicle ≈ 1,5 g; 1 galleta ≈ 8 g; 1 lata de refresco = 330 g; 1 barrita ≈ 35 g; 1 cacito de proteína ≈ 30 g) y en «racion» cómo se cuenta («1 unidad», «1 lata», «1 ración»). La persona ajusta después las raciones si tomó más.
 - Si reconoces la marca o el producto (por ejemplo, chicles de menta Hacendado), usa sus valores nutricionales habituales.
-- Solo si en la imagen no hay absolutamente nada ingerible (una pared, un teclado, una pantalla en negro), devuelve «alimentos» vacío, «nombre» vacío y «error» = "NO_FOOD". En cualquier otro caso «error» es "".
+- PROHIBIDO devolver "NO_FOOD" si en la foto aparece cualquier envase, bote, paquete, lata, botella, chicle, caramelo, suplemento, café, bebida o alimento, aunque esté cerrado, oscuro, borroso, cortado o sea un producto de supermercado (por ejemplo, un bote de chicles Hacendado). Ante cualquier producto de consumo oral (chicles, caramelos, bebidas zero, suplementos, envases) devuelve SIEMPRE una estimación válida de 1 unidad o 1 ración estándar (por ejemplo, 1 chicle sin azúcar: 1,5 g, ≈ 2 kcal, 0 g de proteína, ≈ 1 g de hidratos, 0 g de grasa). Si no sabes exactamente qué producto es, elige el más probable por su forma y su envase.
+- "NO_FOOD" queda reservado EXCLUSIVAMENTE para fotos sin ningún producto alimenticio ni envase consumible (solo una cara, un paisaje, un coche, una habitación vacía, una pantalla en negro). En ese caso «alimentos» vacío, «nombre» vacío y «error» = "NO_FOOD". En cualquier otro caso «error» es "".
 - Nunca escribas texto conversacional: solo el JSON pedido.
 
 Reglas de estimación:
@@ -217,13 +218,21 @@ async function analizarPlato(client, data) {
     output_config: { format: { type: 'json_schema', schema: ESQUEMA_PLATO } },
   };
   // Temperatura baja = estimaciones más estables. Si el modelo no admitiera el parámetro, se repite sin él en vez de fallar.
-  let r;
-  try { r = await client.messages.create({ ...peticion, temperature: 0.2 }); } catch (e) {
-    if (!(e && e.status === 400 && /temperature/i.test(String(e.message)))) throw e;
-    console.warn('El modelo no admite temperature; se repite sin ella');
-    r = await client.messages.create(peticion);
+  const pedir = async (p) => {
+    try { return await client.messages.create({ ...p, temperature: 0.2 }); } catch (e) {
+      if (!(e && e.status === 400 && /temperature/i.test(String(e.message)))) throw e;
+      console.warn('El modelo no admite temperature; se repite sin ella');
+      return client.messages.create(p);
+    }
+  };
+  let res = leerJSON(await pedir(peticion));
+  // Un «NO_FOOD» con foto suele ser un falso rechazo (chicles, envases cerrados, bebidas): se revisa una vez más antes de darlo por bueno.
+  if (hayImg && !(Array.isArray(res.alimentos) && res.alimentos.length)) {
+    const otra = { ...peticion, messages: [{ role: 'user', content: [...contenido, { type: 'text', text: 'Revisa la foto otra vez con atención. Si aparece cualquier envase, bote, paquete, lata, botella, chicle, caramelo, bebida, suplemento o alimento (aunque esté cerrado, oscuro o borroso), devuelve su estimación de 1 unidad o 1 ración. Usa "NO_FOOD" solo si de verdad no hay nada consumible.' }] }] };
+    const res2 = leerJSON(await pedir(otra));
+    if (Array.isArray(res2.alimentos) && res2.alimentos.length) res = res2;
   }
-  return leerJSON(r);
+  return res;
 }
 
 /* ------------------------------------------------------------------ */

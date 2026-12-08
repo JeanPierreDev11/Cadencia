@@ -84,6 +84,8 @@ export default {
   'nut.fix.go': "Recalcular con IA",
   'nut.fix.vacio': "Escribe qué quieres corregir.",
   'nut.nofood': "No vemos nada que se pueda comer o beber en la foto. Prueba con otra.",
+  'nut.foto.hacer': "Hacer foto",
+  'nut.foto.galeria': "Galería",
   'nut.hecho': "Hecho",
   // (90) notas de actualización en Perfil y corona Pro
   'notas.titulo': "Notas de actualización",

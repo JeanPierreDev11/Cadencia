@@ -87,6 +87,8 @@ export const claves = {
   'nut.fix.go': "Recalculer avec l'IA",
   'nut.fix.vacio': "Écris ce que tu veux corriger.",
   'nut.nofood': "On ne voit rien à manger ni à boire sur la photo. Essaie avec une autre.",
+  'nut.foto.hacer': "Prendre une photo",
+  'nut.foto.galeria': "Galerie",
   'nut.hecho': "Terminé",
   // (90) notas de actualización en Perfil y corona Pro
   'notas.titulo': "Notes de mise à jour",

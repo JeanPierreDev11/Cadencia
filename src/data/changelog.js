@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.7', fecha: '2026-12-08',
+    es: [
+      'En iPhone y iPad, «Escanear alimento» abre la cámara y la galería del sistema: ya no te pide permiso de cámara cada vez que vuelves a abrir la app.',
+      'Los chicles, caramelos, bebidas, suplementos y envases cerrados se analizan siempre (1 unidad o 1 ración) en vez de decir que no hay comida en la foto.',
+    ],
+    fr: [
+      "Sur iPhone et iPad, « Scanner un aliment » ouvre l'appareil photo et la galerie du système : l'autorisation de caméra n'est plus demandée à chaque réouverture de l'app.",
+      "Les chewing-gums, bonbons, boissons, compléments et emballages fermés sont toujours analysés (1 unité ou 1 portion) au lieu d'indiquer qu'il n'y a rien à manger sur la photo.",
+    ],
+  },
+  {
     v: '2.6', fecha: '2026-12-08',
     es: [
       'Escanear alimento analiza cualquier cosa que comas o bebas: productos envasados, chicles, snacks, bebidas y suplementos. En envases cuenta 1 unidad o 1 ración; cambia las raciones si tomaste más.',

@@ -3376,3 +3376,5 @@ button.nd-t:disabled { cursor: default; opacity: 1; }
 .fd-foot .btn:not(.ghost) { background: var(--brand-yellow, #F2C116); color: #000000; }
 .fd .ia-loading { position: fixed; inset: 0; z-index: 4; }
 @media (min-width: 720px) { .fd-hero, .fd-sheet { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; } .fd-sheet { margin-top: -24px; } .fd-foot { padding-left: max(16px, calc(50% - 304px)); padding-right: max(16px, calc(50% - 304px)); } }
+.iosfoto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.iosfoto .chip { justify-content: center; padding: 10px; cursor: pointer; }
