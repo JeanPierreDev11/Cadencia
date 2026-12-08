@@ -14,7 +14,6 @@ import { CICLISMO } from './config.js';
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
 
-export const MEALS = ['Desayuno', 'Comida', 'Merienda', 'Cena', 'Otros'];
 const BILBAO = { lat: 43.263, lon: -2.935 };
 
 const svg = (d, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -175,7 +174,7 @@ export function crearSecciones(ctx) {
     const out = [], by = {};
     for (const x of dia(d).items) { const k = gk(x); if (!by[k]) out.push(by[k] = { k, items: [] }); by[k].items.push(x); }
     return out.map((g) => ({ ...g, tot: suma(g.items), foto: (g.items.find((x) => x.foto) || {}).foto || '', t: (g.items.find((x) => x.t) || {}).t || 0,
-      nom: g.items.map((x) => x.n.split(' · ')[0]).join(', '), ia: g.items.some((x) => x.ia), fav: g.items.some((x) => x.fav), rac: g.items[0].rac || 1 }));
+      nom: (g.items.find((x) => x.pn) || {}).pn || g.items.map((x) => x.n.split(' · ')[0]).join(', '), ia: g.items.some((x) => x.ia), fav: g.items.some((x) => x.fav), rac: g.items[0].rac || 1 }));
   }
   const hora = (t) => (t ? new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '');
   const escala = (x, q) => ({ ...x, g: x.g ? Math.round(x.g * q) : x.g, k: Math.round(x.k * q), p: r1(x.p * q), c: r1(x.c * q), f: r1(x.f * q) });
@@ -1646,14 +1645,14 @@ export function crearSecciones(ctx) {
   async function analizarScan(sc) {
     sc.fase = 'cargando'; sc.msg = ''; sc.pct = 4; render();
     try {
-      const r = await api.ia({ modo: 'plato', imagen: sc.b64, comida: MEALS[sc.meal] });
+      const r = await api.ia({ modo: 'plato', imagen: sc.b64 });
       if (!(st.scans || []).includes(sc)) return;
       if (Number.isFinite(r.quedan)) st.iaQuedan = r.quedan;
       if (!acceso() && st.profile) st.profile.ultimoEscaneo = hoyES();
       const items = iaItems(r);
-      if (!items.length) { sc.fase = 'error'; sc.msg = String(r.nota || 'No he visto comida en la foto. Prueba con otra.'); render(); return; }
+      if (!items.length) { sc.fase = 'error'; sc.msg = tt('nut.nofood'); render(); return; } // r.error === 'NO_FOOD'
       const foto = await miniatura(sc.url).catch(() => '');
-      const now = Date.now(), add = items.map((it, j) => ({ ...iaAItem(it, sc.meal), grp: sc.id, t: now, ...(j === 0 && foto ? { foto } : {}) }));
+      const now = Date.now(), add = items.map((it, j) => ({ ...iaAItem(it, sc.meal), grp: sc.id, t: now, ...(j === 0 && foto ? { foto } : {}), ...(j === 0 && r.nombre ? { pn: String(r.nombre).slice(0, 60) } : {}) }));
       st.scans = st.scans.filter((x) => x !== sc);
       if (!st.food && !st.fd) st.fd = { d: sc.fecha, k: sc.id }; // al terminar el análisis se abre el detalle
       guardarDia(sc.fecha, [...dia(sc.fecha).items, ...add]);
@@ -1786,7 +1785,7 @@ export function crearSecciones(ctx) {
         key: nid('i'), fid: food ? food.id : null, n: food ? food.n : String(a.nombre || 'Alimento').slice(0, 60),
         g: String(Math.max(1, Math.round(Number(a.gramos) || 100))), prep: gp ? (gp.find((m) => m.id === a.prep) || gp[0]).id : null,
         per100: { k: Number(a.kcal_100g) || 0, p: Number(a.proteina_100g) || 0, c: Number(a.hidratos_100g) || 0, f: Number(a.grasa_100g) || 0 },
-        conf: a.confianza || 'media',
+        conf: a.confianza || 'media', ud: String(a.racion || '').slice(0, 30), // ud: «1 unidad», «1 lata»… en envases
       };
     });
   }
@@ -1803,7 +1802,7 @@ export function crearSecciones(ctx) {
   // Fila revisada de la IA → alimento guardado en el día.
   function iaAItem(it, meal) {
     const g = num(it.g), v = iaVals(it), food = it.fid ? asFood(it.fid) : null, gp = food ? prepOf(food) : null, pm = gp ? gp.find((m) => m.id === it.prep) || gp[0] : null;
-    return { id: nid('f'), m: meal, n: it.n + (pm && pm.id !== gp[0].id ? ' · ' + pm.n.toLowerCase() : ''), g: Math.round(g), k: v.k, p: v.p, c: v.c, f: v.f, ...(food ? { fid: food.id } : {}), ...(pm ? { prep: pm.id } : {}), ia: true };
+    return { id: nid('f'), m: meal, n: it.n + (pm && pm.id !== gp[0].id ? ' · ' + pm.n.toLowerCase() : ''), g: Math.round(g), k: v.k, p: v.p, c: v.c, f: v.f, ...(food ? { fid: food.id } : {}), ...(pm ? { prep: pm.id } : {}), ...(it.ud ? { ud: it.ud } : {}), ia: true };
   }
 
   /* ----- Detalle de una comida (pantalla completa) ----- */
@@ -1814,7 +1813,7 @@ export function crearSecciones(ctx) {
     if (!g) return '';
     const busy = !!D.busy, T = (k, p) => esc(tt(k, p));
     const mac = (c, ico, nom, v) => `<label class="fd-mac">${ico}<span class="fd-ml">${nom}</span><span class="fd-mv"><input class="num" data-fdv="${c}" inputmode="decimal" value="${Math.round(v)}" aria-label="${nom} (g)"><em>g</em></span></label>`;
-    const ing = g.items.map((x) => `<div class="fd-ing"><span class="fd-in"><b>${esc(x.n)}</b><small class="num"><span id="mk-${esc(x.id)}">${nf(x.k)}</span> kcal</small></span>
+    const ing = g.items.map((x) => `<div class="fd-ing"><span class="fd-in"><b>${esc(x.n)}</b><small class="num"><span id="mk-${esc(x.id)}">${nf(x.k)}</span> kcal${x.ud ? ` · ${esc(x.ud)}` : ''}</small></span>
       ${x.g ? `<label class="iag"><input class="input" data-mg="${esc(x.id)}" inputmode="decimal" value="${esc(String(x.g))}" aria-label="${T('nut.gramos', { n: x.n })}"><span>g</span></label>` : `<span class="small muted">${T('nut.racion')}</span>`}
       <button type="button" class="iconbtn bad" data-act="fd-del-it" data-v="${esc(x.id)}" aria-label="${T('nut.quitar', { n: x.n })}">${I.trash}</button></div>`).join('');
     const menu = D.menu ? `<div class="fd-menu-back" data-act="fd-menu"></div><div class="fd-menu" role="menu">
@@ -1869,11 +1868,11 @@ export function crearSecciones(ctx) {
     if (!texto) { D.msg = tt('nut.fix.vacio'); render(); return; }
     if (st.iaQuedan === 0) { toast('Ya has usado tus consultas de IA de hoy'); return; }
     D.msg = ''; D.busy = true; render();
-    const m0 = g.items[0], actual = g.items.map((x) => { const gr = x.g > 0 ? x.g : 100, f = 100 / gr; return { id: x.fid || '', nombre: x.n, gramos: gr, prep: x.prep || '', kcal_100g: Math.round(x.k * f), proteina_100g: r1(x.p * f), hidratos_100g: r1(x.c * f), grasa_100g: r1(x.f * f), confianza: 'media' }; });
+    const m0 = g.items[0], actual = g.items.map((x) => { const gr = x.g > 0 ? x.g : 100, f = 100 / gr; return { id: x.fid || '', nombre: x.n, gramos: gr, prep: x.prep || '', kcal_100g: Math.round(x.k * f), proteina_100g: r1(x.p * f), hidratos_100g: r1(x.c * f), grasa_100g: r1(x.f * f), confianza: 'media', racion: x.ud || '' }; });
     try {
-      const r = await api.ia({ modo: 'plato', comida: MEALS[m0.m] || '', correccion: texto.slice(0, 500), actual: { alimentos: actual, nota: '' } });
+      const r = await api.ia({ modo: 'plato', correccion: texto.slice(0, 500), actual: { alimentos: actual, nombre: g.nom } });
       if (Number.isFinite(r.quedan)) st.iaQuedan = r.quedan;
-      const nuevos = iaItems(r).map((it, j) => ({ ...iaAItem(it, m0.m), grp: D.k, t: m0.t || Date.now(), ...(m0.rac ? { rac: m0.rac } : {}), ...(m0.fav ? { fav: true } : {}), ...(j === 0 && g.foto ? { foto: g.foto } : {}) }));
+      const nuevos = iaItems(r).map((it, j) => ({ ...iaAItem(it, m0.m), grp: D.k, t: m0.t || Date.now(), ...(m0.rac ? { rac: m0.rac } : {}), ...(m0.fav ? { fav: true } : {}), ...(j === 0 && g.foto ? { foto: g.foto } : {}), ...(j === 0 ? { pn: String(r.nombre || g.nom).slice(0, 60) } : {}) }));
       D.busy = false;
       if (!nuevos.length) { D.msg = 'La IA no ha devuelto alimentos. Prueba a explicarlo de otra forma.'; render(); return; }
       D.txt = ''; D.fix = false;

@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.6', fecha: '2026-12-08',
+    es: [
+      'Escanear alimento analiza cualquier cosa que comas o bebas: productos envasados, chicles, snacks, bebidas y suplementos. En envases cuenta 1 unidad o 1 ración; cambia las raciones si tomaste más.',
+      'Al terminar el análisis se abre directamente el detalle de la comida, con su nombre, foto, hora, calorías, macros e ingredientes.',
+    ],
+    fr: [
+      "Scanner un aliment analyse tout ce que tu manges ou bois : produits emballés, chewing-gums, snacks, boissons et compléments. Pour un emballage, il compte 1 unité ou 1 portion ; change les portions si tu en as pris plus.",
+      "À la fin de l'analyse, le détail du repas s'ouvre directement, avec son nom, sa photo, l'heure, les calories, les macros et les ingrédients.",
+    ],
+  },
+  {
     v: '2.5', fecha: '2026-12-08',
     es: [
       'Nutrición rediseñada: sin franjas de desayuno, comida o cena. Todo lo que comes aparece en una sola lista, «Subido recientemente», de lo más reciente a lo más antiguo, con foto, hora, calorías y macros.',

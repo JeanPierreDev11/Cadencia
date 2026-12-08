@@ -83,6 +83,7 @@ export default {
   'nut.fix.ph': "Ej. eran 150 g en lugar de 250 g, o sin aceite",
   'nut.fix.go': "Recalcular con IA",
   'nut.fix.vacio': "Escribe qué quieres corregir.",
+  'nut.nofood': "No vemos nada que se pueda comer o beber en la foto. Prueba con otra.",
   'nut.hecho': "Hecho",
   // (90) notas de actualización en Perfil y corona Pro
   'notas.titulo': "Notas de actualización",

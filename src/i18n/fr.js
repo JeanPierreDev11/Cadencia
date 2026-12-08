@@ -86,6 +86,7 @@ export const claves = {
   'nut.fix.ph': "Ex. c’était 150 g au lieu de 250 g, ou sans huile",
   'nut.fix.go': "Recalculer avec l'IA",
   'nut.fix.vacio': "Écris ce que tu veux corriger.",
+  'nut.nofood': "On ne voit rien à manger ni à boire sur la photo. Essaie avec une autre.",
   'nut.hecho': "Terminé",
   // (90) notas de actualización en Perfil y corona Pro
   'notas.titulo': "Notes de mise à jour",
