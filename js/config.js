@@ -27,3 +27,7 @@ export const APPLE_LOGIN = false;
 // Apoyo voluntario (75): enlace externo a Ko-fi en Perfil › Soporte y en el pie de la portada. Sin recompensas ni ventajas en la app.
 // Cadena vacía = no se pinta ningún acceso. Sin «https://» se añade al pintar el enlace (apoyoHref en app.js).
 export const APOYO_URL = 'ko-fi.com/cadenciafit';
+
+// Beta Abierta (97): con true, TODA persona con sesión usa gratis las funciones PRO/IA (helper canUseProFeatures de pro.js).
+// No toca isPro (corona, suscripción y Stripe siguen igual). Al terminar la beta: false aquí, en functions/index.js y en firestore.rules (betaOpenAccess).
+export const BETA_OPEN_ACCESS = true;

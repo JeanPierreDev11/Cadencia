@@ -6,7 +6,7 @@ import { crearSecciones } from './secciones.js';
 import CHANGELOG from '../src/data/changelog.js';
 import { crearEntreno } from './entreno-ui.js';
 import { LEGAL_V, legalDoc, legalTab, legalLinksHTML, legalCheckHTML, LEGAL_TABS, LEGAL_TITULOS, CONTACTO } from './legal.js';
-import { PORTAL_LINK, planUrl, PAGOS_ACTIVOS, betaTagHTML, listaProHTML, ventajasBetaHTML } from './pro.js';
+import { PORTAL_LINK, planUrl, PAGOS_ACTIVOS, betaTagHTML, listaProHTML, ventajasBetaHTML, BETA_OPEN_ACCESS } from './pro.js';
 import * as CAL from './calorias.js';
 import { leerRetorno } from './strava.js';
 import { crearRecordatorios, leerIr } from './push.js';
@@ -1618,6 +1618,7 @@ function proInfoHTML() {
     <div class="sheet pinfo" role="dialog" aria-modal="true" aria-label="Ventajas de Cadencia PRO">
       <div class="sheet-grab"></div>
       <div class="sheet-head">${planes ? `<button type="button" class="iconbtn" data-act="pro-info-open" aria-label="${esc(I18N.t('plus.volver'))}">${I.back}</button>` : '<span style="width:36px"></span>'}<h2>${planes ? esc(I18N.t('plan.titulo')) : 'Gratis vs PRO'}</h2><button type="button" class="iconbtn" data-act="pro-info-close" aria-label="Cerrar">${I.close}</button></div>
+      ${!pro && BETA_OPEN_ACCESS ? `<p class="beta-pro beta-unlock" role="status">${I.crown}<span>${esc(I18N.t('beta.desbloqueado'))}</span></p>` : ''}
       ${planes ? `<div class="pinfo-scroll">${pinfoPlanesHTML(st.proInfo.plan)}</div>` : `<div class="pinfo-scroll"><table class="cmp">
         <thead><tr><th scope="col"><span class="sr">Función</span></th><th scope="col">Gratis</th><th scope="col" class="cmp-pro">PRO</th></tr></thead>
         <tbody>${COMPARATIVA.map(([f, g, p, d]) => `<tr><th scope="row">${esc(cmpTxt(f))}${d ? `<small class="cmp-d">${esc(cmpTxt(d))}</small>` : ''}</th><td>${cmpCelda(g)}</td><td class="cmp-pro">${cmpCelda(p)}</td></tr>`).join('')}</tbody>

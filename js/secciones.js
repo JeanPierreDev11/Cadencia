@@ -4,7 +4,7 @@
 import { FOODS, FOODS_BY_ID, prepOf, prepVals, prepKcal100, normTxt as normFood } from './alimentos.js';
 import { I } from './util.js';
 import { locale, idioma, tr, t as tt } from '../src/i18n/index.js';
-import { PRO_LINK, PORTAL_LINK, proUrl, PAGOS_ACTIVOS, listaProHTML, ventajasBetaHTML } from './pro.js';
+import { PRO_LINK, PORTAL_LINK, proUrl, PAGOS_ACTIVOS, listaProHTML, ventajasBetaHTML, canUseProFeatures, betaProAvisoHTML } from './pro.js';
 import * as CAL from './calorias.js';
 import { leerGPX, MAX_BYTES } from './gpx.js';
 import { trazado, IDA_Y_VUELTA } from './trazados.js';
@@ -254,7 +254,7 @@ export function crearSecciones(ctx) {
       : `<div class="mcard sk" role="status" aria-label="Estimando porciones"><span class="mc-th">${sc.url ? `<img src="${esc(sc.url)}" alt="" class="blur">` : ''}</span><span class="mc-b"><b class="mc-n">Estimando porciones...</b><span class="small muted">La IA está viendo tu plato</span></span>
           <span class="sk-ring">${ring(0.28, 44, 5, `<span class="sk-pct" data-scanpct="${sc.id}">${Math.round(sc.pct)}%</span>`)}</span></div>`;
     const scans = (st.scans || []).filter((x) => x.fecha === d);
-    h += `<section class="card"><div class="card-head"><h2>Subido recientemente</h2>${st.iaQuedan != null && esPro() ? `<span class="small muted nowrap">IA: ${st.iaQuedan} hoy</span>` : ''}</div>
+    h += `<section class="card"><div class="card-head"><h2>Subido recientemente</h2>${st.iaQuedan != null && acceso() ? `<span class="small muted nowrap">IA: ${st.iaQuedan} hoy</span>` : ''}</div>
       ${MEALS.map((name, i) => {
         const arr = it.filter((x) => x.m === i), k = arr.reduce((a, x) => a + x.k, 0), ayer = prev.filter((x) => x.m === i), sk = scans.filter((x) => x.meal === i);
         return `<div class="meal">
@@ -1479,10 +1479,11 @@ export function crearSecciones(ctx) {
   /* ================================================================ */
   /* Cadencia Pro                                                      */
   /* ================================================================ */
-  const esPro = () => !!(st.profile && st.profile.isPro === true);
+  const esPro = () => !!(st.profile && st.profile.isPro === true); // PRO real (suscripción, bienvenida, sondeo de pago)
+  const acceso = () => canUseProFeatures(st.profile); // (97) acceso a funciones PRO/IA: beta abierta o PRO real
   // Gratis: 1 escaneo de comida al día. La fecha del último escaneo la guarda el servidor en users/{uid}.ultimoEscaneo (día de Madrid).
   const hoyES = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-  const libreAgotado = () => !esPro() && !!st.profile && st.profile.ultimoEscaneo === hoyES();
+  const libreAgotado = () => !acceso() && !!st.profile && st.profile.ultimoEscaneo === hoyES();
   // Botón «Escanear alimento»: abre la cámara con dos modos. Plato (IA) gasta cupo; si el gratis ya gastó su escaneo del día, entra en «Código de barras» (gratis) y la pestaña Plato lleva la etiqueta Pro y abre el modal Pro.
   const scanBtn = (i, extra = '') => `<button type="button" class="chipbtn chip iachip" data-act="scan-open" data-v="${i}" ${extra}>${ICO.camara} Escanear alimento</button>`;
   // Cuando la cuenta pasa a Pro (el servidor lo activa al cobrar), se actualiza sola y se da la bienvenida.
@@ -1618,7 +1619,7 @@ export function crearSecciones(ctx) {
       const r = await api.ia({ modo: 'plato', imagen: sc.b64, comida: MEALS[sc.meal] });
       if (!(st.scans || []).includes(sc)) return;
       if (Number.isFinite(r.quedan)) st.iaQuedan = r.quedan;
-      if (!esPro() && st.profile) st.profile.ultimoEscaneo = hoyES();
+      if (!acceso() && st.profile) st.profile.ultimoEscaneo = hoyES();
       const items = iaItems(r);
       if (!items.length) { sc.fase = 'error'; sc.msg = String(r.nota || 'No he visto comida en la foto. Prueba con otra.'); render(); return; }
       const foto = await miniatura(sc.url).catch(() => '');
@@ -1657,6 +1658,7 @@ export function crearSecciones(ctx) {
       <div class="cam-box" aria-hidden="true"><i class="cam-laser"></i></div>
       <button type="button" class="cam-x" data-cam="x" aria-label="Cerrar">${ICO.close}</button>
       <p class="cam-t"></p>
+      ${betaProAvisoHTML(st.profile, 'cam-beta')}
       <p class="cam-err" hidden></p>
       <div class="cam-bar">
         <div class="cam-modes" role="group" aria-label="Qué quieres escanear">
@@ -1782,7 +1784,7 @@ export function crearSecciones(ctx) {
         <b class="num" id="mk-${esc(x.id)}">${nf(x.k)}</b>
         <button type="button" class="iconbtn bad" data-act="n-del" data-v="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${I.trash}</button></div>`).join('')
       : '<div class="empty"><b>Aún no hay nada aquí</b><span>Añade un alimento o escanea tu plato.</span></div>';
-    const ia = arr.length ? (esPro()
+    const ia = arr.length ? (acceso()
       ? `<div class="iacorr"><label class="field"><span>Recalcular con IA</span><textarea class="input" rows="2" maxlength="500" data-mcorr placeholder="Ej. debajo había queso, son 100 g de pollo, no 80 g" ${busy ? 'disabled' : ''}>${esc(st.mealCorr || '')}</textarea></label>
           <button type="button" class="btn ghost block" data-act="meal-recalc" ${busy ? 'disabled' : ''}>Recalcular</button>
           ${st.mealMsg ? `<div class="msg" role="alert">${esc(st.mealMsg)}</div>` : ''}</div>`
@@ -1797,6 +1799,7 @@ export function crearSecciones(ctx) {
             <button type="button" class="chipbtn chip" data-act="n-add" data-v="${i}">${I.plus} Añadir alimento</button>
             ${scanBtn(i)}
           </div>
+          ${betaProAvisoHTML(st.profile)}
           ${ia}
         </div>
         ${busy ? `<div class="ia-loading" role="status"><svg class="logo-mark spin-logo" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg><p>Recalculando...</p></div>` : ''}
@@ -1841,8 +1844,9 @@ export function crearSecciones(ctx) {
       <p class="small">La IA lee tu ${esc(b.nombre)}, sus componentes y tu presupuesto, y te propone 3 piezas compatibles con precio orientativo.</p>
       ${pres ? '' : '<p class="small"><b>Pon tu presupuesto arriba</b> para pedir la recomendación.</p>'}
       <label class="field"><span>¿Qué quieres conseguir? <span class="muted">(opcional)</span></span><input class="input" data-iatxt maxlength="200" value="${esc(st.iaTxt != null ? st.iaTxt : '')}" placeholder="Ej. bajar peso en mi bici de carretera"></label>
-      ${esPro() ? `<button class="btn block" data-act="ia-taller" ${pres && !busy ? '' : 'disabled'}>${busy ? '<span class="spinner"></span> Pensando…' : R ? 'Pedir otra recomendación' : 'Pedir 3 recomendaciones'}</button>` : `<button class="btn block" data-act="pro-open" data-v="taller">Pedir 3 recomendaciones <span class="protag inv">Pro</span></button>`}
-      ${st.iaQuedan != null && esPro() ? `<p class="small muted">IA: ${iaQuedanTxt()} (fotos y Taller).</p>` : ''}
+      ${betaProAvisoHTML(st.profile)}
+      ${acceso() ? `<button class="btn block" data-act="ia-taller" ${pres && !busy ? '' : 'disabled'}>${busy ? '<span class="spinner"></span> Pensando…' : R ? 'Pedir otra recomendación' : 'Pedir 3 recomendaciones'}</button>` : `<button class="btn block" data-act="pro-open" data-v="taller">Pedir 3 recomendaciones <span class="protag inv">Pro</span></button>`}
+      ${st.iaQuedan != null && acceso() ? `<p class="small muted">IA: ${iaQuedanTxt()} (fotos y Taller).</p>` : ''}
       ${st.iaTallerMsg ? `<div class="msg" role="alert">${esc(st.iaTallerMsg)}</div>` : ''}
       ${R ? `<div class="iarec">
         <p>${esc(R.res.resumen || '')}</p>
@@ -1864,7 +1868,7 @@ export function crearSecciones(ctx) {
   }
   async function iaTaller() {
     const g = garaje(), b = biciActiva(), M = g.mejora;
-    if (!esPro()) { st.pro = { from: 'taller' }; render(); return; }
+    if (!acceso()) { st.pro = { from: 'taller' }; render(); return; }
     if (!b || !M.presupuesto) return;
     st.iaTallerBusy = true; st.iaTallerMsg = ''; render();
     const gastado = (M.deseos || []).reduce((a, x) => a + (x.precio || 0), 0);

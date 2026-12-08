@@ -3,7 +3,7 @@
 import { esc, num, nf, todayISO, fmtDate, lsSet, lsGet, toast, I } from './util.js';
 import { errorText } from './data.js';
 import { CICLISMO } from './config.js';
-import { PAGOS_ACTIVOS } from './pro.js';
+import { PAGOS_ACTIVOS, canUseProFeatures, betaProAvisoHTML } from './pro.js';
 import * as E from './entreno.js';
 import * as CAL from './calorias.js';
 import { minutosSegHTML } from './onboarding.js';
@@ -21,7 +21,7 @@ export function crearEntreno(ctx) {
   const M = new Proxy({}, { get: (_, k) => ctx.M[k] });
   const currentKg = () => ctx.currentKg();
   const goalById = (id) => ctx.goalById(id);
-  const esPro = () => !!(st.profile && st.profile.isPro === true);
+  const esPro = () => canUseProFeatures(st.profile); // (97) acceso a funciones PRO: beta abierta o PRO real
 
 const fmtDur = (m) => { m = Math.round(m || 0); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h} h ${r} min` : `${h} h`; };
 const fmtClock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; };
@@ -523,6 +523,7 @@ function aiHTML(w, compacto = false) {
   if (ai) {
     const pct = Math.max(0, Math.min(100, ai.nota * 10));
     return `<div class="ai-res ${compacto ? 'sm' : ''}">
+      ${betaProAvisoHTML(st.profile)}
       <span class="ai-lbl ai-lbl-top">${ICO_COACH}<span>Coach AI${ai.demo ? ' <em class="ai-demo">Ejemplo</em>' : ''}</span></span>
       <div class="ai-score ${compacto ? 'sm' : ''}" style="--p:${pct.toFixed(0)}"><b class="num">${nf(ai.nota, 1)}</b><span>/ 10</span></div>
       <p class="ai-tit">${esc(ai.titulo)}</p>
@@ -531,7 +532,7 @@ function aiHTML(w, compacto = false) {
       ${ai.consejos.length ? `<section class="ai-box"><span class="ai-lbl">Para la próxima sesión</span><ul>${ai.consejos.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></section>` : ''}</div>`;
   }
   if (pend === 'cargando') return `<div class="ai-load" role="status"><span class="ai-spin" aria-hidden="true"></span><span class="sr-only">Analizando…</span><span class="small muted ai-msg" aria-hidden="true">${fraseCoach()}</span></div>`;
-  return `${pend && pend.error ? `<p class="small muted" role="alert">${esc(pend.error)}</p>` : ''}
+  return `${betaProAvisoHTML(st.profile)}${pend && pend.error ? `<p class="small muted" role="alert">${esc(pend.error)}</p>` : ''}
     <button type="button" class="btn block ai-btn ${pro ? '' : 'is-locked'}" data-act="ai-pedir" data-v="${esc(w.id)}">Solicitar Análisis AI ${I.brain}${pro ? '' : ' <span class="protag">Pro</span>'}</button>`;
 }
 // Frases que rotan bajo la ruedita mientras el Coach AI trabaja (una nueva cada 2,5 s; la primera siempre «Analizando…»).
@@ -812,6 +813,7 @@ function rchHTML(re) {
     : '';
   return `<section class="card rch" id="rch" aria-label="Ajustes de la rutina con IA">
     <div class="rch-h"><span class="rch-t">${I.brain} Ajusta tu rutina con IA</span><span class="rch-q ${agotado ? 'zero' : ''}" id="rch-q" role="status">${esc(rchTxtCuota(q))}</span></div>
+    ${betaProAvisoHTML(st.profile)}
     <p class="small muted">Pide un cambio concreto: la IA lo aplica a esta rutina y respeta tu perfil y tus objetivos. No se guarda nada hasta que pulses «Guardar rutina».</p>
     <div class="rch-sug">${RCH_SUG.map((t, i) => `<button type="button" class="chip chipbtn" data-act="rch-sug" data-v="${i}" ${off ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
     <div class="rch-row">
@@ -1006,7 +1008,7 @@ function rutModSheetHTML() {
     const aviso = agotado
       ? (q.pro ? `<p class="small muted rch-lim" role="status">Has usado tus ${q.limite} ajustes PRO de hoy. Mañana tendrás otros ${q.limite}. Mientras tanto puedes editar los ejercicios a mano.</p>`
         : `<div class="rch-lim" role="status"><p><b>Has usado tus ${q.limite} ajustes de hoy.</b> ${PAGOS_ACTIVOS ? 'Pasa a PRO y tendrás' : 'Cadencia PRO, próximamente, tendrá'} hasta ${RCH_LIM_PRO} ajustes con IA al día.</p><button type="button" class="btn small" data-act="lim-pro">Ver Cadencia PRO</button></div>`) : '';
-    body = `${R.hist.length ? `<div class="rm-chat" aria-label="Conversación">${rmBurbujas(R.hist)}</div>` : ''}
+    body = `${betaProAvisoHTML(st.profile)}${R.hist.length ? `<div class="rm-chat" aria-label="Conversación">${rmBurbujas(R.hist)}</div>` : ''}
       ${R.prop ? `<p class="small muted rm-recap">Borrador actual: ${esc(rmResumen(rmCambios(R)) || 'sin cambios todavía')}. Tu rutina guardada no cambia hasta que aceptes.</p>` : ''}
       <div class="rm-sec"><span class="rm-lbl" id="rm-l-dia">¿Qué día quieres cambiar?</span>
         <div class="rm-dias" role="group" aria-labelledby="rm-l-dia"><button type="button" class="chip chipbtn ${R.dia < 0 ? 'on' : ''}" data-act="rm-dia" data-v="-1" aria-pressed="${R.dia < 0}" ${off ? 'disabled' : ''}>Toda la rutina</button>${dias.map((d) => `<button type="button" class="chip chipbtn ${R.dia === d ? 'on' : ''}" data-act="rm-dia" data-v="${d}" aria-pressed="${R.dia === d}" ${off ? 'disabled' : ''}>Día ${diaN(cur, d)} · ${esc(nombreCorto(cur.sesiones[d]))}</button>`).join('')}</div>
@@ -2197,7 +2199,7 @@ function coachSheetHTML() {
       <button type="button" class="btn ghost block" data-act="cod-open">Canjear código de invitación</button>
     </div></div>`;
   const off = C.busy || C.quedan === 0;
-  return `${head}<div class="sheet-list cc-list" id="cc-list" aria-live="polite">
+  return `${head}${betaProAvisoHTML(st.profile, 'cc-beta')}<div class="sheet-list cc-list" id="cc-list" aria-live="polite">
       ${C.msgs.length ? C.msgs.map((m) => `<p class="cc-m ${m.r === 'u' ? 'yo' : 'co'}${m.fuera ? ' fuera' : ''}">${esc(m.t)}</p>`).join('') : '<p class="small muted cc-vacio">Pregunta por técnica, cargas, RIR, descansos, sustituciones o recuperación. Cadencia Coach ve los ejercicios y las series de esta sesión.</p>'}
       ${C.busy ? '<p class="cc-m co cc-busy" role="status">Pensando…</p>' : ''}
       ${C.err ? `<p class="msg" role="alert">${esc(C.err)}</p>` : ''}
@@ -3445,7 +3447,7 @@ function recuperacionHTML() {
       <button type="button" class="pro-lock" data-act="pro-open" data-v="recuperacion" aria-label="Desbloquea tu mapa de fatiga con Pro">${I.lock}<b>Desbloquea tu mapa de fatiga con Pro</b></button>
     </div>`;
   return `<section class="rcv"><h2>Recuperación muscular</h2><p class="rcv-sub">Toca el cuerpo para verlo en 3D y girarlo</p>
-    ${esPro() ? cuerpo : muro}</section>`;
+    ${esPro() ? `${betaProAvisoHTML(st.profile)}${cuerpo}` : muro}</section>`;
 }
 function cuerpoSheetHTML() { return C3.sheetHTML(st.cuerpo3d, sexoCuerpo(), datosCuerpo(), todayISO()); }
   return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };

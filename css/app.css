@@ -3269,3 +3269,10 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .sem-riesgo-bt .btn:focus-visible { outline: 2px solid #F2C116; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .sem-ico.riesgo svg { animation: llama-riesgo 1.6s ease-in-out infinite; } }
 @keyframes llama-riesgo { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* (97) Beta Abierta: aviso compacto en cada función PRO/IA y en el modal de la corona (siempre oscuro, también en modo claro) */
+.beta-pro { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 7px 10px; background: #0E0E11; border: 1px solid rgba(242, 193, 22, .35); border-radius: 10px; color: #E9E9EC; font-size: 11px; font-weight: 700; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
+.beta-pro .ic { flex: none; width: 16px; height: 16px; color: #F2C116; }
+.beta-pro.beta-unlock { margin: 4px 0 6px; font-size: 12px; letter-spacing: .02em; text-transform: none; }
+.beta-pro.cc-beta { margin: 0 0 8px; flex: none; }
+.beta-pro.cam-beta { position: absolute; top: max(56px, calc(env(safe-area-inset-top) + 42px)); left: 16px; right: 16px; margin: 0; z-index: 2; }
+.cam.fail .beta-pro.cam-beta { display: none; }

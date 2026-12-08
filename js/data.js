@@ -8,7 +8,7 @@ const conPlan = (p) => {
   return p.proPlan ? p : { ...p, proPlan: 'none' };
 };
 
-import { FIREBASE_CONFIG, CICLISMO, APPCHECK_SITE_KEY } from './config.js';
+import { FIREBASE_CONFIG, CICLISMO, APPCHECK_SITE_KEY, BETA_OPEN_ACCESS } from './config.js';
 import { idioma } from '../src/i18n/index.js';
 const sinBici = (l) => (CICLISMO ? l : l.filter((w) => w.tipo !== 'bici')); // con el ciclismo apagado, los entrenos de bici guardados no se enseñan
 
@@ -453,7 +453,7 @@ function localBackend() {
     // (sube una serie al primer ejercicio de fuerza) para poder ver cómo se aplica un ajuste. Una prueba automática puede sustituirla con globalThis.cadenciaAjusteRutinaPrueba.
     async ajustarRutina(data) {
       const s = read(), u = s.session && s.users[s.session]; if (!u) throw err('auth/no-current-user');
-      const pro = conPlan(u.profile).isPro === true, limite = pro ? 10 : 3, dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+      const pro = BETA_OPEN_ACCESS || conPlan(u.profile).isPro === true, limite = pro ? 10 : 3, dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
       const usadas = ((s.ajustes || {})[u.uid + '_' + dia]) || 0;
       if (data && data.modo === 'estado') return { usadas, quedan: Math.max(0, limite - usadas), limite, pro };
       if (!data || String(data.instruccion || '').trim().length < 3 || !data.rutina) throw Object.assign(new Error('Escribe qué quieres cambiar de la rutina.'), { code: 'functions/invalid-argument' });

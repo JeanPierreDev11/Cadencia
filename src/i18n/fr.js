@@ -65,6 +65,8 @@ export const claves = {
   'cmp.ajustes': "Ajustements de programme par IA",
   'cmp.ajustes.d': "Adapte ton programme avec le Coach",
   'plan.mejorar': "Passer à PRO",
+  'beta.aviso': "BÊTA OUVERTE · Future fonction PRO gratuite pour une durée limitée",
+  'beta.desbloqueado': "Accès PRO débloqué temporairement pendant la Bêta Ouverte",
   'plan.titulo': "Choisis ta formule",
   'plan.mensual': "Mensuelle",
   'plan.mensual.nota': "Facturée chaque mois",

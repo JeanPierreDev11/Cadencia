@@ -1,3 +1,6 @@
+import { BETA_OPEN_ACCESS } from './config.js';
+import { I } from './util.js';
+import { t } from '../src/i18n/index.js';
 // Cadencia Pro: suscripción de 4,99 €/mes con Stripe. La IA (Escanear alimento y Recomendación del Taller) es solo para Pro.
 // Cuando crees el Payment Link en Stripe, pégalo entre las comillas de PRO_LINK (empieza por https://buy.stripe.com/).
 export const PRO_LINK = 'https://buy.stripe.com/test_bJecN58thc0s1Vx1U74sE00'; // MODO PRUEBA: cambiar por el enlace real (https://buy.stripe.com/...) al pasar a cobrar de verdad
@@ -45,3 +48,10 @@ export function planUrl(plan, user) {
   if (user && user.email) u.searchParams.set('prefilled_email', user.email);
   return u.toString();
 }
+
+// Beta Abierta (97): acceso a funciones PRO/IA = beta abierta o PRO real. isPro sigue siendo el dato real (corona, suscripción).
+export { BETA_OPEN_ACCESS };
+export const canUseProFeatures = (user) => BETA_OPEN_ACCESS || Boolean(user?.isPro);
+// Aviso compacto en cada función PRO/IA mientras dure la beta; no sale a quien ya es PRO de verdad.
+export const betaProAvisoHTML = (user, cls = '') => (BETA_OPEN_ACCESS && user?.isPro !== true
+  ? `<p class="beta-pro${cls ? ` ${cls}` : ''}" role="note">${I.crown}<span>${t('beta.aviso')}</span></p>` : '');

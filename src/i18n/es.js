@@ -62,6 +62,8 @@ export default {
   'cmp.ajustes': "Ajustes de rutina con IA",
   'cmp.ajustes.d': "Adapta tu rutina con el Coach",
   'plan.mejorar': "Mejorar plan",
+  'beta.aviso': "BETA ABIERTA · Futura función PRO disponible gratis por tiempo limitado",
+  'beta.desbloqueado': "Acceso PRO desbloqueado temporalmente durante la Beta Abierta",
   'plan.titulo': "Elige tu plan",
   'plan.mensual': "Mensual",
   'plan.mensual.nota': "Facturado cada mes",
