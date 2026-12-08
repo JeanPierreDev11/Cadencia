@@ -107,6 +107,42 @@ async function firebaseBackend(config) {
     const Fn = await import(/* @vite-ignore */ FB + 'firebase-functions.js');
     return (await Fn.httpsCallable(Fn.getFunctions(app, 'europe-west1'), nombre, { timeout })({ ...(data || {}), lang: idioma() })).data; // lang: la IA responde en el idioma de la app
   };
+  // Callable en streaming (protocolo de Firebase: POST con «Accept: text/event-stream»; llegan { message } por trozo y al final { result } o { error }).
+  // El SDK 10 aún no trae .stream(), por eso va con fetch. alTrozo(texto) recibe cada trozo nuevo.
+  const cfStream = async (nombre, data, alTrozo, timeout) => {
+    await preparar();
+    const tok = await auth.currentUser.getIdToken();
+    let ac = null; if (appCheck) { try { ac = (await AC.getToken(appCheck, false)).token; } catch (e) { /* sin App Check (modo suave en el servidor) */ } }
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), timeout);
+    const err = (o) => Object.assign(new Error((o && o.message) || 'internal'), { code: 'functions/' + String((o && o.status) || 'INTERNAL').toLowerCase().replace(/_/g, '-'), details: o && o.details });
+    try {
+      let r;
+      try {
+        r = await fetch(`https://europe-west1-${FIREBASE_CONFIG.projectId}.cloudfunctions.net/${nombre}`, { method: 'POST', signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${tok}`, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) },
+          body: JSON.stringify({ data: { ...(data || {}), lang: idioma() } }) });
+      } catch (e) { throw Object.assign(new Error('internal'), { code: e && e.name === 'AbortError' ? 'functions/deadline-exceeded' : 'functions/unavailable' }); }
+      if (!/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json().catch(() => ({})); if (j.error || !r.ok) throw err(j.error); return j.result; }
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { value, done } = await rd.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let k;
+        while ((k = buf.indexOf('\n')) >= 0) {
+          const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+          if (!l.startsWith('data:')) continue;
+          let j; try { j = JSON.parse(l.slice(5)); } catch (e) { continue; }
+          if (j.message != null) alTrozo(String(j.message));
+          else if (j.error) throw err(j.error);
+          else if ('result' in j) return j.result;
+        }
+      }
+      throw err({ status: 'UNAVAILABLE' });
+    } catch (e) { if (e && e.name === 'AbortError') throw Object.assign(new Error('internal'), { code: 'functions/deadline-exceeded' }); throw e; }
+    finally { clearTimeout(t); }
+  };
   // Llama a una Cloud Function de referidos y traduce sus errores (los mensajes de la IA no valen aquí).
   const llamar = async (nombre, data) => {
     try { return await cf(nombre, data, 30000); }
@@ -249,7 +285,7 @@ async function firebaseBackend(config) {
     // El contador diario (3 sin Pro, 10 con Pro) lo lleva el servidor.
     async ajustarRutina(data) { return cf('ajustarRutina', data, 95000); },
     // Cadencia Coach durante el entreno (82): { mensaje, historial, sesion } → { respuesta, fuera, quedan, limite }. Solo Pro; 15 mensajes/día en el servidor.
-    async coachChat(data) { return cf('coachChat', data, 95000); },
+    async coachChat(data, alTrozo) { return cfStream('coachChat', data, alTrozo || (() => {}), 95000); },
     // Strava a través de la Cloud Function «strava» (conectar, actividades, desconectar). Los tokens nunca llegan al móvil.
     async strava(data) { return cf('strava', data, 60000); },
     // Referidos (todo lo decide el servidor): su código, canjear el de un amigo y reclamar una semana por hito.

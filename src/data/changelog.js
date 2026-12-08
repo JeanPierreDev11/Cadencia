@@ -2,6 +2,21 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '1.7', fecha: '2026-12-08',
+    es: [
+      'Si tienes un entreno en curso, la app se abre directamente dentro de él.',
+      'Teclado de sala: «Siguiente» va de kg a reps y después al RIR de la misma serie. Sin saltos de pantalla al cambiar de campo o marcar una serie.',
+      'Cadencia Coach responde mucho más rápido: el texto empieza a aparecer al momento.',
+      'El chat de Cadencia Coach ya no deja la pantalla en negro al abrir el teclado en iPhone.',
+    ],
+    fr: [
+      'Si tu as une séance en cours, l\'app s\'ouvre directement dessus.',
+      'Clavier de salle : « Suivant » passe des kg aux reps puis au RIR de la même série. Plus de sauts d\'écran en changeant de champ ou en validant une série.',
+      'Cadencia Coach répond beaucoup plus vite : le texte commence à s\'afficher tout de suite.',
+      'Le chat de Cadencia Coach ne laisse plus l\'écran noir à l\'ouverture du clavier sur iPhone.',
+    ],
+  },
+  {
     v: '1.6', fecha: '2026-12-05',
     es: [
       'La corona de Inicio sale para todos: si aún no tienes PRO, compara Gratis vs PRO y elige plan (mensual, anual o de por vida).',

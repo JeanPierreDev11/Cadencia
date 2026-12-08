@@ -2157,13 +2157,14 @@ function kpActivar(lv) {
     const kpEl = document.getElementById('kp'); if (kpEl) kpEl.outerHTML = keypadHTML();
   }
   const el = root.querySelector(`[data-lv="${lv}"]`);
-  if (el) { el.classList.add('kp-on'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (el) { el.classList.add('kp-on'); el.scrollIntoView({ block: 'nearest' }); } // solo se mueve si el campo queda tapado (scroll-margin = alto del teclado)
 }
-// «Siguiente»: el próximo campo de kg/reps en el orden de la pantalla (kg → reps → I/D → fila siguiente), sin RIR ni series hechas.
+// «Siguiente»: el próximo campo en el orden de la pantalla (kg → reps → I/D → RIR de esa misma serie → fila siguiente), sin series hechas.
 function kpSiguiente() {
   const K = st.kp, todos = [...root.querySelectorAll('.screen.live input[data-act="live-kp"]')], yo = `${K.i}.${K.j}.${K.k}`;
-  const desde = todos.findIndex((x) => x.dataset.lv === yo);
-  const sig = todos.slice(desde + 1).find((x) => !x.dataset.lv.endsWith('.rir') && !x.closest('.is-done'));
+  const desde = todos.findIndex((x) => x.dataset.lv === yo), fila = `${K.i}.${K.j}.`;
+  const L = st.live, s = L.ex[K.i] && L.ex[K.i].s[K.j], rirOk = K.k !== 'rir' && s && !s.w && esPro();
+  const sig = todos.slice(desde + 1).find((x) => (x.dataset.lv.endsWith('.rir') ? rirOk && x.dataset.lv === `${fila}rir` : !x.closest('.is-done')));
   if (sig) return kpActivar(sig.dataset.lv);
   st.kp = null; render();
 }
@@ -2178,9 +2179,16 @@ function coachSesion() {
     return { nombre: `Sin entreno en curso${u ? ` · último: ${u.nombre || 'Entreno'} (${u.fecha})` : ''}${x ? ` · siguiente: ${x.s.nombre || RT[x.s.t]}` : ''}`, minutos: null, fatiga: rec,
       ejercicios: u ? u.ejercicios.map((e) => (E.exCardio(e) ? { n: e.n, cardio: true } : { n: e.n, carga: e.carga, uni: !!e.uni, series: (e.series || []).map((q) => ({ tipo: q.w ? 'warmup' : q.isDropSet ? 'dropset' : 'normal', kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: q.done !== false })) })) : [] };
   }
+  // (98) Contexto corto para que responda antes: el ejercicio actual (el del teclado o el primero con series sin hacer) con sus últimas 3 series hechas
+  // + la siguiente, y el resto solo por nombre.
+  const fuerza = L.ex.filter((e) => e.tipo !== 'cardio'), kpEx = st.kp && L.ex[st.kp.i];
+  const cur = (kpEx && kpEx.tipo !== 'cardio' && kpEx) || fuerza.find((e) => e.s.some((q) => !q.done)) || fuerza[fuerza.length - 1];
+  const serie = (q) => ({ tipo: tipoSerie(q), kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: !!q.done });
+  const ss = cur ? [...cur.s.filter((q) => q.done).slice(-3), ...cur.s.filter((q) => !q.done).slice(0, 1)] : [];
   return {
     nombre: L.nombre, minutos: liveConReloj(L) ? minTranscurridos(L) : null, fatiga: rec,
-    ejercicios: L.ex.map((e) => (e.tipo === 'cardio' ? { n: e.n, cardio: true } : { n: e.n, carga: cargaLive(e), uni: !!e.uni, series: e.s.map((q) => ({ tipo: tipoSerie(q), kg: q.kg, reps: q.reps, kgD: q.kgD, repsD: q.repsD, rir: q.rir, hecha: !!q.done })) })),
+    actual: cur ? { n: cur.n, carga: cargaLive(cur), uni: !!cur.uni, series: ss.map(serie) } : null,
+    ejercicios: L.ex.filter((e) => e !== cur).map((e) => ({ n: e.n, ...(e.tipo === 'cardio' ? { cardio: true } : {}) })),
   };
 }
 function coachSheetHTML() {
@@ -2251,17 +2259,32 @@ function plusClick(act, b) {
     st.wk = { ...newWk(hoy, WK_DE[s.t]), nombre: s.nombre || '', min: s.min ? String(s.min) : '', ses: { rid: r.id, d } }; render(); return window.scrollTo(0, 0);
   }
 }
+// iOS no encoge la pantalla al abrir el teclado: mueve el documento y deja negro. Con el Coach abierto se pega la hoja a la zona visible.
+function ccViewport() {
+  const vv = window.visualViewport, h = document.documentElement;
+  const kb = !!(vv && st.ccOpen && window.innerHeight - vv.height > 80);
+  h.classList.toggle('cc-kb', kb);
+  if (kb) { h.style.setProperty('--vv-top', `${vv.offsetTop}px`); h.style.setProperty('--vv-h', `${vv.height}px`); ccBajar(); }
+}
+if (typeof window !== 'undefined' && window.visualViewport) { window.visualViewport.addEventListener('resize', ccViewport); window.visualViewport.addEventListener('scroll', ccViewport); }
 const ccBajar = () => { const l = document.getElementById('cc-list'); if (l) l.scrollTop = l.scrollHeight; };
 async function coachEnviar() {
   const C = st.cc, t = C ? C.txt.trim() : '';
   if (!C || C.busy || t.length < 2 || !esPro()) return;
   const historial = C.msgs.slice(-6).map((m) => ({ r: m.r, t: m.t }));
   C.msgs.push({ r: 'u', t }); C.txt = ''; C.busy = true; C.err = ''; render(); ccBajar();
+  let vivo = null; // respuesta llegando por trozos: se escribe en su burbuja sin render() (no se cierra el teclado)
   try {
-    const r = await api.coachChat({ mensaje: t, historial, sesion: coachSesion() });
+    const r = await api.coachChat({ mensaje: t, historial, sesion: coachSesion() }, (trozo) => {
+      if (!vivo) { vivo = { r: 'c', t: '' }; C.msgs.push(vivo); C.busy = false; if (st.cc === C) { render(); ccBajar(); } }
+      vivo.t += trozo;
+      const el = document.querySelector('#cc-list .cc-m.co:last-of-type'); if (el && st.cc === C) { el.textContent = vivo.t; ccBajar(); }
+    });
+    if (vivo) C.msgs.splice(C.msgs.indexOf(vivo), 1);
     C.msgs.push({ r: 'c', t: String(r.respuesta || ''), fuera: !!r.fuera });
     if (Number.isFinite(r.quedan)) { C.quedan = r.quedan; C.limite = r.limite; }
   } catch (e) {
+    if (vivo) C.msgs.splice(C.msgs.indexOf(vivo), 1);
     C.msgs.pop(); C.txt = t; // el mensaje vuelve al campo para reintentar
     C.err = errorText(e) || 'Cadencia Coach no ha respondido. Prueba otra vez.';
     const dt = e && e.details; if (dt && dt.codigo === 'chat-limite') { C.quedan = 0; C.limite = dt.limite || C.limite; }
@@ -2436,8 +2459,12 @@ function relojPaint() {
   if (a) a.textContent = t; if (b) b.textContent = t;
 }
 setInterval(relojPaint, 1000);
+let ocultaDesde = 0;
 const alVolver = () => {
-  if (document.visibilityState === 'hidden') return;
+  if (document.visibilityState === 'hidden') { ocultaDesde = Date.now(); return; }
+  // Vuelta a la app tras un rato fuera (no una foto o un pago de segundos): con entreno en curso, se cae dentro de él.
+  if (st.live && st.liveMin && st.view === 'main' && ocultaDesde && Date.now() - ocultaDesde > 60000) { st.liveMin = false; render(); window.scrollTo(0, 0); }
+  ocultaDesde = 0;
   relojPaint();
   const R = st.rest; if (R && !R.done) { if (Date.now() >= R.end) restFin(); else restPaint(); }
 };
@@ -3159,7 +3186,7 @@ root.addEventListener('click', async (e) => {
       marcar(s, !on); Lv.msg = '';
       // Serie de trabajo hecha: descanso del ejercicio (Off = nada; sin elegir = el de por defecto). Tras calentamiento o cardio, no.
       if (!on && !car && !s.w) { const ds = descansoDe(ex.n); if (ds !== 0) restStart(ds || 0); } else if (on && st.rest) st.rest = null;
-      liveSave(); return render();
+      const y = window.scrollY; liveSave(); render(); window.scrollTo(0, y); return; // sin saltos: se queda donde estabas
     }
     if (act === 'live-nota') { st.notaEd = Number(v); st.notaBorr = null; st.descSel = null; render(); const el = root.querySelector(`[data-nota="${v}"]`); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (err) { /* nada */ } } return; }
     if (act === 'live-nota-ok') { const el = root.querySelector(`[data-nota="${v}"]`); if (el) notaGuardar(el); else st.notaEd = null; return render(); }

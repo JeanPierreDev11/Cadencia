@@ -1857,7 +1857,7 @@ async function entrarApp(u, { fade = false } = {}) {
   st.view = 'main'; try { await W.aplicarRotacion(); } catch (e) { /* sin conexión: se reintenta al volver a la app */ }
   if (fade) { st.wk = null; st.wkHist = st.wkMod = st.wkDel = st.wkBack = false; st.rw = null; st.re = null; st.dias = {}; st.tab = 'inicio'; }
   // Si cerraste la app a mitad de un entrenamiento de fuerza, sigue donde lo dejaste.
-  try { const sv = JSON.parse(lsGet('cadencia-live') || 'null'); if (sv && sv.uid === u.uid && Array.isArray(sv.ex)) { st.live = sv; st.liveMin = true; } } catch (e) { /* nada */ }
+  try { const sv = JSON.parse(lsGet('cadencia-live') || 'null'); if (sv && sv.uid === u.uid && Array.isArray(sv.ex)) { st.live = sv; st.liveMin = !!(stravaRet || irPendiente); /* abre directo en el entreno, salvo si llegas con otro destino */ } } catch (e) { /* nada */ }
   st.ob = null;
   st.view = 'main';
   if (fade) { root.classList.add('app-in'); setTimeout(() => root.classList.remove('app-in'), 1000); }
