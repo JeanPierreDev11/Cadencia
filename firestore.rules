@@ -26,6 +26,9 @@ service cloud.firestore {
               'refCode', 'referidos', 'recompensas', 'codigoUsado'];
     }
 
+    // Beta Abierta (97): true = sin límite gratuito de 3 rutinas / 3 ejercicios propios. Mismo interruptor que BETA_OPEN_ACCESS (js/config.js y functions/index.js).
+    function betaOpenAccess() { return true; }
+
     // Pro vigente según el documento d: isPro y, si son días regalados por referidos (proCaduca, en ms), que no hayan caducado.
     function proVigente(d) {
       return d.get('isPro', false) == true
@@ -105,7 +108,7 @@ service cloud.firestore {
       // Límite gratuito: sin Pro vigente, rutinas y ejercicios propios no pueden pasar de 3 (quien ya tenga más puede mantenerlos o borrar, no añadir).
       allow update: if isOwner(uid)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverFields())
-        && (proVigente(resource.data)
+        && (betaOpenAccess() || proVigente(resource.data)
           || ((request.resource.data.get('rutinas', []).size() <= 3 || request.resource.data.get('rutinas', []).size() <= resource.data.get('rutinas', []).size())
             && (request.resource.data.get('ejPropios', []).size() <= 3 || request.resource.data.get('ejPropios', []).size() <= resource.data.get('ejPropios', []).size())));
 

@@ -66,6 +66,10 @@ const verificarAcceso = (req, fn) => {
 // Pro vigente: isPro y, si son días regalados por referidos (proCaduca), que no hayan caducado.
 const proVigente = (d) => !!d && d.isPro === true && !(Number(d.proCaduca) > 0 && Number(d.proCaduca) <= Date.now());
 const esPro = async (uid) => { const d = await userRef(uid).get(); return d.exists && proVigente(d.data()); };
+// Beta Abierta (97): con true, toda persona con sesión usa las funciones PRO/IA sin suscripción (los límites diarios y globales siguen).
+// isPro no se toca. Mismo interruptor en js/config.js y en firestore.rules (betaOpenAccess). Al terminar la beta: false en los tres.
+const BETA_OPEN_ACCESS = true;
+const canUseProFeatures = (d) => BETA_OPEN_ACCESS || proVigente(d);
 
 /* ------------------------------------------------------------------ */
 /* Cuotas diarias: error de límite estructurado y devolución acotada   */
@@ -290,11 +294,11 @@ exports.ia = onCall({ secrets: [CLAVE], timeoutSeconds: 90, memory: '512MiB', cp
   verificarAcceso(req, 'ia');
   const uid = req.auth.uid, data = req.data || {}, modo = data.modo, dia = hoyMadrid();
   // La IA es de Cadencia Pro. Se comprueba aquí, en el servidor, antes de leer nada de la petición.
-  const pro = await esPro(uid);
+  const pro = await esPro(uid), acceso = BETA_OPEN_ACCESS || pro; // `pro` = PRO real (lo lee la app para isPro); `acceso` = puede usar la IA PRO
   if (modo === 'estado') {
     const [s, u] = await Promise.all([usoRef(uid, dia).get(), db.doc(`users/${uid}`).get()]);
     const uso = s.exists ? s.data() : {};
-    return { quedan: Math.max(0, LIMITE_USUARIO - (uso.n || 0)), limite: LIMITE_USUARIO, pro, libreUsado: !pro && ((Number(uso.plato) || 0) >= 1 || (!!u.exists && u.data().ultimoEscaneo === dia)) };
+    return { quedan: Math.max(0, LIMITE_USUARIO - (uso.n || 0)), limite: LIMITE_USUARIO, pro, libreUsado: !acceso && ((Number(uso.plato) || 0) >= 1 || (!!u.exists && u.data().ultimoEscaneo === dia)) };
   }
   if (modo === 'borrar') { // la app lo llama al borrar la cuenta: elimina los tokens de Strava y los contadores de días ANTERIORES de esta persona
     // Los contadores de HOY no se tocan: si se pudieran borrar, cualquiera reiniciaría sus límites diarios (ia, Coach AI y ajustes de rutina) llamando a esto.
@@ -309,8 +313,8 @@ exports.ia = onCall({ secrets: [CLAVE], timeoutSeconds: 90, memory: '512MiB', cp
   if (modo !== 'plato' && modo !== 'taller') throw new HttpsError('invalid-argument', 'Petición no válida.');
   // Gratis: 1 foto de comida al día. El marcador vive en el contador del servidor (iaUso.plato) y, por compatibilidad con la app, también en users/{uid}.ultimoEscaneo:
   // si alguien borrara y recreara su perfil, el contador del servidor sigue ahí. El Taller sigue siendo solo Pro.
-  const libre = !pro && modo === 'plato';
-  if (!pro && !libre) throw new HttpsError('permission-denied', 'Esta función es de Cadencia Pro.', { codigo: 'pro-requerido' });
+  const libre = !acceso && modo === 'plato';
+  if (!acceso && !libre) throw new HttpsError('permission-denied', 'Esta función es de Cadencia Pro.', { codigo: 'pro-requerido' });
   const miRef = userRef(uid);
   const campoG = libre ? 'nFree' : 'n', topeG = libre ? LIMITE_GLOBAL_FREE : LIMITE_GLOBAL; // las cuentas gratuitas tienen su propio tope global
 
@@ -322,7 +326,7 @@ exports.ia = onCall({ secrets: [CLAVE], timeoutSeconds: 90, memory: '512MiB', cp
     if (libre && ((Number(uso.plato) || 0) >= 1 || (usr.exists && usr.data().ultimoEscaneo === dia))) throw errLimite('Límite diario alcanzado. Escanea sin límites con Cadencia Pro', 'limite-free', 'ia', { usadas: 1, limite: 1, pro: false, upgrade: true });
     usadas = uso.n || 0;
     const total = (g.exists && g.data()[campoG]) || 0;
-    if (usadas >= LIMITE_USUARIO) throw errLimite(`Ya has usado tus ${LIMITE_USUARIO} consultas de IA de hoy. Mañana tendrás otras ${LIMITE_USUARIO}.`, 'ia-limite', 'ia', { usadas, limite: LIMITE_USUARIO, pro, upgrade: !pro });
+    if (usadas >= LIMITE_USUARIO) throw errLimite(`Ya has usado tus ${LIMITE_USUARIO} consultas de IA de hoy. Mañana tendrás otras ${LIMITE_USUARIO}.`, 'ia-limite', 'ia', { usadas, limite: LIMITE_USUARIO, pro, upgrade: !acceso });
     if (total >= topeG) throw errLimite(libre ? 'El escáner gratuito ha llegado a su límite de hoy. Prueba mañana o hazte Pro.' : 'La IA ha llegado a su límite de hoy. Prueba mañana.', 'ia-global', 'ia', { pro, upgrade: libre });
     tx.set(usoRef(uid, dia), { uid, dia, n: usadas + 1, ...(libre ? { plato: (Number(uso.plato) || 0) + 1 } : {}), ultima: FieldValue.serverTimestamp() }, { merge: true });
     tx.set(globalRef(dia), { [campoG]: total + 1 }, { merge: true });
@@ -565,7 +569,7 @@ exports.coach = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory: '2
   if (!/^[\w-]{1,80}$/.test(id)) throw new HttpsError('invalid-argument', 'Petición no válida.');
   const [usr, doc] = await Promise.all([userRef(uid).get(), db.doc(`users/${uid}/entrenos/${id}`).get()]);
   const p = usr.exists ? usr.data() : {};
-  if (!proVigente(p)) throw new HttpsError('permission-denied', 'El Coach AI es de Cadencia Pro.', { codigo: 'pro-requerido' });
+  if (!canUseProFeatures(p)) throw new HttpsError('permission-denied', 'El Coach AI es de Cadencia Pro.', { codigo: 'pro-requerido' });
   if (!doc.exists) throw new HttpsError('failed-precondition', 'No encontramos ese entreno. Actualiza la app y prueba otra vez.');
   const w = doc.data();
   if (Number.isFinite(Number(w.aiNota)) && w.aiDemo !== true) return devolverCoach(w); // ya analizado: no se gasta nada
@@ -763,7 +767,7 @@ exports.ajustarRutina = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, me
   const uid = req.auth.uid, data = req.data || {}, dia = hoyMadrid();
   const usr = await userRef(uid).get();
   const p = usr.exists ? usr.data() : {};
-  const pro = proVigente(p), limite = pro ? LIMITE_AJUSTES_PRO : LIMITE_AJUSTES_FREE;
+  const pro = canUseProFeatures(p), limite = pro ? LIMITE_AJUSTES_PRO : LIMITE_AJUSTES_FREE;
   if (data.modo === 'estado') { // cuántos ajustes le quedan hoy (no gasta ninguno)
     const s = await usoRef(uid, dia).get();
     const usadas = Math.min(limite, (s.exists && Number(s.data().rutina)) || 0);
@@ -854,7 +858,7 @@ exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory
   const uid = req.auth.uid, data = req.data || {}, dia = hoyMadrid();
   const usr = await userRef(uid).get();
   const p = usr.exists ? usr.data() : {};
-  if (!proVigente(p)) throw new HttpsError('permission-denied', 'El chat con Cadencia Coach durante el entreno es de Cadencia Pro.', { codigo: 'pro-requerido' });
+  if (!canUseProFeatures(p)) throw new HttpsError('permission-denied', 'El chat con Cadencia Coach durante el entreno es de Cadencia Pro.', { codigo: 'pro-requerido' });
   const mensaje = txtAj(data.mensaje, 500);
   if (mensaje.length < 2) throw new HttpsError('invalid-argument', 'Escribe tu pregunta.');
   const historial = (Array.isArray(data.historial) ? data.historial : []).slice(-6).map((m) => ({ quien: m && m.r === 'c' ? 'coach' : 'persona', texto: txtAj(m && m.t, 500) })).filter((m) => m.texto);
