@@ -2,6 +2,15 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.3', fecha: '2026-12-08',
+    es: [
+      'Animación de inicio afinada: «CADENCIA» se lee un instante, las letras se meten en la C, que salta en el centro; luego se funde el fondo dejando ver la app y la C desaparece. 3 segundos exactos.',
+    ],
+    fr: [
+      "Animation d'ouverture affinée : « CADENCIA » se lit un instant, les lettres rentrent dans le C, qui rebondit au centre ; puis le fond s'efface sur l'app et le C disparaît. 3 secondes pile.",
+    ],
+  },
+  {
     v: '2.2', fecha: '2026-12-08',
     es: [
       'Nueva animación de inicio: «Cadencia» se escribe con la C del logo, las letras se meten dentro de la C, que queda sola en el centro y da un salto; 3 segundos exactos.',
