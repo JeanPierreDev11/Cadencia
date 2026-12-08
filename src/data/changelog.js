@@ -2,6 +2,15 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.2', fecha: '2026-12-08',
+    es: [
+      'Nueva animación de inicio: «Cadencia» se escribe con la C del logo, las letras se meten dentro de la C, que queda sola en el centro y da un salto; 3 segundos exactos.',
+    ],
+    fr: [
+      "Nouvelle animation d'ouverture : « Cadencia » s'écrit avec le C du logo, les lettres rentrent dans le C, qui reste seul au centre et fait un rebond ; 3 secondes pile.",
+    ],
+  },
+  {
     v: '2.1', fecha: '2026-12-08',
     es: [
       'Animación de inicio más limpia: «CADENCIA» más grande se cierra en el logo, que da un único salto; dura siempre 3 segundos, sin parpadeos ni bucles.',

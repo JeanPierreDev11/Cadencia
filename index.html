@@ -58,14 +58,16 @@
 </head>
 <body>
   <div class="boot" id="boot" aria-hidden="true">
-    <span class="boot-word">CADENCIA</span>
-    <svg class="boot-mark" viewBox="0 0 64 64" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>
+    <div class="boot-word"><svg class="boot-mark" viewBox="0 0 64 64" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg><span class="boot-rest"><span>adencia</span></span></div>
   </div>
   <div id="root" aria-live="polite"></div>
   <script>
-    // Splash: la app se pinta DETRÁS (incluido un entreno en curso). Temporizador fijo arrancado una sola vez: a los 2,7 s (y con #root ya pintado) fundido de 300 ms y fuera del DOM → 3 s exactos.
+    // Splash: la app se pinta DETRÁS (incluido un entreno en curso). Temporizador fijo arrancado una sola vez: a los 2,7 s (y con #root ya pintado) fundido de 300 ms y fuera del DOM → 3,0 s exactos.
     (function () {
       var b = document.getElementById('boot'), r = document.getElementById('root');
+      // Ancho real de «adencia» (y otra vez cuando llega Archivo) para que se meta entera en la C y la C acabe en el centro exacto.
+      var t = b.querySelector('.boot-rest > span'), medir = function () { b.style.setProperty('--w', t.offsetWidth + 'px'); };
+      medir(); if (document.fonts) document.fonts.ready.then(medir);
       var quieto = false; try { quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* nada */ }
       var minimo = new Promise(function (ok) { setTimeout(ok, quieto ? 0 : 2700); });
       var lista = new Promise(function (ok) { new MutationObserver(function (m, o) { o.disconnect(); ok(); }).observe(r, { childList: true }); });
