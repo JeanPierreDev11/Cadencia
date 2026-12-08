@@ -20,6 +20,14 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 
 Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y ofuscado, genera `sw.js`), `npm run deploy`.
 
+## Despliegue
+
+`git push origin main` despliega solo mediante GitHub Actions (no hace falta `firebase deploy`):
+- `publicar-web.yml` → compila y publica en Firebase Hosting (https://cadenciafit.app) si cambió la web (`index.html`, `js/`, `css/`, `src/`, `public/`, `package*.json`, `vite.config.js`, `firebase.json`).
+- `desplegar-ia.yml` → Cloud Functions + reglas de Firestore/Storage si cambió `functions/`, `firestore.rules`, `storage.rules` o `firebase.json`.
+
+El comando `/deploy` (`.claude/commands/deploy.md`) hace la auditoría ES/FR, `npm run build`, changelog, commit y push. Seguimiento en https://github.com/JeanPierreDev11/Cadencia/actions.
+
 ## Internacionalización ES / FR
 
 Dos capas, ambas obligatorias:
