@@ -30,13 +30,15 @@ Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y 
 
 `functions/estadisticas.js` (cálculo puro, prueba: `node scripts/prueba-estadisticas.mjs`) + en `functions/index.js`:
 - `dailyDiscordReport`: cada día a las 21:00 (Europe/Madrid) envía al webhook un embed con totales, nuevos, activos 7 días, sexo, entrenos, antigüedad media y top 3 ejercicios. Lee Firebase Auth (`listUsers`: alta y última actividad de cuentas antiguas), `users` y todos los `entrenos`.
-- `discordStatsEndpoint` (HTTPS): con `x-admin-key: <ADMIN_STATS_KEY>` (o `?key=`) envía el informe al instante; con `?format=csv` descarga `uid_corto, fecha_registro, dias_registrado, sexo, entrenos_totales, ultimo_entreno, idioma, plan`. Para usarlo como Interactions Endpoint de Discord (`/stats`), poner la Public Key de la aplicación en `DISCORD_APP_PUBLIC_KEY` y la URL de la función en el Developer Portal.
+- `discordStatsEndpoint` (HTTPS): con `x-admin-key: <ADMIN_STATS_KEY>` (o `?key=`) envía el informe al instante; con `?format=csv` descarga `uid_corto, fecha_registro, dias_registrado, sexo, entrenos_totales, ultimo_entreno, idioma, plan`.
+- `discordInteractions` (Interactions Endpoint de Discord, `/stats`): URL https://europe-west1-cadencia-11cb6.cloudfunctions.net/discordInteractions (ponerla en Developer Portal → General Information → Interactions Endpoint URL). Verifica Ed25519 con el secreto `DISCORD_PUBLIC_KEY`, responde `type 5` y guarda un documento temporal en `discordJobs`; `discordStatsJob` (trigger) calcula con `STATS.informeStats` y edita `@original` (tabla ```text``` o `cadencia-stats.csv` si `formato:csv` o > 1900 caracteres). Opciones: `campos` (alias es/en: nombre, sexo, edad, entrenos, registro, ultima_actividad, email, peso, altura, objetivo, idioma, plan, uid, dias, ultimo_entreno), `filtro_sexo`, `ordenar_por`, `formato`. Registrar el comando: `DISCORD_APP_ID=… DISCORD_BOT_TOKEN=… node functions/register-discord-commands.js` (solo administradores del servidor: puede mostrar nombre y correo).
 - La app guarda en `users/{uid}` `lastActiveAt` (día `YYYY-MM-DD`, una vez al día) y `createdAt` si falta.
 
 Secretos (crear ANTES del push: si falta uno, falla el despliegue de todas las functions):
 ```
 firebase functions:secrets:set DISCORD_STATS_WEBHOOK_URL --project cadencia-11cb6   # URL del webhook del canal privado
 firebase functions:secrets:set ADMIN_STATS_KEY --project cadencia-11cb6             # token largo aleatorio
+firebase functions:secrets:set DISCORD_PUBLIC_KEY --project cadencia-11cb6          # Public Key de la aplicación de Discord
 ```
 Uso: `curl -H "x-admin-key: $KEY" https://europe-west1-cadencia-11cb6.cloudfunctions.net/discordStatsEndpoint` (añade `?format=csv -o usuarios.csv` para el CSV).
 

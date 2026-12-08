@@ -1469,12 +1469,12 @@ async function leerEstadisticas() {
   const auth = [];
   let token;
   do { const r = await getAuth().listUsers(1000, token); auth.push(...r.users); token = r.pageToken; } while (token);
-  const perfiles = new Map((await db.collection('users').select('sexo', 'lang', 'isPro', 'proPlan', 'proCaduca', 'createdAt', 'creado', 'lastActiveAt').get()).docs.map((d) => [d.id, d.data()]));
+  const perfiles = new Map((await db.collection('users').select('sexo', 'lang', 'isPro', 'proPlan', 'proCaduca', 'createdAt', 'creado', 'lastActiveAt', 'nombre', 'apellidos', 'usuario', 'email', 'edad', 'fechaNac', 'pesoKg', 'alturaCm', 'objetivos').get()).docs.map((d) => [d.id, d.data()]));
   // shortcut: lee todos los entrenos en cada informe (bien con miles); con cientos de miles, guardar contadores agregados.
   const entrenos = (await db.collectionGroup('entrenos').select('fecha', 'ejercicios').get()).docs
     .filter((d) => d.ref.parent.parent && d.ref.parent.parent.parent.id === 'users')
     .map((d) => ({ uid: d.ref.parent.parent.id, fecha: d.get('fecha'), ejercicios: d.get('ejercicios') }));
-  const usuarios = auth.map((u) => ({ uid: u.uid, perfil: perfiles.get(u.uid) || null, authCreado: u.metadata.creationTime, authActivo: u.metadata.lastRefreshTime || u.metadata.lastSignInTime }));
+  const usuarios = auth.map((u) => ({ uid: u.uid, perfil: perfiles.get(u.uid) || null, authCreado: u.metadata.creationTime, authActivo: u.metadata.lastRefreshTime || u.metadata.lastSignInTime, email: u.email || '' }));
   return STATS.calcular(usuarios, entrenos, { plan: planStats });
 }
 
@@ -1491,11 +1491,11 @@ exports.dailyDiscordReport = onSchedule({ schedule: '0 21 * * *', timeZone: 'Eur
 });
 
 const mismoToken = (a, b) => { const h = (x) => require('crypto').createHash('sha256').update(String(x)).digest(); return !!a && !!b && require('crypto').timingSafeEqual(h(a), h(b)); };
-const firmaDiscordOk = (req) => {
+const firmaDiscordOk = (req, clave = DISCORD_APP_PUBLIC_KEY) => {
   const sig = req.get('x-signature-ed25519'), ts = req.get('x-signature-timestamp');
-  if (!DISCORD_APP_PUBLIC_KEY || !sig || !ts || !req.rawBody) return false;
+  if (!clave || !sig || !ts || !req.rawBody) return false;
   try {
-    const key = require('crypto').createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(DISCORD_APP_PUBLIC_KEY, 'hex')]), format: 'der', type: 'spki' });
+    const key = require('crypto').createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(String(clave).trim(), 'hex')]), format: 'der', type: 'spki' });
     return require('crypto').verify(null, Buffer.concat([Buffer.from(ts), req.rawBody]), key, Buffer.from(sig, 'hex'));
   } catch (_) { return false; }
 };
@@ -1525,5 +1525,52 @@ exports.discordStatsEndpoint = onRequest({ secrets: [DISCORD_STATS, ADMIN_STATS_
   } catch (e) {
     console.error(`[stats] error: ${String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[url]')}`);
     return res.status(500).send('error');
+  }
+});
+
+/* ---------- /stats con columnas a elegir (Interactions Endpoint de Discord) ---------- */
+const DISCORD_PUBLIC_KEY = defineSecret('DISCORD_PUBLIC_KEY'); // Public Key de la aplicación (Developer Portal → General Information)
+const opcionesDe = (i) => Object.fromEntries(((i.data && i.data.options) || []).map((o) => [o.name, o.value]));
+
+// Discord corta a los 3 s: se responde «pensando…» (type 5) y el cálculo va en statsJob, disparado por un documento
+// temporal en discordJobs (solo servidor). En Cloud Functions v2 la CPU se congela tras responder, así que no se calcula aquí.
+exports.discordInteractions = onRequest({ secrets: [DISCORD_PUBLIC_KEY], memory: '256MiB', timeoutSeconds: 10, maxInstances: 2 }, async (req, res) => {
+  if (req.method !== 'POST' || !firmaDiscordOk(req, DISCORD_PUBLIC_KEY.value())) return res.status(401).send('firma no válida');
+  const i = req.body || {};
+  if (i.type === 1) return res.json({ type: 1 });
+  if (i.type === 2 && i.data && i.data.name === 'stats') {
+    try {
+      await db.collection('discordJobs').add({ appId: String(i.application_id), token: String(i.token), opciones: opcionesDe(i), creado: FieldValue.serverTimestamp() });
+      return res.json({ type: 5 });
+    } catch (e) {
+      console.error(`[stats] no se pudo encolar /stats: ${String((e && e.message) || e)}`);
+      return res.json({ type: 4, data: { content: 'Error al preparar las estadísticas', flags: 64 } });
+    }
+  }
+  return res.json({ type: 4, data: { content: 'Comando no reconocido', flags: 64 } });
+});
+
+exports.discordStatsJob = onDocumentCreated({ document: 'discordJobs/{id}', memory: '512MiB', timeoutSeconds: 120, retry: false }, async (event) => {
+  const job = event.data && event.data.data();
+  if (!job) return;
+  const url = `https://discord.com/api/v10/webhooks/${encodeURIComponent(job.appId)}/${encodeURIComponent(job.token)}/messages/@original`;
+  let body;
+  try {
+    const { contenido, csv } = STATS.informeStats(await leerEstadisticas(), job.opciones || {});
+    const payload = { content: contenido, allowed_mentions: { parse: [] } };
+    if (csv) {
+      body = new FormData();
+      body.append('payload_json', JSON.stringify({ ...payload, attachments: [{ id: 0, filename: 'cadencia-stats.csv' }] }));
+      body.append('files[0]', new Blob([csv], { type: 'text/csv; charset=utf-8' }), 'cadencia-stats.csv');
+    } else body = JSON.stringify(payload);
+  } catch (e) {
+    console.error(`[stats] /stats falló: ${String((e && e.message) || e)}`);
+    body = JSON.stringify({ content: 'Error al calcular las estadísticas' });
+  }
+  try {
+    const r = await fetch(url, { method: 'PATCH', body, headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined });
+    if (!r.ok) console.error(`[stats] Discord respondió ${r.status} al editar /stats: ${(await r.text()).slice(0, 300)}`);
+  } finally {
+    await event.data.ref.delete().catch(() => {}); // el token de la interacción no se queda guardado
   }
 });
