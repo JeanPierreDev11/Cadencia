@@ -50,6 +50,12 @@ Estética industrial oscura, sin sombras y esquinas casi rectas.
   - Calculadora de discos con memoria persistente (`localStorage` `cadencia-discos`); todos los discos descartados por defecto; solo visible en ejercicios con discos.
   - Maniquí 3D: al cerrarlo, liberar WebGL (`dispose` de geometrías, materiales, texturas y renderer + `forceContextLoss`). Todo visor 3D nuevo debe hacer lo mismo.
 
+## Documentación y Contexto (`contexto/`)
+
+- `contexto/` guarda los documentos históricos de diseño, identidad de marca (`brand-ui.md`), especificaciones y notas de evolución del proyecto.
+- Es solo documentación de referencia: **no** se incluye en compilaciones ni es código fuente activo (el código real vive en `js/`, `src/` y `functions/`).
+- Consúltala solo para verificar decisiones de marca, copy o reglas de negocio históricas, o cuando el usuario pida revisar algún documento de esa carpeta.
+
 ## Reglas obligatorias para cualquier cambio
 
 1. **Todo texto visible nuevo va en `es` y `fr`** (ver Internacionalización). Nada de textos solo en español.
