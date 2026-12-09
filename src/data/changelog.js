@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.15', fecha: '2026-12-09',
+    es: ['Desliza el dedo a los lados para cambiar entre Inicio, Entreno, Nutrición y Forma física; en Perfil, desliza hacia la derecha para volver.'],
+    fr: ["Fais glisser ton doigt sur les côtés pour passer entre Accueil, Séance, Nutrition et Forme physique ; dans le Profil, glisse vers la droite pour revenir."],
+  },
+  {
     v: '2.14', fecha: '2026-12-09',
     es: ['Perfil: «Invita a tus amigos» pasa a ser «Invita a un compañero de entreno», con un botón para compartir el enlace de Cadencia mientras la BETA es gratuita.'],
     fr: ["Profil : « Invite tes amis » devient « Invite un partenaire d'entraînement », avec un bouton pour partager le lien de Cadencia tant que la BÊTA est gratuite."],
