@@ -1914,10 +1914,11 @@ async function entrarApp(u, { fade = false } = {}) {
   else if (irPendiente) { const d = irPendiente; irPendiente = null; st.tab = d.tab; lsSet('cadencia-tab', d.tab); if (d.hoja === 'peso') st.pesoSheet = true; render(); }
   R.mantener();
   if (!st.profile.refCode) api.miCodigo().then((r) => { if (st.profile) st.profile.refCode = r.refCode; }).catch(() => { /* se pedirá al abrir «Invita a tus amigos» */ });
+  AV.contar('ape'); // una entrada a la app (para el aviso de Ko-fi)
   if (!llegoConDestino) { R.preguntar(); avisoEvaluar(); } // avisoEvaluar después: si salta la de recordatorios, la suya gana
 }
 
-// Aviso de Ko-fi (js/avisos.js) al entrar en Inicio: 1,2 s después, sin entreno en vivo, sin teclado ni otra hoja abierta.
+// Aviso de Ko-fi (js/avisos.js) al entrar en Inicio, si ya toca: 1,2 s después, sin entreno en vivo, sin teclado ni otra hoja abierta.
 function avisoEvaluar() {
   setTimeout(() => {
     const foco = document.activeElement;

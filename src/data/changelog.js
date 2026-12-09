@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.18', fecha: '2026-12-09',
+    es: ['Si pulsas «Omitir de momento» en «Tu opinión», te lo volvemos a preguntar en tu siguiente entreno.', 'El aviso para apoyar Cadencia en Ko-fi sale de vez en cuando: cada pocos entrenos o entradas a la app.'],
+    fr: ["Si tu appuies sur « Passer pour l'instant » dans « Ton avis », on te le redemande à ta prochaine séance.", "Le rappel pour soutenir Cadencia sur Ko-fi s'affiche de temps en temps : toutes les quelques séances ou ouvertures de l'app."],
+  },
+  {
     v: '2.17', fecha: '2026-12-09',
     es: ['El aviso de cada 14 días ya no reabre el cuestionario inicial. «Tu opinión» sale al terminar tu primer entreno y después cada 4 entrenos o 10 días, y nunca a la vez que el aviso de Ko-fi.'],
     fr: ["Le rappel tous les 14 jours ne rouvre plus le questionnaire initial. « Ton avis » s'affiche à la fin de ta première séance, puis toutes les 4 séances ou tous les 10 jours, et jamais en même temps que le rappel Ko-fi."],

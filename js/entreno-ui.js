@@ -2615,8 +2615,8 @@ function ejerciciosNuevos(L, ejs) {
 }
 // Cuestionario opcional post-entreno de la beta (64): 5 preguntas sí/no, todas opcionales (se pueden desmarcar) con una explicación breve opcional.
 // Va el último de la cadena de hojas (tras «Tu rutina», «Compartir Entreno» y el resumen Pro). «OMITIR DE MOMENTO» siempre visible.
-// Frecuencia (editar aquí): sale en el primer entreno completado y, tras ENVIAR u OMITIR (o cerrar la hoja), vuelve en el PE_CADA-ésimo entreno
-// completado o cuando pasen PE_DIAS días (lo que ocurra antes). Tiene prioridad sobre el aviso de Ko-fi (que queda para otro momento).
+// Frecuencia (editar aquí): sale en el primer entreno completado. Tras OMITIR (o cerrar la hoja) vuelve en el siguiente entreno completado;
+// tras ENVIAR, en el PE_CADA-ésimo entreno completado o cuando pasen PE_DIAS días (lo que ocurra antes). Tiene prioridad sobre el aviso de Ko-fi (que queda para otro momento).
 const PE_CADA = 4;
 const PE_DIAS = 10;
 const PE_CLAVE = (uid) => 'cadencia-pe-freq-' + uid; // localStorage por usuario: { a: 'envio' | 'omitir', t: ms, n: entrenos completados desde entonces }
@@ -2626,7 +2626,8 @@ function peDecidir(est, ahora) {
   if (!est || (est.a !== 'envio' && est.a !== 'omitir') || !Number.isFinite(est.t)) return { mostrar: true, est: est || null };
   const dias = (ahora - est.t) / PE_DIA_MS;
   if (dias < 0) return { mostrar: true, est: null }; // reloj raro (fecha futura): se ignora el estado
-  const n = Math.max(0, Math.floor(Number(est.n) || 0)); // entrenos completados sin cuestionario desde la última vez
+  if (est.a === 'omitir') return { mostrar: true, est };
+  const n = Math.max(0, Math.floor(Number(est.n) || 0)); // entrenos completados sin cuestionario desde el último envío
   if (n + 1 >= PE_CADA || dias >= PE_DIAS) return { mostrar: true, est };
   return { mostrar: false, est: { ...est, n: n + 1 } }; // este entreno cuenta como uno completado sin cuestionario
 }
@@ -2771,7 +2772,8 @@ async function liveFinish() {
     // «Compartir Entreno» se abre solo SIN Pro. Con Pro manda «Entreno guardado» (st.resumen): desde ahí se comparte, mejor con la nota del Coach AI ya pedida.
     if (!editado && nSets > 0 && !st.resumen) st.compartir = { id: o.id, i: 0, fondo: 'oscuro', menu: false, ...(prs.length ? { modo: 'pr', prs: tarjetasPR(prs), pr: 0 } : {}) }; // con récord nuevo, abre en «Récord (PR)»
     if (!editado) { const rn = ejerciciosNuevos(L, ejs); if (rn) st.rutNuevos = { ...rn, busy: false, msg: '' }; } // va ANTES que «Compartir» (primero de la cadena de hojas): ejercicios añadidos hoy → ¿a la rutina?
-    if (!editado && nSets > 0 && postEntToca()) { st.postEnt = postEntNuevo(); AV.marcar(st, api, { lastAnyModalShownAt: Date.now() }); }
+    if (!editado && nSets > 0) AV.contar('ent');
+    if (!editado && nSets > 0 && postEntToca()) st.postEnt = postEntNuevo();
     else if (!editado && AV.tocaKofi(st, api)) st.aviso = 'kofi'; // nunca los dos en el mismo entreno; va al final de la cadena de hojas
     // «Tu opinión» (cuestionario de la beta) o Ko-fi: el último de la cadena de hojas, tras «Tu rutina», Compartir y el resumen Pro
     render(); window.scrollTo(0, 0);

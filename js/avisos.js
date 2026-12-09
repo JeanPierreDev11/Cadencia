@@ -1,36 +1,42 @@
-// Aviso periódico no intrusivo de apoyo en Ko-fi (cada 21 días, 60 si ya pulsó). El cuestionario de opinión post-entreno («Tu opinión») vive en entreno-ui.js.
-// Fechas en ms. Se guardan en localStorage (`cadencia-avisos`) y en el perfil (`avisos`); al leer se queda la más reciente de cada una.
+// Aviso de apoyo en Ko-fi. Sale cada 2-5 entrenos completados o cada 6-10 entradas a la app (cifras al azar, nuevas tras cada aviso),
+// lo que llegue antes. Nunca en el mismo entreno que «Tu opinión» (entreno-ui.js) ni encima de otra hoja.
+// Contadores en este móvil (`cadencia-avisos`); la fecha del último aviso y del clic se copian al perfil (`avisos`).
 import { APOYO_URL } from './config.js';
-const K = 'cadencia-avisos', DIA = 864e5;
-export const CLAVES = ['lastKofiPromptAt', 'kofiClickedAt', 'lastAnyModalShownAt'];
+const K = 'cadencia-avisos';
+export const ENTRENOS = [2, 5], APERTURAS = [6, 10]; // editar aquí
 
-export function leer(perfil) {
-  let local = {};
-  try { local = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { /* vacío */ }
-  const remoto = (perfil && perfil.avisos) || {}, f = {};
-  CLAVES.forEach((k) => { const v = Math.max(+local[k] || 0, +remoto[k] || 0); if (v) f[k] = v; });
+const azar = ([a, b], rnd = Math.random) => a + Math.floor(rnd() * (b - a + 1));
+export const nuevoCiclo = (rnd) => ({ ent: 0, entMeta: azar(ENTRENOS, rnd), ape: 0, apeMeta: azar(APERTURAS, rnd) });
+// Puro: ¿se ha llegado a alguna de las dos metas?
+export const debeKofi = (c) => c.ent >= c.entMeta || c.ape >= c.apeMeta;
+
+function leer() {
+  let f = {};
+  try { f = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { /* vacío */ }
+  const c = f.ciclo;
+  if (!c || !(c.entMeta >= ENTRENOS[0] && c.entMeta <= ENTRENOS[1]) || !(c.apeMeta >= APERTURAS[0] && c.apeMeta <= APERTURAS[1])) f.ciclo = nuevoCiclo();
   return f;
 }
-export function marcar(st, api, cambios) {
-  const f = { ...leer(st.profile), ...cambios };
-  try { localStorage.setItem(K, JSON.stringify(f)); } catch (e) { /* sin almacenamiento */ }
-  if (st.profile && st.user) { st.profile.avisos = f; api.saveProfile(st.user.uid, { avisos: f }).catch(() => { /* queda en este móvil */ }); }
-}
+function guardar(f) { try { localStorage.setItem(K, JSON.stringify(f)); } catch (e) { /* sin almacenamiento */ } }
 
-// Puro: ¿toca Ko-fi? `alta` = ms del registro; `entrenos` = nº de entrenos guardados.
-export function debeKofi(f, { ahora, alta, entrenos }) {
-  if (!alta || ahora - (f.lastAnyModalShownAt || 0) < 2 * DIA) return false; // anti-spam global: 48 h entre avisos
-  const recurrente = entrenos >= 3 || ahora - alta >= 5 * DIA;
-  return recurrente && (!f.lastKofiPromptAt || ahora - f.lastKofiPromptAt >= 21 * DIA) && (!f.kofiClickedAt || ahora - f.kofiClickedAt >= 60 * DIA);
+// Suma un entreno completado ('ent') o una entrada a la app ('ape').
+export function contar(campo) { const f = leer(); f.ciclo[campo] = (f.ciclo[campo] || 0) + 1; guardar(f); }
+
+export function marcar(st, api, cambios) {
+  const f = { ...leer(), ...cambios };
+  guardar(f);
+  if (st.profile && st.user) {
+    const avisos = { lastKofiPromptAt: f.lastKofiPromptAt || 0, kofiClickedAt: f.kofiClickedAt || 0 };
+    st.profile.avisos = avisos; api.saveProfile(st.user.uid, { avisos }).catch(() => { /* queda en este móvil */ });
+  }
 }
-// Si toca Ko-fi lo da por mostrado y devuelve true.
+// Si toca Ko-fi lo da por mostrado (empieza un ciclo nuevo) y devuelve true.
 export function tocaKofi(st, api) {
-  if (!st.profile || !String(APOYO_URL || '').trim()) return false;
-  const ahora = Date.now(), alta = Date.parse(st.profile.createdAt || st.profile.fechaInicio || '') || 0;
-  if (!debeKofi(leer(st.profile), { ahora, alta, entrenos: st.workouts.length })) return false;
-  marcar(st, api, { lastKofiPromptAt: ahora, lastAnyModalShownAt: ahora });
+  if (!String(APOYO_URL || '').trim() || !debeKofi(leer().ciclo)) return false;
+  marcar(st, api, { ciclo: nuevoCiclo(), lastKofiPromptAt: Date.now() });
   return true;
 }
+
 export function kofiHTML(url, icono) {
   return `<div class="sheet-back" data-act="av-luego"></div>
     <div class="sheet short paywall aviso-sheet" role="dialog" aria-modal="true" aria-label="¿Te está gustando Cadencia?">
