@@ -58,20 +58,20 @@
 </head>
 <body>
   <div class="boot" id="boot" aria-hidden="true">
-    <div class="boot-word"><svg class="boot-mark" viewBox="0 0 64 64" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg><span class="boot-rest"><span>ADENCIA</span></span></div>
+    <div class="boot-word"><span class="boot-mark"><svg viewBox="0 0 512 512"><rect width="512" height="512" rx="102" fill="#F2BE1A"/><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(76 76) scale(5.5) translate(6.8 0) skewX(-12)"/></svg></span><span class="boot-rest"><span><span style="--i:6">A</span><span style="--i:5">D</span><span style="--i:4">E</span><span style="--i:3">N</span><span style="--i:2">C</span><span style="--i:1">I</span><span style="--i:0">A</span></span></span></div>
   </div>
   <div id="root" aria-live="polite"></div>
   <script>
-    // Splash: la app se pinta DETRÁS (incluido un entreno en curso). Temporizador fijo arrancado una sola vez: a los 2,65 s (y con #root ya pintado) fuera el fondo (200 ms), luego la C (150 ms) y fuera del DOM → 3,0 s exactos.
+    // Splash: la app se pinta DETRÁS (incluido un entreno en curso). Temporizador fijo arrancado una sola vez: a los 2,2 s (y con #root ya pintado) fundido de 800 ms y fuera del DOM → 3,0 s exactos.
     (function () {
       var b = document.getElementById('boot'), r = document.getElementById('root');
       // Ancho real de «ADENCIA» (y otra vez cuando llega Archivo) para que se meta entera en la C y la C acabe en el centro exacto.
       var t = b.querySelector('.boot-rest > span'), medir = function () { b.style.setProperty('--w', t.offsetWidth + 'px'); };
       medir(); if (document.fonts) document.fonts.ready.then(medir);
       var quieto = false; try { quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* nada */ }
-      var minimo = new Promise(function (ok) { setTimeout(ok, quieto ? 0 : 2650); });
+      var minimo = new Promise(function (ok) { setTimeout(ok, quieto ? 0 : 2200); });
       var lista = new Promise(function (ok) { new MutationObserver(function (m, o) { o.disconnect(); ok(); }).observe(r, { childList: true }); });
-      Promise.all([minimo, lista]).then(function () { b.classList.add('fin'); setTimeout(function () { b.remove(); }, quieto ? 0 : 350); });
+      Promise.all([minimo, lista]).then(function () { b.classList.add('fin'); setTimeout(function () { b.remove(); }, quieto ? 0 : 800); });
     })();
   </script>
   <div id="toast" class="toast" role="status" hidden></div>

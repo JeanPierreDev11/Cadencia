@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.11', fecha: '2026-12-09',
+    es: ['Nueva animación al abrir la app: «ADENCIA» se esconde dentro de la C, que da un pequeño salto y deja paso a la app.'],
+    fr: ["Nouvelle animation à l'ouverture de l'app : « ADENCIA » se cache dans le C, qui fait un petit saut avant de laisser place à l'app."],
+  },
+  {
     v: '2.10', fecha: '2026-12-09',
     es: ['Nuevos enlaces a Instagram, TikTok y YouTube de Cadencia al pie de la portada, de la bienvenida y de Perfil.'],
     fr: ["Nouveaux liens vers Instagram, TikTok et YouTube de Cadencia en bas de la page d'accueil, de l'écran de bienvenue et du Profil."],

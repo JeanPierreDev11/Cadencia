@@ -74,17 +74,32 @@ a { color: var(--accent-text); }
 .small { font-size: 13px; }
 
 /* ---------- arranque ---------- */
-/* Splash: secuencia única de 3 s sin bucles. 0–0,6 s «[C]ADENCIA» quieto; 0,6–2,2 s «ADENCIA» se mete en la C (máscara: ancho medido --w → 0 con el texto pegado a la derecha) y la C queda centrada sola; 2,2–2,65 s salto; 2,65 s .fin = fondo fuera (200 ms) y luego la C (150 ms) (index.html). Encima de #root para que la app ya esté lista debajo. */
-.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #000000; transition: background-color .2s ease; }
-.boot-word { display: flex; align-items: baseline; font-family: var(--f); font-weight: 800; letter-spacing: .04em; font-size: clamp(2.8rem, 11.5vw, 4.4rem); line-height: 1; color: var(--ink); white-space: nowrap; }
-/* La C ocupa 48/64 del viewBox (y 8→56): .93em de alto → trazo de .70em = altura de mayúscula de Archivo 800 (medida); top .12em baja el borde inferior (y=56) justo a la línea base; márgenes ±.03em compensan que el trazo inclinado no está centrado en el viewBox (la C sola acaba en el centro exacto). */
-.boot-mark { position: relative; top: .12em; width: .93em; height: .93em; margin: 0 .03em 0 -.03em; flex: none; color: var(--accent-text); animation: bootPop .45s ease-in-out 2.2s 1 forwards; }
-.boot-rest { display: flex; justify-content: flex-end; max-width: var(--w, 6em); overflow: hidden; animation: bootIn 1.6s cubic-bezier(.22, 1, .36, 1) .6s 1 forwards; }
-.boot-rest > span { flex: none; }
-.boot.fin { background-color: transparent; pointer-events: none; }
-.boot.fin .boot-word { opacity: 0; transition: opacity .15s ease .2s; }
-@keyframes bootIn { to { max-width: 0; } }
-@keyframes bootPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+/* Splash de 3,0 s, igual que la composición CadenciaSplash de cadencia-promo (src/Splash.tsx):
+   0–0,23 s entra «[C] ADENCIA» · 0,4–1,5 s las letras se esconden por el borde de la C (la última primero, 50 ms entre
+   letras; máscara overflow) y la C va al centro (--w = ancho medido de ADENCIA) · 1,5–2,2 s salto 1 → 1,14 → 0,96 → 1
+   (curva sacada del muelle mass 1 / stiffness 220 / damping 11) con destello amarillo · 2,2 s .fin = fundido de 0,8 s
+   hacia la app, que ya está pintada debajo (index.html). */
+.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, var(--surface) 0%, var(--bg) 55%); transition: opacity .8s cubic-bezier(.65, 0, .35, 1); }
+.boot-word { display: flex; align-items: center; font-family: var(--f); font-weight: 800; letter-spacing: -.035em; font-size: clamp(2.6rem, 10.5vw, 4.4rem); line-height: 1; color: var(--ink); white-space: nowrap;
+  animation: bootIn .23s cubic-bezier(.22, 1, .36, 1) both, bootMove 1.1s cubic-bezier(.65, 0, .35, 1) .4s both; }
+.boot-mark { position: relative; width: 1em; height: 1em; flex: none; z-index: 1; animation: bootPop .7s 1.5s both; }
+.boot-mark svg { display: block; width: 100%; height: 100%; }
+.boot-mark::before { content: ""; position: absolute; inset: -.9em; z-index: -1; opacity: 0; background: radial-gradient(circle, rgba(242, 190, 26, .45) 0%, rgba(242, 190, 26, .12) 35%, transparent 65%); animation: bootFlash .6s 1.5s both; }
+.boot-rest { overflow: hidden; padding-left: .2em; }
+.boot-rest > span { display: flex; }
+.boot-rest > span > span { display: inline-block; animation: bootOut .8s cubic-bezier(.65, 0, .35, 1) calc(.4s + var(--i) * .05s) both; }
+.boot.fin { opacity: 0; pointer-events: none; }
+@keyframes bootIn { from { opacity: 0; scale: .96; } }
+@keyframes bootMove { to { translate: calc((var(--w, 0px) + .2em) / 2) 0; } }
+@keyframes bootOut { to { translate: calc(-1 * (var(--w, 0px) + .35em)) 0; } }
+@keyframes bootPop {
+  0% { transform: scale(1); animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  19% { transform: scale(1.14); animation-timing-function: ease-in-out; }
+  52% { transform: scale(.96); animation-timing-function: ease-in-out; }
+  86% { transform: scale(1.011); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1); }
+}
+@keyframes bootFlash { 17% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- contenedor ---------- */
 .screen { max-width: 520px; margin: 0 auto; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 28px); min-height: 100dvh; display: flex; flex-direction: column; }
@@ -949,7 +964,6 @@ details.comp { border: 1px solid var(--bd); border-radius: 2px; }
 .profile-svg .area { fill: var(--accent); }
 .profile-svg .road { stroke: #000; opacity: .55; }
 .auth-card { border-top: 1px solid var(--line); border-bottom: 0; padding: 22px 0 8px; }
-.boot { background: var(--bg); }
 
 /* ---------- mapa ---------- */
 .rutamap { border-radius: 0; border: 1px solid var(--bd); background: var(--map-bg); }
