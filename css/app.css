@@ -1965,30 +1965,34 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
    ============================================================ */
 .sheet.cp-sheet { overflow: hidden; display: flex; flex-direction: column; }
 .cp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; display: grid; gap: 6px; align-content: start; padding: 0 16px 4px; }
-.cp-sub { text-align: center; color: var(--muted); font-size: 13.5px; margin: 0; }
-.cp-car { --cp-h: clamp(180px, calc(88dvh - 410px), 45vh); display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -16px; touch-action: pan-x pan-y; }
+.cp-car { --cp-h: clamp(200px, calc(88dvh - 490px), 50vh); min-height: calc(var(--cp-h) + 4px); display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -16px; touch-action: pan-x pan-y; }
 .cp-car::-webkit-scrollbar { display: none; }
 .cp-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding: 2px 0; }
 /* La tarjeta SIEMPRE entera: ancho = lo menor entre el hueco y (alto disponible × proporción); el alto sale de aspect-ratio (inline) y nunca pasa de --cp-h. */
-.cp-frame { width: min(calc(100% - 40px), calc(var(--cp-h) * var(--ar, 1))); height: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #0B0B0B; }
+.cp-frame { width: min(calc(100% - 40px), calc(var(--cp-h) * var(--ar, 1))); height: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #09090B; }
 .cp-frame canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* Transparente: cuadrícula de previsualización detrás de la tarjeta (el PNG final no la lleva) */
 .cp-frame.cp-trans { background-color: #5d5d5d; background-image: linear-gradient(45deg, #7a7a7a 25%, transparent 25%, transparent 75%, #7a7a7a 75%), linear-gradient(45deg, #7a7a7a 25%, transparent 25%, transparent 75%, #7a7a7a 75%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
 .cp-dots { display: flex; justify-content: center; gap: 4px; }
-.cp-dot { width: 24px; height: 18px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+.cp-dot { width: 36px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
 .cp-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: width .2s, background .2s; }
 .cp-dot.on::after { width: 22px; border-radius: 4px; background: var(--accent); }
-.cp-fondos { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.cp-chip { border: 1.5px solid var(--line); background: transparent; color: var(--ink); border-radius: 2px; padding: 6px 14px; font-weight: 700; font-size: 14px; min-height: 36px; }
-.cp-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.cp-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; }
-.cp-act { border: 0; background: none; color: var(--ink); display: grid; justify-items: center; gap: 4px; padding: 2px 0; font-size: 12.5px; font-weight: 600; }
-.cp-circ { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); border: 1.5px solid var(--line); transition: transform .1s, background .15s, border-color .15s; }
-.cp-act:active .cp-circ { transform: scale(.93); }
-.cp-act.on .cp-circ { border-color: var(--accent); color: var(--accent-text); }
-.cp-lbl { color: var(--muted); }
 .cp-tag { margin: 0; text-align: center; color: var(--muted); font-size: 12.5px; }
-.cp-foot { flex: none; padding: 8px 16px calc(10px + var(--safe-b, 0px)); border-top: 1px solid var(--bd); }
+.cp-foot { flex: none; padding: 8px 16px calc(10px + var(--safe-b, 0px)); display: grid; gap: 8px; border-top: 1px solid var(--bd); }
+/* Compartir 2.17: formato, fondo y color en filas «etiqueta + segmentos»; toggles; tres acciones fijas abajo (fuera del scroll) */
+.cp-opts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 4px; }
+.cp-lab { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cp-seg button { line-height: 1.15; }
+.cp-seg button small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+.cp-tgls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.cp-tgl { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-align: left; }
+.cp-tgl .switch { pointer-events: none; }
+.cp-tgl:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
+.cp-foot2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-foot2 .btn { font-size: 12px; letter-spacing: .02em; }
+.cp-foot .btn { min-height: 48px; padding: 10px 8px; font-size: 13px; gap: 6px; white-space: nowrap; }
+.cp-foot .btn.block { min-height: 52px; font-size: 16px; }
+.cp-foot .btn svg { flex: none; }
 .wrow .cp-share { color: var(--accent-text); }
 
 /* ============================================================
@@ -2255,7 +2259,7 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 
 /* 2a · Radios: botones, pestañas y etiquetas 2–4 px; tarjetas y contenedores 4–6 px. Sin píldoras. Los círculos que quedan son
    puntos, radios, avatares y anillos (no son botones). */
-.lchip, .lrow-h .kg-pill, .rcv-chip, .exv-chip, .rec-n, .ref-n, .cp-circ, .sheet.exview .iconbtn, .sheet.rnv .iconbtn { border-radius: 4px; }
+.lchip, .lrow-h .kg-pill, .rcv-chip, .exv-chip, .rec-n, .ref-n, .sheet.exview .iconbtn, .sheet.rnv .iconbtn { border-radius: 4px; }
 .rcv-pill, .pro-badge, .beta-tag, .protag { border-radius: 2px; }
 .hid-bar, .hid-bar i { border-radius: 2px; }
 .nd-main, .nd-mac, .mcard, .mc-th, .lcard, .thumb, .det-hero, .rcv-card, .rcv-week, .rcv-body, .pf-list, .faq, .share-code, .c3-vivo, .c3-info,
@@ -2937,7 +2941,7 @@ body:has(.mes-sheet) .ib { visibility: hidden; }
 .sum-pr button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: var(--brand-yellow); color: var(--text-on-brand); font: inherit; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 /* Con récord, el foco amarillo es su botón: el de Compartir entreno y el del Coach AI pasan a neutros. */
 .sum-pro:has(> .sum-pr) .btn:not(.ghost), .sum-pro:has(> .sum-pr) .ai-btn { background: transparent; color: var(--ink); border: 1px solid var(--muted); }
-.cp-modos, .cp-pr-fondos { margin: 0; }
+.cp-modos { margin: 0; }
 .cp-prs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: none; }
 .cp-prs button { flex: none; min-height: 44px; max-width: 70%; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-prs button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface2); color: var(--ink); }
@@ -2945,9 +2949,8 @@ body:has(.mes-sheet) .ib { visibility: hidden; }
 .cp-pr { --cp-tabs: 0px; --cp-sel: 0px; }
 .cp-pr:has(.cp-modos) { --cp-tabs: 50px; }
 .cp-pr:has(.cp-prs) { --cp-sel: 50px; }
-.cp-pr .cp-car { --cp-h: clamp(170px, calc(88dvh - 330px - var(--cp-tabs) - var(--cp-sel)), 52vh); }
+.cp-pr .cp-car { --cp-h: clamp(170px, calc(88dvh - 440px - var(--cp-tabs) - var(--cp-sel)), 52vh); }
 .cp-pr .cp-frame:not(.cp-trans) { background: #000000; }
-.cp-acts.cp-acts3 { grid-template-columns: repeat(3, 1fr); }
 .cp-sheet .sheet-head .iconbtn { width: 44px; height: 44px; }
 .rec-share:focus-visible, .sum-pr button:focus-visible, .cp-prs button:focus-visible, .cp-sheet .opc-fila button:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
 

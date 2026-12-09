@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.19', fecha: '2026-12-09',
+    es: ['Nuevas imágenes para compartir tu entreno: logo de Cadencia en grande, mapa muscular con el cuerpo 3D iluminado según lo que trabajaste, plantilla del Coach AI e insignia dorada en tus récords. Elige formato (Story, Post o Cuadrado), fondo (Obsidian, tu foto o sticker transparente en blanco, negro o amarillo) y oculta el volumen o la nota del Coach. Comparte, copia el sticker o guarda la imagen en alta resolución.'],
+    fr: ["Nouvelles images pour partager ta séance : grand logo Cadencia, carte musculaire avec le corps 3D éclairé selon ce que tu as travaillé, modèle Coach AI et badge doré pour tes records. Choisis le format (Story, Post ou Carré), le fond (Obsidian, ta photo ou sticker transparent en blanc, noir ou jaune) et masque le volume ou la note du Coach. Partage, copie le sticker ou enregistre l'image en haute résolution."],
+  },
+  {
     v: '2.18', fecha: '2026-12-09',
     es: ['Si pulsas «Omitir de momento» en «Tu opinión», te lo volvemos a preguntar en tu siguiente entreno.', 'El aviso para apoyar Cadencia en Ko-fi sale de vez en cuando: cada pocos entrenos o entradas a la app.'],
     fr: ["Si tu appuies sur « Passer pour l'instant » dans « Ton avis », on te le redemande à ta prochaine séance.", "Le rappel pour soutenir Cadencia sur Ko-fi s'affiche de temps en temps : toutes les quelques séances ou ouvertures de l'app."],
