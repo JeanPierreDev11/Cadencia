@@ -2,6 +2,17 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.9', fecha: '2026-12-09',
+    es: [
+      'El buscador de alimentos muestra mejor los productos de supermercado (por ejemplo «yogur griego danone») y los de España y Francia salen primero.',
+      'En alimentos frescos como la pechuga de pollo verás la versión cruda primero y la cocinada después, porque sus calorías por 100 g son distintas; los fiambres y empanados quedan abajo.',
+    ],
+    fr: [
+      "La recherche d'aliments affiche mieux les produits de supermarché (par exemple « yaourt grec danone ») et ceux d'Espagne et de France apparaissent en premier.",
+      "Pour les aliments frais comme le blanc de poulet, tu verras d'abord la version crue puis la version cuite, car leurs calories pour 100 g sont différentes ; la charcuterie et les panés passent en bas.",
+    ],
+  },
+  {
     v: '2.8', fecha: '2026-12-08',
     es: [
       'Nuevo buscador de alimentos: en «Añadir alimento» y en «+ Añadir más» de una comida, «Buscar en USDA y Open Food Facts» reúne la base de USDA (alimentos frescos y genéricos) y Open Food Facts (productos de supermercado de España y Francia) en una sola lista, sin repetidos y solo con fichas que traen calorías y macros.',

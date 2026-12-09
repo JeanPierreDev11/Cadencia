@@ -1594,6 +1594,7 @@ exports.discordStatsJob = onDocumentCreated({ document: 'discordJobs/{id}', memo
 // { q } o { ean } (+ lang) → { items: [{ id, source, nombre, marca, porcion_gramos, calorias_100g, proteina_100g, carbohidratos_100g,
 // grasas_100g, imagen_url, completitud_score }], incompleto? }. Reglas de prioridad y deduplicación en functions/alimentos.js.
 // Caché: memoria de la instancia (10 min) + Firestore foodCache/{hash} (7 días; solo el servidor la lee). No se guarda el uid.
+// Si una fuente falló (parcial) no va a Firestore y en memoria dura 1 min. La «v2» de la clave deja atrás lo guardado con OFF caído.
 // Clave de USDA en Secret Manager (USDA_API_KEY); vacía → DEMO_KEY (~30 peticiones/hora por IP).
 const ALIM = require('./alimentos');
 const USDA_KEY = defineSecret('USDA_API_KEY');
@@ -1605,7 +1606,7 @@ exports.searchUnifiedFoods = onCall({ secrets: [USDA_KEY], memory: '256MiB', tim
   if (d.ean != null && !(ean.length >= 8 && ean.length <= 14)) throw new HttpsError('invalid-argument', 'Código de barras no válido.');
   if (!ean && q.length < 2) throw new HttpsError('invalid-argument', 'Escribe al menos 2 letras.');
   const clave = String(USDA_KEY.value() || '').trim() || 'DEMO_KEY';
-  const k = require('crypto').createHash('sha1').update(`v1|${lang}|${ean ? `ean:${ean}` : `q:${ALIM.norm(q)}`}`).digest('hex');
+  const k = require('crypto').createHash('sha1').update(`v2|${lang}|${ean ? `ean:${ean}` : `q:${ALIM.norm(q)}`}`).digest('hex');
   const mem = CACHE_MEM.get(k);
   if (mem && mem.exp > Date.now()) return mem.v;
   const ref = db.doc(`foodCache/${k}`);
@@ -1615,7 +1616,7 @@ exports.searchUnifiedFoods = onCall({ secrets: [USDA_KEY], memory: '256MiB', tim
   try { v = ean ? await ALIM.buscarCodigo(ean, lang, clave) : await ALIM.buscarTexto(q, lang, clave); }
   catch (e) { console.warn(`[alimentos] ${ean ? 'ean' : 'texto'}: ${e.message}`); throw new HttpsError('unavailable', 'Las bases de alimentos no responden ahora. Prueba en un momento.'); }
   if (CACHE_MEM.size > 500) CACHE_MEM.clear();
-  CACHE_MEM.set(k, { v, exp: Date.now() + MEM_MS });
-  if (v.items.length) ref.set({ v, exp: Date.now() + FS_MS }).catch((e) => console.warn('[alimentos] caché:', e.message)); // las búsquedas vacías no se guardan: puede ser un fallo puntual
+  CACHE_MEM.set(k, { v, exp: Date.now() + (v.parcial ? 60 * 1000 : MEM_MS) }); // parcial: solo 1 min, para reintentar la fuente caída
+  if (v.items.length && !v.parcial) ref.set({ v, exp: Date.now() + FS_MS }).catch((e) => console.warn('[alimentos] caché:', e.message)); // las búsquedas vacías no se guardan: puede ser un fallo puntual
   return v;
 });

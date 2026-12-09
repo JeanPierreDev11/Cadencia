@@ -28,11 +28,25 @@ for (const x of g.items) assert.deepEqual(Object.keys(x), ['id', 'source', 'nomb
 // Con marca: OFF primero, sin incompletos ni variantes repetidas; los países ES/FR delante.
 const m = A.fusionar({ q: 'yogur danone', lang: 'es',
   usdaGen: [usda(3, 'Yogurt, plain, whole milk', 'SR Legacy', [61, 3.5, 4.7, 3.3])],
-  off: [off('9', 'Yogur natural', 'Danone', [60, 3.6, 4.6, 3.1], ['en:united-states']), off('7', 'Yogur natural', 'Danone', [59, 3.5, 4.5, 3.2]), off('8', 'Yogur griego', 'Danone', [null, 3, 4, 10])] });
+  off: [{ ...off('9', null, 'Danone', [60, 3.6, 4.6, 3.1], ['en:united-states']), product_name: 'Yogur natural' }, off('7', 'Yogur natural', 'Danone', [59, 3.5, 4.5, 3.2]), off('8', 'Yogur griego', 'Danone', [null, 3, 4, 10])] });
 assert.equal(m.marca, true);
 assert.deepEqual(m.items.map((x) => x.id), ['o:7', 'u:3']);
 assert.equal(A.tieneMarca('leche', [{ brands: 'Hacendado' }]), false);
 assert.equal(A.tieneMarca('leche hacendado', []), true);
+
+// Pechuga de pollo: cruda y cocinada se quedan las dos (cruda primero); lo procesado y el duplicado de la misma preparación, fuera/abajo.
+const pp = A.fusionar({ q: 'pechuga de pollo', lang: 'es', usdaGen: [
+  usda(10, 'Chicken, breast, deli, sliced', 'SR Legacy', [100, 20, 2, 1]),
+  usda(11, 'Chicken, broilers or fryers, breast, meat only, cooked, roasted', 'SR Legacy', [165, 31, 0, 3.6]),
+  usda(12, 'Chicken, broilers or fryers, breast, meat only, raw', 'SR Legacy', [120, 22.5, 0, 2.6]),
+  usda(13, 'Chicken, broiler or fryers, breast, meat only, raw', 'Foundation', [118, 22, 0, 2.5]),
+] });
+assert.equal(pp.offPrimero, false);
+assert.deepEqual(pp.items.map((x) => x.id), ['u:13', 'u:11', 'u:10']);
+// USDA sin el alimento exacto («salmorejo» no se traduce): OFF arriba aunque no haya marca.
+const sm = A.fusionar({ q: 'salmorejo', lang: 'es', usdaGen: [usda(20, 'Soup, tomato, canned', 'SR Legacy', [30, 1, 6, 0.3])], off: [off('5', 'Salmorejo', 'Alvalle', [90, 1.5, 6, 6.5])] });
+assert.equal(sm.offPrimero, true);
+assert.deepEqual(sm.items.map((x) => x.id), ['o:5', 'u:20']);
 
 console.log('prueba-alimentos: OK');
 

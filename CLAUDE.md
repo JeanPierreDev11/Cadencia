@@ -11,7 +11,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
 | `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
-| `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`). |
+| `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`), buscador de alimentos (`searchUnifiedFoods`, lógica en `functions/alimentos.js`). Módulos puros aparte: `estadisticas.js`, `discord.js`, `alimentos.js`. |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
 | `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |
 | `herramientas/` | Scripts de generación (i18n, ejercicios 3D, ExerciseDB, OG). No van en la app. |
@@ -43,9 +43,12 @@ NUTRITION_PRO_MODEL=gemini-2.5-flash
 ### Buscador unificado de alimentos (USDA + Open Food Facts)
 
 `searchUnifiedFoods` (callable, con sesión) recibe `{ q }` o `{ ean }` y devuelve `items` con un esquema único (`id`, `source: usda|off`, `nombre`, `marca`, `porcion_gramos`, `calorias_100g`, `proteina_100g`, `carbohidratos_100g`, `grasas_100g`, `imagen_url`, `completitud_score`). Lógica en `functions/alimentos.js` (prueba: `node scripts/prueba-alimentos.mjs`, `--red` para una búsqueda real).
-- Texto: USDA `Foundation`/`SR Legacy` (consulta traducida ES/FR → EN con el diccionario `DICC`) y Open Food Facts en paralelo; USDA `Branded` solo si hay pocos resultados. Sin marca en la consulta gana USDA y se quitan los genéricos de OFF (tokens > 75 %); con marca va OFF primero. Solo fichas con kcal + 3 macros.
+- Texto: USDA `Foundation`/`SR Legacy` (consulta traducida ES/FR → EN con el diccionario `DICC`; al revés traduce las descripciones de USDA) y Open Food Facts (`cgi/search.pl`, la búsqueda v2 no admite texto libre; `page_size=20`, timeout 4 s, `User-Agent: CadenciaFit/1.0 (social@cadenciafit.app)`) en paralelo con `Promise.allSettled`. USDA `Branded` solo si hay menos de 6 resultados. Solo fichas con kcal + 3 macros.
+- Sin filtro de país en la URL: los productos con país ES/FR en `countries_tags` (`en:spain`, `es`, `fr`…) o con `product_name_es`/`_fr` suben al ordenar.
+- OFF arriba si la consulta nombra una marca (lista `MARCAS` o marcas que devuelve OFF) o si ninguna descripción de USDA contiene todas las palabras traducidas; si no, USDA arriba y se quitan los genéricos de OFF (tokens > 75 %, plural = singular).
+- USDA se ordena así: el alimento base de la consulta primero, lo procesado (fiambre, empanado, deli…) abajo, crudo antes que cocinado. Crudo y cocinado son fichas distintas y nunca se fusionan; solo se quitan duplicados de la misma preparación.
 - EAN: Open Food Facts y, si no está, USDA `Branded` por GTIN.
-- Caché: memoria (10 min) + Firestore `foodCache/{hash}` (7 días, solo servidor).
+- Caché: memoria (10 min) + Firestore `foodCache/{hash}` (7 días, solo servidor; la clave lleva versión `v2`). Si una fuente falla (`parcial`), no se guarda en Firestore y en memoria dura 1 min. Los fallos salen en los registros como `[alimentos]`. OFF limita la búsqueda por texto (~10 por minuto por IP) y entonces responde 503 o HTML.
 - La app lo usa en la hoja «Añadir alimento» (también desde «+ Añadir más» del detalle de comida) y en el código de barras. La tabla local `js/alimentos.js` sigue saliendo primero.
 
 Clave de USDA en Secret Manager (pídela gratis en https://fdc.nal.usda.gov/api-key-signup). Es obligatorio que el secreto exista (si falta, falla el despliegue de todas las functions); si su valor está vacío se usa `DEMO_KEY` (~30 peticiones/hora):
