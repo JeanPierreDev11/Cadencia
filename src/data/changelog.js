@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.13', fecha: '2026-12-09',
+    es: ['La transición entre pestañas ahora es un fundido breve, sin saltos.'],
+    fr: ['La transition entre les onglets est maintenant un fondu bref, sans sauts.'],
+  },
+  {
     v: '2.12', fecha: '2026-12-09',
     es: ['Al cambiar entre Inicio, Entreno, Nutrición y Forma física el contenido entra con una transición más visible (también con «Reducir movimiento», solo con fundido) y los iconos de la barra inferior se hunden un poco al pulsarlos.'],
     fr: ["En passant entre Accueil, Séance, Nutrition et Forme physique, le contenu apparaît avec une transition plus visible (aussi avec « Réduire les animations », en simple fondu) et les icônes de la barre du bas s'enfoncent légèrement quand tu appuies dessus."],

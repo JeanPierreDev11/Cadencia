@@ -3308,13 +3308,12 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 .cam.fail .beta-pro.cam-beta { display: none; }
 
 /* 2026-12-08 · Navegación fluida: entrada de vista (160 ms) e indicador amarillo deslizante en la barra inferior */
-/* 2026-12-09 · Entrada más visible (240 ms). Sin fill-mode: al acabar no queda transform ni stacking context. */
-@keyframes tabFadeIn { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.985); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-@keyframes tabFadeOnly { from { opacity: 0; } to { opacity: 1; } }
-/* sobre los hijos de main (no main) y sin los que llevan barra fija dentro: un transform movería sus elementos position: fixed */
-.main.vista-in > *:not(:has(.savebar)) { animation: tabFadeIn 240ms cubic-bezier(.16, 1, .3, 1); }
-/* «Reducir movimiento» (iOS incluido): se mantiene la transición, solo con fundido y sin desplazamiento */
-@media (prefers-reduced-motion: reduce) { .main.vista-in > *:not(:has(.savebar)) { animation-name: tabFadeOnly; animation-duration: 240ms !important; } } /* gana a la regla global de .01ms (l. 680) */
+/* 2026-12-09 · Entrada de pestaña: solo fundido (140 ms), sin desplazamiento ni escala */
+@keyframes tabFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* sobre los hijos de main (no main) y sin los que llevan barra fija dentro */
+.main.vista-in > *:not(:has(.savebar)) { animation: tabFadeIn 140ms cubic-bezier(.25, .1, .25, 1); }
+/* sin movimiento, así que también con «Reducir movimiento»: gana a la regla global de .01ms (l. 680) */
+@media (prefers-reduced-motion: reduce) { .main.vista-in > *:not(:has(.savebar)) { animation-duration: 140ms !important; } }
 .tabbar nav button:not(.tab-plus) { transition: transform 150ms ease; }
 .tabbar nav button:not(.tab-plus):active { transform: scale(.9); }
 .tabbar nav { position: relative; }
