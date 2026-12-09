@@ -69,7 +69,9 @@ Secretos (crear ANTES del push: si falta uno, falla el despliegue de todas las f
 firebase functions:secrets:set DISCORD_STATS_WEBHOOK_URL --project cadencia-11cb6   # URL del webhook del canal privado
 firebase functions:secrets:set ADMIN_STATS_KEY --project cadencia-11cb6             # token largo aleatorio
 firebase functions:secrets:set DISCORD_PUBLIC_KEY --project cadencia-11cb6          # Public Key de la aplicación de Discord
+firebase functions:secrets:set DISCORD_WEBHOOK_URL --project cadencia-11cb6         # webhook del canal de nuevos registros (nuevoUsuarioDiscord)
 ```
+- `nuevoUsuarioDiscord` (trigger `onDocumentCreated` en `users/{uid}`, una vez por usuario: el documento nace en su primer inicio de sesión) envía a `DISCORD_WEBHOOK_URL` un embed «🟢 Nuevo registro en Cadencia» con nombre/alias (o el de Google), método (Google/Email, de Firebase Auth), idioma, `#N` (`count()` de `users`) y fecha en Europe/Madrid. Si Discord falla solo deja un aviso `[altas]` en los registros.
 Uso: `curl -H "x-admin-key: $KEY" https://europe-west1-cadencia-11cb6.cloudfunctions.net/discordStatsEndpoint` (añade `?format=csv -o usuarios.csv` para el CSV).
 
 El comando `/deploy` (`.claude/commands/deploy.md`) hace la auditoría ES/FR, `npm run build`, changelog, commit y push. Seguimiento en https://github.com/JeanPierreDev11/Cadencia/actions.

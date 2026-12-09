@@ -1467,6 +1467,41 @@ exports.feedbackDiscord = onDocumentCreated({ document: 'feedback/{id}', secrets
   }
 });
 
+// Aviso de alta: users/{uid} nace en el primer inicio de sesión (la app guarda `lang`/`lastActiveAt`), así que se dispara una vez por usuario.
+const DISCORD_ALTAS = defineSecret('DISCORD_WEBHOOK_URL'); // webhook del canal privado de nuevos registros
+exports.nuevoUsuarioDiscord = onDocumentCreated({ document: 'users/{uid}', secrets: [DISCORD_ALTAS], memory: '256MiB', timeoutSeconds: 60, retry: false }, async (event) => {
+  const uid = event.params.uid;
+  try {
+    const p = (event.data && event.data.data()) || {};
+    const [total, cuenta] = await Promise.all([
+      db.collection('users').count().get().then((s) => s.data().count).catch(() => null),
+      getAuth().getUser(uid).catch(() => null),
+    ]);
+    const prov = ((cuenta && cuenta.providerData) || []).map((x) => x.providerId);
+    const metodo = prov.includes('google.com') ? 'Google' : prov.includes('password') ? 'Email' : prov.join(', ') || '—';
+    const nombre = String(p.usuario || p.nombre || (cuenta && cuenta.displayName) || '—').slice(0, 100);
+    const fecha = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+    const r = await DISCORD.enviar(DISCORD_ALTAS.value(), {
+      allowed_mentions: { parse: [] },
+      embeds: [{
+        title: '🟢 Nuevo registro en Cadencia',
+        color: 0xF2C116,
+        fields: [
+          { name: 'Nombre / Alias', value: nombre, inline: true },
+          { name: 'Método de acceso', value: metodo, inline: true },
+          { name: 'Idioma', value: p.lang === 'fr' || p.lang === 'es' ? p.lang : '—', inline: true },
+          { name: 'Total de usuarios', value: total == null ? '—' : `#${total}`, inline: true },
+          { name: 'Fecha (Madrid)', value: fecha, inline: true },
+        ],
+      }],
+    });
+    if (r.ok) console.log(`[altas] ${uid.slice(0, 8)} avisado (#${total})`);
+    else console.warn(`[altas] ${uid.slice(0, 8)}: no se envió a Discord (${r.motivo})`);
+  } catch (e) {
+    console.error(`[altas] ${uid.slice(0, 8)}: error inesperado (${String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[url]')})`);
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /* Analíticas internas en Discord (cifras agregadas, sin datos personales) */
 /* ------------------------------------------------------------------ */
