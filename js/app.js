@@ -1972,7 +1972,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'ob-recomp-usar') { st.ob.pesoObjetivo = nf(Number(v), 1); st.ob.msg = ''; render(); }
   else if (act === 'sex') { st.ob.sexo = v; render(); }
   else if (act === 'ob-back') obBack();
-  else if (act === 'tab') { if (v === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); st.tab = v; st.editGoals = null; st.perfilDirty = false; st.fd = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); }
+  else if (act === 'tab') { if (v === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); st.tab = v; st.editGoals = null; st.perfilDirty = false; st.fd = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); const mn = root.querySelector('.main'); if (mn) { mn.classList.add('tab-in'); mn.addEventListener('animationend', () => mn.classList.remove('tab-in'), { once: true }); } }
   else if (act === 'install') { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') installEvt = null; render(); } }
   else if (act === 'install-hide') { lsSet('cadencia-install-hide', '1'); render(); }
   else if (act === 'peso-sheet') { st.pesoEdit = null; st.pesoSheet = true; render(); }

@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.12', fecha: '2026-12-09',
+    es: ['Al cambiar entre Inicio, Entreno, Nutrición y Forma física el contenido aparece con una transición suave y rápida.'],
+    fr: ['En passant entre Accueil, Séance, Nutrition et Forme physique, le contenu apparaît avec une transition douce et rapide.'],
+  },
+  {
     v: '2.11', fecha: '2026-12-09',
     es: ['Nueva animación al abrir la app: «ADENCIA» se esconde dentro de la C, que da un pequeño salto y deja paso a la app.'],
     fr: ["Nouvelle animation à l'ouverture de l'app : « ADENCIA » se cache dans le C, qui fait un petit saut avant de laisser place à l'app."],
