@@ -44,7 +44,7 @@ PIX = """() => { const c = document.querySelector('canvas[data-cp-pr]'); const d
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     def abrir(theme, pro, vivo):
-        ctx = b.new_context(**p.devices['iPhone 13'], accept_downloads=True)
+        ctx = b.new_context(**p.devices['iPhone 15 Pro'], accept_downloads=True)
         ctx.add_init_script(seed(theme, pro, vivo))
         pg = ctx.new_page()
         errores = []

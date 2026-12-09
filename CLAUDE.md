@@ -107,6 +107,18 @@ Estética industrial oscura, sin sombras y esquinas casi rectas.
   - Calculadora de discos con memoria persistente (`localStorage` `cadencia-discos`); todos los discos descartados por defecto; solo visible en ejercicios con discos.
   - Maniquí 3D: al cerrarlo, liberar WebGL (`dispose` de geometrías, materiales, texturas y renderer + `forceContextLoss`). Todo visor 3D nuevo debe hacer lo mismo.
 
+## Regla obligatoria de testing: Mobile-First / Simulación iPhone
+
+El público principal usa el **móvil, sobre todo iPhone (Safari iOS y PWA instalada)**. Ningún cambio visible se da por terminado sin verificarlo en un iPhone simulado.
+- **Siempre** que se verifique una vista, componente, modal, transición o flujo (navegador headless, Playwright, DevTools o el navegador integrado), se emula primero un **iPhone moderno (iPhone 14 Pro / 15 Pro)**: `393x852` px, `deviceScaleFactor: 3`, `isMobile: true`, `hasTouch: true` y User-Agent de Safari iOS. Escritorio solo como comprobación extra.
+  - Playwright: `p.devices['iPhone 15 Pro']` (ya es el dispositivo de `scripts/prueba-*.py`).
+  - Navegador integrado: `resize_window` con `width: 393, height: 852` (el preset `mobile` es 375x812) y recargar.
+- En esa simulación comprobar **siempre**:
+  - Sin desbordamiento horizontal (`document.documentElement.scrollWidth <= innerWidth`, nada de `overflow-x`).
+  - Botones y zonas táctiles de al menos **44x44 px**.
+  - Inputs con `font-size >= 16px` (si no, iOS hace zoom al enfocar).
+  - Lo que va abajo (hojas, pies de modal, botones fijos) respeta `env(safe-area-inset-bottom)` y no queda tapado por la barra inferior fija.
+
 ## Documentación y Contexto (`contexto/`)
 
 - `contexto/` guarda los documentos históricos de diseño, identidad de marca (`brand-ui.md`), especificaciones y notas de evolución del proyecto.

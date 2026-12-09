@@ -37,7 +37,7 @@ def check(nombre, cond, extra=''):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     for theme in ['dark', 'light']:
-        ctx = b.new_context(**p.devices['iPhone 13'])
+        ctx = b.new_context(**p.devices['iPhone 15 Pro'])
         ctx.add_init_script(seed(theme))
         pg = ctx.new_page()
         errores = []

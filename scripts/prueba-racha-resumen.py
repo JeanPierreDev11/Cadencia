@@ -40,7 +40,7 @@ def check(nombre, cond, extra=''):
     else: fallos.append(f'{nombre} {extra}')
 
 def abrir_app(b, theme, fechas, pesos):
-    ctx = b.new_context(**p.devices['iPhone 13'])
+    ctx = b.new_context(**p.devices['iPhone 15 Pro'])
     ctx.add_init_script(seed(theme, fechas, pesos))
     pg = ctx.new_page()
     errores = []
