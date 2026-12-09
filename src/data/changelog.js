@@ -3,8 +3,8 @@
 export default [
   {
     v: '2.12', fecha: '2026-12-09',
-    es: ['Al cambiar entre Inicio, Entreno, Nutrición y Forma física el contenido aparece con una transición suave y rápida.'],
-    fr: ['En passant entre Accueil, Séance, Nutrition et Forme physique, le contenu apparaît avec une transition douce et rapide.'],
+    es: ['Al cambiar entre Inicio, Entreno, Nutrición y Forma física el contenido entra con una transición más visible (también con «Reducir movimiento», solo con fundido) y los iconos de la barra inferior se hunden un poco al pulsarlos.'],
+    fr: ["En passant entre Accueil, Séance, Nutrition et Forme physique, le contenu apparaît avec une transition plus visible (aussi avec « Réduire les animations », en simple fondu) et les icônes de la barre du bas s'enfoncent légèrement quand tu appuies dessus."],
   },
   {
     v: '2.11', fecha: '2026-12-09',
