@@ -12,6 +12,7 @@ import * as C3 from './cuerpo.js';
 import { pautas } from './tecnica.js';
 import { crearCompartir, PLANTILLAS, tarjetasPR } from './compartir.js';
 import * as ROT from './rotacion.js';
+import * as AV from './avisos.js';
 import { t as tt } from '../src/i18n/index.js';
 
 export function crearEntreno(ctx) {
@@ -2046,7 +2047,7 @@ function liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk) {
 const fotoEj = (e, x) => { const src = x && E.imgDb(x, 180); return `<button type="button" class="lv-foto" data-act="ex-view" data-n="${esc(e.n)}" aria-label="Tutorial de ${esc(e.n)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : exThumb(x || { eq: 'corporal' })}</button>`; };
 /* ---------- (82) entreno activo: tipo de serie, menú del ejercicio, teclado propio y Cadencia Coach ---------- */
 // Hojas de la app que tapan el entreno: mientras estén abiertas no se pintan el teclado ni las hojas propias del entreno.
-const otraHoja = () => !!(st.progEj || st.exView || st.lib || st.discos || st.calentar || st.liveFin || st.codigo || st.pro || st.pf || st.limite || st.resumen || st.compartir || st.rutNuevos || st.postEnt);
+const otraHoja = () => !!(st.progEj || st.exView || st.lib || st.discos || st.calentar || st.liveFin || st.codigo || st.pro || st.pf || st.limite || st.resumen || st.compartir || st.rutNuevos || st.postEnt || st.aviso);
 // Número de serie = botón que abre «Tipo de serie». Muestra W / D / F o el número de la serie de trabajo.
 function snBtn(e, i, j, s, wi, dos2) {
   const tp = tipoSerie(s), letra = TIPOS_SERIE[tp] || String(wi + 1);
@@ -2614,21 +2615,19 @@ function ejerciciosNuevos(L, ejs) {
 }
 // Cuestionario opcional post-entreno de la beta (64): 5 preguntas sí/no, todas opcionales (se pueden desmarcar) con una explicación breve opcional.
 // Va el último de la cadena de hojas (tras «Tu rutina», «Compartir Entreno» y el resumen Pro). «OMITIR DE MOMENTO» siempre visible.
-// Frecuencia (editar aquí): tras ENVIAR no vuelve a salir en PE_DIAS_TRAS_ENVIO días; tras OMITIR (o cerrar la hoja) no vuelve a salir hasta que pasen
-// PE_ENTRENOS_TRAS_OMITIR entrenos de fuerza completados sin cuestionario o PE_DIAS_TRAS_OMITIR días (lo que ocurra antes).
-const PE_DIAS_TRAS_ENVIO = 14;
-const PE_DIAS_TRAS_OMITIR = 7;
-const PE_ENTRENOS_TRAS_OMITIR = 3;
-const PE_CLAVE = (uid) => 'cadencia-pe-freq-' + uid; // localStorage por usuario: { a: 'envio' | 'omitir', t: ms, n: entrenos completados desde omitir }
+// Frecuencia (editar aquí): sale en el primer entreno completado y, tras ENVIAR u OMITIR (o cerrar la hoja), vuelve en el PE_CADA-ésimo entreno
+// completado o cuando pasen PE_DIAS días (lo que ocurra antes). Tiene prioridad sobre el aviso de Ko-fi (que queda para otro momento).
+const PE_CADA = 4;
+const PE_DIAS = 10;
+const PE_CLAVE = (uid) => 'cadencia-pe-freq-' + uid; // localStorage por usuario: { a: 'envio' | 'omitir', t: ms, n: entrenos completados desde entonces }
 const PE_DIA_MS = 86400000;
 // Pura: dado el estado guardado y la hora, decide si toca enseñar la hoja y cuál es el estado nuevo (suma un entreno completado si estaba omitida).
 function peDecidir(est, ahora) {
   if (!est || (est.a !== 'envio' && est.a !== 'omitir') || !Number.isFinite(est.t)) return { mostrar: true, est: est || null };
   const dias = (ahora - est.t) / PE_DIA_MS;
   if (dias < 0) return { mostrar: true, est: null }; // reloj raro (fecha futura): se ignora el estado
-  if (est.a === 'envio') return { mostrar: dias >= PE_DIAS_TRAS_ENVIO, est };
-  const n = Math.max(0, Math.floor(Number(est.n) || 0));
-  if (n >= PE_ENTRENOS_TRAS_OMITIR || dias >= PE_DIAS_TRAS_OMITIR) return { mostrar: true, est };
+  const n = Math.max(0, Math.floor(Number(est.n) || 0)); // entrenos completados sin cuestionario desde la última vez
+  if (n + 1 >= PE_CADA || dias >= PE_DIAS) return { mostrar: true, est };
   return { mostrar: false, est: { ...est, n: n + 1 } }; // este entreno cuenta como uno completado sin cuestionario
 }
 function peLeer() { try { return JSON.parse(localStorage.getItem(PE_CLAVE(st.user.uid)) || 'null'); } catch { return null; } }
@@ -2665,7 +2664,7 @@ function postEntSheetHTML() {
   return `<div class="sheet-back exv-back" data-act="pe-omitir"></div>
     <div class="sheet short pe" role="dialog" aria-modal="true" aria-label="Opinión sobre el entreno">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><span style="width:36px"></span><h2>Tu opinión</h2><button type="button" class="iconbtn" data-act="pe-omitir" aria-label="Omitir de momento" ${P.busy ? 'disabled' : ''}>${I.close}</button></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>Tu opinión</h2><button type="button" class="iconbtn" data-act="pe-omitir" aria-label="Omitir de momento" ${P.busy ? 'disabled' : ''}>${I.close}</button></div>
       <div class="pe-body">
         <p class="pe-intro">Estás en la beta de Cadencia. Son cinco preguntas de sí o no y todas son opcionales: responde solo las que quieras. Para quitar una respuesta, vuelve a pulsarla.</p>
         ${PE_PREG.map(preg).join('')}
@@ -2772,7 +2771,9 @@ async function liveFinish() {
     // «Compartir Entreno» se abre solo SIN Pro. Con Pro manda «Entreno guardado» (st.resumen): desde ahí se comparte, mejor con la nota del Coach AI ya pedida.
     if (!editado && nSets > 0 && !st.resumen) st.compartir = { id: o.id, i: 0, fondo: 'oscuro', menu: false, ...(prs.length ? { modo: 'pr', prs: tarjetasPR(prs), pr: 0 } : {}) }; // con récord nuevo, abre en «Récord (PR)»
     if (!editado) { const rn = ejerciciosNuevos(L, ejs); if (rn) st.rutNuevos = { ...rn, busy: false, msg: '' }; } // va ANTES que «Compartir» (primero de la cadena de hojas): ejercicios añadidos hoy → ¿a la rutina?
-    if (!editado && nSets > 0 && postEntToca()) st.postEnt = postEntNuevo(); // cuestionario opcional de la beta: el último de la cadena de hojas, tras «Tu rutina», Compartir y el resumen Pro
+    if (!editado && nSets > 0 && postEntToca()) { st.postEnt = postEntNuevo(); AV.marcar(st, api, { lastAnyModalShownAt: Date.now() }); }
+    else if (!editado && AV.tocaKofi(st, api)) st.aviso = 'kofi'; // nunca los dos en el mismo entreno; va al final de la cadena de hojas
+    // «Tu opinión» (cuestionario de la beta) o Ko-fi: el último de la cadena de hojas, tras «Tu rutina», Compartir y el resumen Pro
     render(); window.scrollTo(0, 0);
     toast(editado ? 'Entreno actualizado' : record || prs.length ? '¡Nuevo récord personal!' : nSets ? `Entrenamiento guardado · ${nSets} ${nSets === 1 ? 'serie' : 'series'}` : 'Entrenamiento guardado');
   } catch (e) { fail(`No se ha podido guardar: ${errorText(e)}`); }

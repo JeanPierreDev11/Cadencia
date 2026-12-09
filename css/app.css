@@ -2123,7 +2123,7 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 .sheet.pe { background: var(--bg-surface); color: var(--text-primary); border-radius: 6px 6px 0 0; border-top: 1px solid var(--border-subtle); z-index: 93; }
 .sheet.pe .sheet-grab { background: var(--text-secondary); }
 .sheet.pe .sheet-head h2 { color: var(--text-primary); }
-.sheet.pe .iconbtn { color: var(--text-primary); background: var(--bg-surface-elevated); border-radius: var(--r-md); width: 36px; height: 36px; }
+.sheet.pe .iconbtn { color: var(--text-primary); background: var(--bg-surface-elevated); border-radius: var(--r-md); width: 44px; height: 44px; }
 .pe-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; display: grid; gap: 12px; align-content: start; padding: 6px 16px 12px; }
 .pe-intro { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
 .pe-q { display: grid; gap: 8px; padding: 12px; background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
@@ -2133,7 +2133,7 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 .pe-b.on { background: var(--brand-yellow); border-color: var(--brand-yellow); color: var(--text-on-brand); }
 .pe-b:disabled { cursor: default; }
 .pe-b:focus-visible, .pe-t:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
-.pe-t.input { min-height: 44px; padding: 10px 12px; font-size: 14px; color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--text-secondary); border-radius: var(--r-sm); }
+.pe-t.input { min-height: 44px; padding: 10px 12px; font-size: 16px; /* < 16 px hace zoom en iOS */ color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--text-secondary); border-radius: var(--r-sm); }
 .pe-t.input:focus { background: var(--bg-primary); border-color: var(--brand-yellow); }
 .pe-t.input::placeholder { color: var(--text-secondary); opacity: 1; }
 .pe-foot { flex: none; display: grid; gap: 8px; padding: 12px 16px calc(14px + var(--safe-b, 0px)); background: var(--bg-surface); border-top: 1px solid var(--border-subtle); }
@@ -3415,4 +3415,5 @@ button.nd-t:disabled { cursor: default; opacity: 1; }
 body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 
 /* Avisos periódicos (js/avisos.js): insignia sutil del aviso de Ko-fi */
+.aviso-sheet .pw { padding: 8px 16px 16px; } /* .pw deja 4 px a los lados; el safe-area ya lo pone .sheet */
 .aviso-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 8px; border: 1px solid var(--brand-yellow); border-radius: var(--r-sm); color: var(--brand-yellow); }

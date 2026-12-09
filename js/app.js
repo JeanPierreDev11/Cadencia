@@ -486,7 +486,7 @@ function viewOnboarding() {
   const paso = OB.PASO[s], ocupado = !!o.saving;
   return `<form class="screen" data-form="ob" novalidate>
     <div class="ob-top">
-      ${(i > 0 || o.anon || o.revision) && !ocupado && s !== 'registro' ? `<button type="button" class="ob-back" data-act="ob-back" aria-label="Atrás">${I.back}</button>` : ''}
+      ${(i > 0 || o.anon) && !ocupado && s !== 'registro' ? `<button type="button" class="ob-back" data-act="ob-back" aria-label="Atrás">${I.back}</button>` : ''}
       <div class="ob-track" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <span class="ob-count">${paso ? `Paso ${paso} de ${OB.PASOS}` : 'Último paso'}</span>
     </div>
@@ -558,7 +558,6 @@ function obNext() {
 function obBack() {
   const o = st.ob, flow = OB.flujo(o), i = flow.indexOf(o.step);
   if (o.saving) return;
-  if (i <= 0 && o.revision) { st.ob = null; st.view = 'main'; return render(); } // revisión voluntaria desde el aviso: sale sin guardar
   if (i <= 0) { if (o.anon) { obGuardarAnon(); st.view = 'auth'; st.authMode = 'welcome'; render(); } return; } // sin cuenta: vuelve a la bienvenida (lo respondido se conserva)
   o.step = flow[i - 1]; o.msg = ''; render(); window.scrollTo(0, 0);
 }
@@ -579,7 +578,6 @@ async function obFirmado() {
     await api.saveProfile(uid, data);        // …y el perfil con la marca al final: si algo falla antes, la marca NO queda puesta
     st.profile = { ...(st.profile || {}), ...data };
     toast('Plan guardado.');
-    if (o.revision) avisoMarcar({ lastSurveyCompletedAt: Date.now() });
   } catch (e) {
     o.saving = false; o.msg = errorText(e); render(); return;
   }
@@ -863,7 +861,7 @@ function avatarBtnHTML() {
 }
 const gearHTML = () => `<button type="button" class="gear" data-act="cfg-open" aria-label="Configuración">${I.gear}</button>`;
 function viewMain() {
-  const sheet = st.aviso === 'checkin' ? AV.checkinHTML() : st.aviso === 'kofi' ? AV.kofiHTML(esc(apoyoHref()), I.apoyo) : st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
+  const sheet = st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.aviso ? AV.kofiHTML(esc(apoyoHref()), I.apoyo) : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
   if (st.rw) return viewRutWizard() + sheet;
   if (st.live && !st.liveMin) return viewLive() + sheet;
   if (st.wk) return viewWkForm();
@@ -1919,22 +1917,13 @@ async function entrarApp(u, { fade = false } = {}) {
   if (!llegoConDestino) { R.preguntar(); avisoEvaluar(); } // avisoEvaluar después: si salta la de recordatorios, la suya gana
 }
 
-// Avisos periódicos (js/avisos.js): solo en Inicio, 1,2 s después, sin entreno en vivo, sin teclado ni otra hoja abierta.
-function avisoMarcar(cambios) {
-  const f = { ...AV.leer(st.profile), ...cambios };
-  AV.guardarLocal(f);
-  if (st.profile && st.user) { st.profile.avisos = f; api.saveProfile(st.user.uid, { avisos: f }).catch(() => { /* queda en este móvil */ }); }
-}
+// Aviso de Ko-fi (js/avisos.js) al entrar en Inicio: 1,2 s después, sin entreno en vivo, sin teclado ni otra hoja abierta.
 function avisoEvaluar() {
   setTimeout(() => {
     const foco = document.activeElement;
     if (st.view !== 'main' || !st.profile || st.live || st.rw || st.wk || st.ob || st.aviso || M.tabActual() !== 'inicio'
       || document.body.classList.contains('noscroll') || (foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))) return;
-    const alta = Date.parse(st.profile.createdAt || st.profile.fechaInicio || '') || 0, ahora = Date.now();
-    const tipo = AV.cual(AV.leer(st.profile), { ahora, alta, entrenos: st.workouts.length });
-    if (!tipo || (tipo === 'kofi' && !apoyoHref())) return;
-    avisoMarcar(tipo === 'checkin' ? { lastSurveyPromptAt: ahora, lastAnyModalShownAt: ahora } : { lastKofiPromptAt: ahora, lastAnyModalShownAt: ahora });
-    st.aviso = tipo; render();
+    if (AV.tocaKofi(st, api)) { st.aviso = 'kofi'; render(); }
   }, 1200);
 }
 
@@ -1947,7 +1936,7 @@ root.addEventListener('click', async (e) => {
   const act = b.dataset.act, v = b.dataset.v;
   if (act === 'ref-share') { refCompartir(); return; } // sin esperar a nada: navigator.share y el portapapeles solo valen justo tras el toque
   if (act === 'ref-copy') { refCopiar(); return; }
-  if (act === 'av-kofi') { avisoMarcar({ kofiClickedAt: Date.now() }); setTimeout(() => { st.aviso = null; render(); }, 0); return; } // el enlace debe seguir en el DOM al navegar
+  if (act === 'av-kofi') { AV.marcar(st, api, { kofiClickedAt: Date.now() }); setTimeout(() => { st.aviso = null; render(); }, 0); return; } // el enlace debe seguir en el DOM al navegar
   // Google antes de cualquier await: Safari iOS bloquea la ventana emergente si se abre fuera del gesto del toque.
   if (act === 'login-google') { onSocial('google'); return; }
   if (act === 'reg-google') { obRegistrar('google'); return; }
@@ -1967,8 +1956,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'legal-tab') { st.legal = legalTab(v); render(); const t = root.querySelector('.legal-seg [aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }
   else if (act === 'apoyo-open') { if (!apoyoHref()) return; st.apoyo = true; render(); }
   else if (act === 'apoyo-close') { st.apoyo = false; render(); }
-  else if (act === 'av-igual' || act === 'av-luego') { st.aviso = null; render(); } // el plazo (14 / 21 días) ya cuenta desde que se mostró
-  else if (act === 'av-revisar') { st.aviso = null; startOnboarding((latestWeight() || {}).kg || null); if (st.ob) st.ob.revision = true; }
+  else if (act === 'av-luego') { st.aviso = null; render(); } // los 21 días ya cuentan desde que se mostró
   else if (act === 'datos-csv' || act === 'datos-json') exportarDatos(act === 'datos-csv' ? 'csv' : 'json');
   else if (act === 'imp-open') { st.importar = { fase: 'elegir', nombre: '', res: null, hechos: 0, total: 0, msg: '' }; render(); }
   else if (act === 'imp-close') { if (st.importar && st.importar.fase === 'guardando') return; st.importar = null; render(); }

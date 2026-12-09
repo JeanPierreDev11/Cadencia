@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.17', fecha: '2026-12-09',
+    es: ['El aviso de cada 14 días ya no reabre el cuestionario inicial. «Tu opinión» sale al terminar tu primer entreno y después cada 4 entrenos o 10 días, y nunca a la vez que el aviso de Ko-fi.'],
+    fr: ["Le rappel tous les 14 jours ne rouvre plus le questionnaire initial. « Ton avis » s'affiche à la fin de ta première séance, puis toutes les 4 séances ou tous les 10 jours, et jamais en même temps que le rappel Ko-fi."],
+  },
+  {
     v: '2.16', fecha: '2026-12-09',
     es: ['Cada 14 días, Inicio te recuerda revisar tu perfil de entreno (peso, objetivo y días) para que los cálculos sigan al día. De vez en cuando, un aviso discreto para apoyar Cadencia en Ko-fi. Nunca durante un entreno ni más de uno cada 48 horas.'],
     fr: ["Tous les 14 jours, l'Accueil te rappelle de revoir ton profil d'entraînement (poids, objectif et jours) pour garder des calculs à jour. De temps en temps, un rappel discret pour soutenir Cadencia sur Ko-fi. Jamais pendant une séance ni plus d'un toutes les 48 heures."],

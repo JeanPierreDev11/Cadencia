@@ -1,7 +1,8 @@
-// Avisos periódicos no intrusivos: «Actualiza tu perfil de entreno» (cada 14 días) y apoyo en Ko-fi (cada 21 días, 60 si ya pulsó).
+// Aviso periódico no intrusivo de apoyo en Ko-fi (cada 21 días, 60 si ya pulsó). El cuestionario de opinión post-entreno («Tu opinión») vive en entreno-ui.js.
 // Fechas en ms. Se guardan en localStorage (`cadencia-avisos`) y en el perfil (`avisos`); al leer se queda la más reciente de cada una.
+import { APOYO_URL } from './config.js';
 const K = 'cadencia-avisos', DIA = 864e5;
-export const CLAVES = ['lastSurveyPromptAt', 'lastSurveyCompletedAt', 'lastKofiPromptAt', 'kofiClickedAt', 'lastAnyModalShownAt'];
+export const CLAVES = ['lastKofiPromptAt', 'kofiClickedAt', 'lastAnyModalShownAt'];
 
 export function leer(perfil) {
   let local = {};
@@ -10,30 +11,26 @@ export function leer(perfil) {
   CLAVES.forEach((k) => { const v = Math.max(+local[k] || 0, +remoto[k] || 0); if (v) f[k] = v; });
   return f;
 }
-export function guardarLocal(f) { try { localStorage.setItem(K, JSON.stringify(f)); } catch (e) { /* sin almacenamiento */ } }
+export function marcar(st, api, cambios) {
+  const f = { ...leer(st.profile), ...cambios };
+  try { localStorage.setItem(K, JSON.stringify(f)); } catch (e) { /* sin almacenamiento */ }
+  if (st.profile && st.user) { st.profile.avisos = f; api.saveProfile(st.user.uid, { avisos: f }).catch(() => { /* queda en este móvil */ }); }
+}
 
-// Puro: qué aviso toca ahora ('checkin' | 'kofi' | null). `alta` = ms del registro; `entrenos` = nº de entrenos guardados.
-export function cual(f, { ahora, alta, entrenos }) {
-  if (!alta || ahora - (f.lastAnyModalShownAt || 0) < 2 * DIA) return null; // anti-spam global: 48 h entre cualquiera de los dos
-  if (ahora - Math.max(alta, f.lastSurveyPromptAt || 0, f.lastSurveyCompletedAt || 0) >= 14 * DIA) return 'checkin';
+// Puro: ¿toca Ko-fi? `alta` = ms del registro; `entrenos` = nº de entrenos guardados.
+export function debeKofi(f, { ahora, alta, entrenos }) {
+  if (!alta || ahora - (f.lastAnyModalShownAt || 0) < 2 * DIA) return false; // anti-spam global: 48 h entre avisos
   const recurrente = entrenos >= 3 || ahora - alta >= 5 * DIA;
-  if (recurrente && (!f.lastKofiPromptAt || ahora - f.lastKofiPromptAt >= 21 * DIA) && (!f.kofiClickedAt || ahora - f.kofiClickedAt >= 60 * DIA)) return 'kofi';
-  return null;
+  return recurrente && (!f.lastKofiPromptAt || ahora - f.lastKofiPromptAt >= 21 * DIA) && (!f.kofiClickedAt || ahora - f.kofiClickedAt >= 60 * DIA);
 }
-
-export function checkinHTML() {
-  return `<div class="sheet-back" data-act="av-igual"></div>
-    <div class="sheet short paywall aviso-sheet" role="dialog" aria-modal="true" aria-label="Actualiza tu perfil de entreno">
-      <div class="sheet-grab"></div>
-      <div class="sheet-list pw">
-        <h3>Actualiza tu perfil de entreno</h3>
-        <p>¿Ha cambiado tu peso, objetivo o días de entreno? Mantenerlo al día mejora tus cálculos.</p>
-        <button type="button" class="btn block" data-act="av-revisar">Revisar cuestionario</button>
-        <button type="button" class="btn ghost block" data-act="av-igual">Todo sigue igual (recordar en 14 días)</button>
-      </div>
-    </div>`;
+// Si toca Ko-fi lo da por mostrado y devuelve true.
+export function tocaKofi(st, api) {
+  if (!st.profile || !String(APOYO_URL || '').trim()) return false;
+  const ahora = Date.now(), alta = Date.parse(st.profile.createdAt || st.profile.fechaInicio || '') || 0;
+  if (!debeKofi(leer(st.profile), { ahora, alta, entrenos: st.workouts.length })) return false;
+  marcar(st, api, { lastKofiPromptAt: ahora, lastAnyModalShownAt: ahora });
+  return true;
 }
-
 export function kofiHTML(url, icono) {
   return `<div class="sheet-back" data-act="av-luego"></div>
     <div class="sheet short paywall aviso-sheet" role="dialog" aria-modal="true" aria-label="¿Te está gustando Cadencia?">
