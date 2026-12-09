@@ -178,6 +178,13 @@ function salud() {
 // Enlaces discretos a los tres documentos (pie de Perfil y de la bienvenida). Cada botón abre el modal en su pestaña (data-act="legal-open").
 const abrir = (id, txt) => `<button type="button" data-act="legal-open" data-v="${id}">${txt}</button>`;
 export const legalLinksHTML = (cls = '') => `<nav class="legal-links ${cls}" aria-label="Información legal">${abrir('terminos', 'Términos')}<span aria-hidden="true">·</span>${abrir('privacidad', 'Privacidad')}<span aria-hidden="true">·</span>${abrir('salud', 'Salud e IA')}</nav>`;
+// Redes sociales (pie de la portada, de la bienvenida y de Perfil): iconos SVG monocromos, abren fuera.
+const RED = (url, nom, d) => `<a class="redes-a" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${nom} de Cadencia"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`;
+export const redesHTML = (cls = '') => `<div class="redes ${cls}"><nav class="redes-btns" aria-label="Redes sociales">${
+  RED('https://www.instagram.com/cadenciafit.app/', 'Instagram', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>')}${
+  RED('https://www.tiktok.com/@cadenciafit.app', 'TikTok', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/>')}${
+  RED('https://www.youtube.com/channel/UCgW0UjY7JOxMCbrSn1kHCMA', 'YouTube', '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.5 9.5v5l4.3-2.5z" fill="currentColor"/>')
+}</nav><p class="redes-copy" translate="no">© ${new Date().getFullYear()} Cadencia · @cadenciafit.app</p></div>`;
 // Frase de aceptación con los tres documentos enlazados por su nombre completo (registro y acceso con Google/Apple).
 const lk = (id, txt) => `<button type="button" class="link" data-act="legal-open" data-v="${id}">${txt}</button>`;
 export const legalCheckHTML = () => `${lk('terminos', 'Términos y Condiciones de Uso')}, la ${lk('privacidad', 'Política de Privacidad')} y el ${lk('salud', 'Aviso de Salud y Uso de IA')}`;

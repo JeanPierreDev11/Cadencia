@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.10', fecha: '2026-12-09',
+    es: ['Nuevos enlaces a Instagram, TikTok y YouTube de Cadencia al pie de la portada, de la bienvenida y de Perfil.'],
+    fr: ["Nouveaux liens vers Instagram, TikTok et YouTube de Cadencia en bas de la page d'accueil, de l'écran de bienvenue et du Profil."],
+  },
+  {
     v: '2.9', fecha: '2026-12-09',
     es: [
       'El buscador de alimentos muestra mejor los productos de supermercado (por ejemplo «yogur griego danone») y los de España y Francia salen primero.',

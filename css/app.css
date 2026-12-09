@@ -3168,7 +3168,7 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
   .lp-end { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 64px; align-items: center; padding-top: 88px; padding-bottom: 56px; }
   .lp-end > .lp-h2, .lp-end > .lp-txt { grid-column: 1; }
   .lp-end > .lp-end-btns { grid-column: 2; grid-row: 1 / span 2; }
-  .lp-foot-in { grid-template-columns: auto auto 1fr; justify-items: start; align-items: center; column-gap: 24px; text-align: left; }
+  .lp-foot-in { grid-template-columns: auto auto 1fr auto; justify-items: start; align-items: center; column-gap: 24px; text-align: left; }
   .lp-foot .legal-links.lp-legal { justify-self: end; }
 }
 
@@ -3378,3 +3378,15 @@ button.nd-t:disabled { cursor: default; opacity: 1; }
 @media (min-width: 720px) { .fd-hero, .fd-sheet { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; } .fd-sheet { margin-top: -24px; } .fd-foot { padding-left: max(16px, calc(50% - 304px)); padding-right: max(16px, calc(50% - 304px)); } }
 .iosfoto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .iosfoto .chip { justify-content: center; padding: 10px; cursor: pointer; }
+
+/* Redes sociales (pie de portada, bienvenida y Perfil). */
+.redes { display: grid; justify-items: center; gap: 8px; margin: 10px 0 0; }
+.redes-btns { display: flex; gap: 10px; }
+.redes-a { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #26262C; border-radius: var(--r-md); background: #16161A; color: #A1A1AA; transition: color 150ms ease, border-color 150ms ease, transform 150ms ease; -webkit-tap-highlight-color: transparent; }
+.redes-a:hover, .redes-a:focus-visible, .redes-a:active { color: var(--brand-yellow); border-color: var(--brand-yellow); }
+.redes-a:active { transform: scale(.95); }
+.redes-copy { margin: 0; color: var(--muted); font-size: 12px; }
+.lp-redes { margin: 4px 0; justify-self: center; }
+.pf-redes { padding-bottom: calc(var(--safe-b) + 16px); }
+/* El aviso fijo «Instala Cadencia» no debe tapar el pie con las redes. */
+body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }

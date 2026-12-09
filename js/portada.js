@@ -3,7 +3,7 @@
 // Las demos son locales (datos de ejemplo, sin red ni Firebase) y viven en el DOM: no tocan `st` ni llaman a render().
 // Los botones que sí van a la app usan data-act (ob-empezar, auth-ingresar, legal-open, apoyo-open) y los atiende app.js como siempre.
 import { esc, nf, I } from './util.js';
-import { legalLinksHTML } from './legal.js';
+import { legalLinksHTML, redesHTML } from './legal.js';
 import { selectorHTML, t } from '../src/i18n/index.js';
 
 const MARCA = '<svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>';
@@ -245,7 +245,8 @@ export function portadaHTML(hayAvance, opts = {}) {
     </main>
     <footer class="lp-foot"><div class="lp-in lp-foot-in">
       <span class="lp-brand sm">${MARCA}<span>Cadencia</span></span>
-      <span class="lp-meta"><span class="lp-web">@cadenciafit.app</span>${opts.apoyo || ''}</span>
+      <span class="lp-meta">${opts.apoyo || ''}</span>
+      ${redesHTML('lp-redes')}
       ${legalLinksHTML('lp-legal')}
     </div></footer>
   </div>`;

@@ -5,7 +5,7 @@ import * as E from './entreno.js';
 import { crearSecciones } from './secciones.js';
 import CHANGELOG from '../src/data/changelog.js';
 import { crearEntreno } from './entreno-ui.js';
-import { LEGAL_V, legalDoc, legalTab, legalLinksHTML, legalCheckHTML, LEGAL_TABS, LEGAL_TITULOS, CONTACTO } from './legal.js';
+import { LEGAL_V, legalDoc, legalTab, legalLinksHTML, redesHTML, legalCheckHTML, LEGAL_TABS, LEGAL_TITULOS, CONTACTO } from './legal.js';
 import { PORTAL_LINK, planUrl, PAGOS_ACTIVOS, betaTagHTML, listaProHTML, ventajasBetaHTML, BETA_OPEN_ACCESS } from './pro.js';
 import * as CAL from './calorias.js';
 import { leerRetorno } from './strava.js';
@@ -1466,7 +1466,8 @@ function viewPerfil() {
     <div class="fb-wrap"><button type="button" class="fb-btn" data-act="pf-open" data-v="feedback">Enviar sugerencia o reportar fallo</button></div>
     ${apoyoBtnHTML()}
     ${legalLinksHTML('pf-legal')}
-    ${notasHTML()}`;
+    ${notasHTML()}
+    ${redesHTML('pf-redes')}`;
 }
 
 // (90) Notas de actualización (src/data/changelog.js), plegadas al fondo de Perfil. translate="no": ya vienen en es y fr.

@@ -6,7 +6,7 @@
 // Los pasos antiguos guardados en `cadencia-ob-anon` se recolocan con `pasoVigente`.
 import { esc, nf, num, I } from './util.js';
 import { locale } from '../src/i18n/index.js';
-import { legalLinksHTML, legalCheckHTML } from './legal.js';
+import { legalLinksHTML, legalCheckHTML, redesHTML } from './legal.js';
 import { betaTagHTML, BETA_AVISO_REGISTRO } from './pro.js';
 import { APPLE_LOGIN, APOYO_URL } from './config.js';
 import { portadaHTML } from './portada.js';
@@ -269,6 +269,7 @@ export function bienvenidaHTML(hero, hayAvance, opts = {}) {
       <button type="button" class="link bv-in" data-act="auth-ingresar">¿Ya tienes cuenta? Iniciar sesión</button>
       ${legalLinksHTML()}
       ${apoyoLinkHTML('bv-apoyo')}
+      ${redesHTML()}
     </div>
   </div>`;
 }
