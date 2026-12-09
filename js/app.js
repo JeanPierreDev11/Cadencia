@@ -1,6 +1,6 @@
 import './br.js'; // Fórmulas de Bilbao Ride (globalThis.BR): debe cargarse antes que secciones.js
 import { createBackend, errorText, REF_MAX, copiaSeguridad } from './data.js';
-import { APP_NAME, CICLISMO, APPLE_LOGIN, APOYO_URL } from './config.js';
+import { APP_NAME, CICLISMO, APPLE_LOGIN, APOYO_URL, IS_PUBLIC_BETA } from './config.js';
 import * as E from './entreno.js';
 import { crearSecciones } from './secciones.js';
 import CHANGELOG from '../src/data/changelog.js';
@@ -66,7 +66,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () 
 // Solo se quita `ref`: el resto de parámetros (`ir` de los avisos, `code` de Strava…) los siguen leyendo `push.js` y `strava.js`, por eso esto va ANTES de ellos.
 const TITULO_WEB = document.title || APP_NAME; // (74) título SEO de index.html, antes de que render() lo toque
 const REF_URL = 'https://cadenciafit.app/';
-const REF_TEXTO = 'Únete a Cadencia, la app de entrenamiento con IA. Usa mi enlace y llévate 1 semana PRO gratis.';
+const REF_TEXTO = IS_PUBLIC_BETA ? 'Cadencia está en BETA abierta y gratuita. Comparte el enlace para entrenar juntos.' : 'Únete a Cadencia, la app de entrenamiento con IA. Usa mi enlace y llévate 1 semana PRO gratis.';
 const REF_CLAVE = 'cadencia-ref';
 let refMem = ''; // copia en memoria por si el navegador no deja usar localStorage
 (function capturarRef() {
@@ -158,7 +158,7 @@ const heroHTML = (tag = 'h1') => `<svg class="logo-mark" viewBox="0 0 64 64" ari
 const esPWA = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 // Sin sesión: primero la bienvenida (el cuestionario empieza SIN cuenta); «Iniciar sesión» lleva al formulario de acceso.
 function viewAuth() {
-  if (st.authMode !== 'login') return OB.bienvenidaHTML(heroHTML('p'), (() => { const g = obAnonLeer(); return !!g && (g.step !== 'basicos' || !!(g.nombre || g.apellidos)); })(), { pwa: esPWA(), ref: !!refGuardado() }) + (st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : '');
+  if (st.authMode !== 'login') return OB.bienvenidaHTML(heroHTML('p'), (() => { const g = obAnonLeer(); return !!g && (g.step !== 'basicos' || !!(g.nombre || g.apellidos)); })(), { pwa: esPWA(), ref: !IS_PUBLIC_BETA && !!refGuardado() }) + (st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : '');
   const m = st.authMsg;
   return `<div class="screen">
     <div class="auth-hero">${heroHTML()}</div>
@@ -680,7 +680,7 @@ function viewPaywall() {
     <p class="ob-sub">${PAGOS_ACTIVOS ? 'Desbloquéalo con Cadencia PRO: Coach AI, rutinas ilimitadas y todas las funciones.' : 'Todo es gratis durante la beta abierta. Apúntate a la lista prioritaria y te avisaremos cuando llegue Cadencia PRO.'}</p>
     ${suscripcionHTML()}
     ${PAGOS_ACTIVOS ? '' : '<button type="button" class="btn ghost block" data-act="pw-seguir">Continuar gratis</button>'}
-    ${st.profile && st.profile.codigoUsado === true ? '' : `<button type="button" class="btn ghost block pw-codigo" data-act="cod-open">${I.gift} Tengo un código de invitación</button>`}
+    ${IS_PUBLIC_BETA || (st.profile && st.profile.codigoUsado === true) ? '' : `<button type="button" class="btn ghost block pw-codigo" data-act="cod-open">${I.gift} Tengo un código de invitación</button>`}
   </div>${st.proInfo ? proInfoHTML() : ''}${st.pwAviso ? pwAvisoHTML() : ''}${st.codigo ? codigoSheetHTML() : ''}`;
 }
 /* ---------- referidos: 1 semana de Pro por amigo invitado (máx. 10) ---------- */
@@ -727,7 +727,7 @@ async function refAutoCanje() {
     const r = await api.canjearCodigo(cod);
     refLimpiar();
     st.profile = { ...st.profile, isPro: true, proCaduca: r.proCaduca, codigoUsado: true };
-    toast('¡Código de amigo aplicado! Tienes 1 semana PRO gratis');
+    if (!IS_PUBLIC_BETA) toast('¡Código de amigo aplicado! Tienes 1 semana PRO gratis'); // en beta solo se registra quién invitó
     return true;
   } catch (e) {
     if (REF_DEFINITIVOS.includes(e && e.code)) { refLimpiar(); toast(`No se ha podido aplicar el código de tu amigo. ${errorText(e)}`); }
@@ -743,6 +743,10 @@ function refHitoHTML(i, ref, rec) {
   return `<li class="ref-hito${hecho ? ' is-done' : listo ? ' is-ready' : ''}"><span class="ref-n" aria-hidden="true">${i}</span><span class="ref-t"><b>${txt}</b><small>+1 semana de PRO</small></span>${btn}</li>`;
 }
 function referidosSheetHTML() {
+  if (IS_PUBLIC_BETA) return `<div class="sheet-list ref-body"><section class="beta-share">
+      <h3>Invita a un compañero de entreno</h3>
+      <p class="small muted">Cadencia está en BETA abierta y gratuita. Comparte el enlace para entrenar juntos.</p>
+      <button type="button" class="btn block" data-act="ref-share">Compartir enlace</button></section></div>`;
   const p = st.profile || {}, ref = Math.min(REF_MAX, Math.max(0, Number(p.referidos) || 0)), rec = Array.isArray(p.recompensas) ? p.recompensas : [];
   const fin = proRegalo(p), lleno = ref >= REF_MAX;
   return `<div class="sheet-list ref-body">
@@ -790,12 +794,13 @@ async function refCopiarTexto(txt, ok) {
 const refCopiar = () => { const c = st.profile && st.profile.refCode; return c ? refCopiarTexto(c, 'Código copiado') : undefined; };
 // «Invitar amigos»: hoja de compartir del móvil (Web Share) con el enlace mágico; sin ella, copia el mensaje con el enlace.
 async function refCompartir() {
-  const c = st.profile && st.profile.refCode; if (!c) return;
-  const url = `${REF_URL}?ref=${c}`;
+  const c = st.profile && st.profile.refCode; if (!c && !IS_PUBLIC_BETA) return;
+  const url = c ? `${REF_URL}?ref=${c}` : REF_URL; // en beta, sin código todavía: el enlace sin ref
   if (navigator.share) {
     try { await navigator.share({ title: APP_NAME, text: REF_TEXTO, url }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; /* cancelado: nada; otro error: se copia */ }
   }
+  if (IS_PUBLIC_BETA) return refCopiarTexto(url, '¡Enlace copiado!');
   await refCopiarTexto(`${REF_TEXTO} ${url}`, 'Enlace copiado: pégalo en un mensaje');
 }
 
@@ -1444,7 +1449,8 @@ function viewPerfil() {
       <button type="button" class="btn ghost small" data-act="pf-open" data-v="editar">Editar perfil</button></header>
     ${planCardHTML()}
     ${pfGrupo('Cuenta', [
-      pfRow('gift', 'Invita a tus amigos', { act: 'pf-open', v: 'referidos', val: `${Math.min(REF_MAX, Number(p.referidos) || 0)}/${REF_MAX}` }),
+      IS_PUBLIC_BETA ? pfRow('gift', 'Invita a un compañero de entreno', { act: 'pf-open', v: 'referidos' })
+        : pfRow('gift', 'Invita a tus amigos', { act: 'pf-open', v: 'referidos', val: `${Math.min(REF_MAX, Number(p.referidos) || 0)}/${REF_MAX}` }),
       pfRow('crown', 'Administrar suscripción', { act: 'pf-open', v: 'suscripcion', val: p.isPro === true ? 'PRO' : 'Gratuita' }),
       pfRow('user', 'Detalles personales', { act: 'pf-open', v: 'detalles' }),
       pfRow('sliders', 'Preferencias', { act: 'pf-open', v: 'prefs', val: tema }),
@@ -1477,7 +1483,7 @@ function notasHTML() {
     <section class="pf-nota"><h4>v${esc(n.v)} <span class="muted">· ${esc(fmtDate(n.fecha, { day: 'numeric', month: 'short', year: 'numeric' }))}</span></h4><ul>${(fr ? n.fr : n.es).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div></details>`;
 }
 
-const PF_TITULO = { referidos: 'Invita a tus amigos', editar: 'Editar perfil', detalles: 'Detalles personales', prefs: 'Preferencias', idioma: 'Idioma', suscripcion: 'Administrar suscripción', integraciones: 'Integraciones', feedback: 'Sugerencia o fallo', faq: 'Preguntas frecuentes' };
+const PF_TITULO = { referidos: IS_PUBLIC_BETA ? 'Compartir la BETA' : 'Invita a tus amigos', editar: 'Editar perfil', detalles: 'Detalles personales', prefs: 'Preferencias', idioma: 'Idioma', suscripcion: 'Administrar suscripción', integraciones: 'Integraciones', feedback: 'Sugerencia o fallo', faq: 'Preguntas frecuentes' };
 const pfV = (k, d) => (st.pf.f && k in st.pf.f ? st.pf.f[k] : d); // lo escrito se conserva si la hoja se redibuja (p. ej. tras cambiar la foto)
 
 // «Guardar» solo se activa cuando algún valor es distinto del que había al abrir la hoja.

@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.14', fecha: '2026-12-09',
+    es: ['Perfil: «Invita a tus amigos» pasa a ser «Invita a un compañero de entreno», con un botón para compartir el enlace de Cadencia mientras la BETA es gratuita.'],
+    fr: ["Profil : « Invite tes amis » devient « Invite un partenaire d'entraînement », avec un bouton pour partager le lien de Cadencia tant que la BÊTA est gratuite."],
+  },
+  {
     v: '2.13', fecha: '2026-12-09',
     es: ['La transición entre pestañas ahora es un fundido breve, sin saltos.'],
     fr: ['La transition entre les onglets est maintenant un fondu bref, sans sauts.'],

@@ -31,3 +31,7 @@ export const APOYO_URL = 'ko-fi.com/cadenciafit';
 // Beta Abierta (97): con true, TODA persona con sesión usa gratis las funciones PRO/IA (helper canUseProFeatures de pro.js).
 // No toca isPro (corona, suscripción y Stripe siguen igual). Al terminar la beta: false aquí, en functions/index.js y en firestore.rules (betaOpenAccess).
 export const BETA_OPEN_ACCESS = true;
+
+// Referidos durante la beta: con true se oculta todo lo de «gana Cadencia PRO invitando» y Perfil muestra la tarjeta «Compartir la BETA».
+// El enlace sigue llevando ?ref= y el canje se registra en silencio. Día del lanzamiento: false (ver CLAUDE.md).
+export const IS_PUBLIC_BETA = true;
