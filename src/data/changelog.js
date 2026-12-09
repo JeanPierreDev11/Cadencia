@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.16', fecha: '2026-12-09',
+    es: ['Cada 14 días, Inicio te recuerda revisar tu perfil de entreno (peso, objetivo y días) para que los cálculos sigan al día. De vez en cuando, un aviso discreto para apoyar Cadencia en Ko-fi. Nunca durante un entreno ni más de uno cada 48 horas.'],
+    fr: ["Tous les 14 jours, l'Accueil te rappelle de revoir ton profil d'entraînement (poids, objectif et jours) pour garder des calculs à jour. De temps en temps, un rappel discret pour soutenir Cadencia sur Ko-fi. Jamais pendant une séance ni plus d'un toutes les 48 heures."],
+  },
+  {
     v: '2.15', fecha: '2026-12-09',
     es: ['Desliza el dedo a los lados para cambiar entre Inicio, Entreno, Nutrición y Forma física; en Perfil, desliza hacia la derecha para volver.'],
     fr: ["Fais glisser ton doigt sur les côtés pour passer entre Accueil, Séance, Nutrition et Forme physique ; dans le Profil, glisse vers la droite pour revenir."],

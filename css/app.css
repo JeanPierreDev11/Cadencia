@@ -3413,3 +3413,6 @@ button.nd-t:disabled { cursor: default; opacity: 1; }
 .pf-redes { padding-bottom: calc(var(--safe-b) + 16px); }
 /* El aviso fijo «Instala Cadencia» no debe tapar el pie con las redes. */
 body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
+
+/* Avisos periódicos (js/avisos.js): insignia sutil del aviso de Ko-fi */
+.aviso-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 8px; border: 1px solid var(--brand-yellow); border-radius: var(--r-sm); color: var(--brand-yellow); }

@@ -18,6 +18,7 @@ import * as OB from './onboarding.js';
 import * as C3 from './cuerpo.js';
 import * as RG from './regional.js';
 import * as PT from './portada.js';
+import * as AV from './avisos.js';
 
 /* ================================================================== */
 /* Utilidades                                                          */
@@ -110,7 +111,7 @@ function render() {
   RG.pintarMapas(root);
   PT.enganchar(root); // (81) demos de la portada pública; sin .lp solo limpia
   if (st.view === 'main' && st.compartir) pintarCompartir();
-  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk));
+  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk || st.aviso));
 }
 
 // Cambio de pestaña: entrada suave de la vista y el indicador amarillo se desliza desde la pestaña anterior (la barra se repinta entera, por eso se guarda su posición).
@@ -485,7 +486,7 @@ function viewOnboarding() {
   const paso = OB.PASO[s], ocupado = !!o.saving;
   return `<form class="screen" data-form="ob" novalidate>
     <div class="ob-top">
-      ${(i > 0 || o.anon) && !ocupado && s !== 'registro' ? `<button type="button" class="ob-back" data-act="ob-back" aria-label="Atrás">${I.back}</button>` : ''}
+      ${(i > 0 || o.anon || o.revision) && !ocupado && s !== 'registro' ? `<button type="button" class="ob-back" data-act="ob-back" aria-label="Atrás">${I.back}</button>` : ''}
       <div class="ob-track" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <span class="ob-count">${paso ? `Paso ${paso} de ${OB.PASOS}` : 'Último paso'}</span>
     </div>
@@ -557,6 +558,7 @@ function obNext() {
 function obBack() {
   const o = st.ob, flow = OB.flujo(o), i = flow.indexOf(o.step);
   if (o.saving) return;
+  if (i <= 0 && o.revision) { st.ob = null; st.view = 'main'; return render(); } // revisión voluntaria desde el aviso: sale sin guardar
   if (i <= 0) { if (o.anon) { obGuardarAnon(); st.view = 'auth'; st.authMode = 'welcome'; render(); } return; } // sin cuenta: vuelve a la bienvenida (lo respondido se conserva)
   o.step = flow[i - 1]; o.msg = ''; render(); window.scrollTo(0, 0);
 }
@@ -577,6 +579,7 @@ async function obFirmado() {
     await api.saveProfile(uid, data);        // …y el perfil con la marca al final: si algo falla antes, la marca NO queda puesta
     st.profile = { ...(st.profile || {}), ...data };
     toast('Plan guardado.');
+    if (o.revision) avisoMarcar({ lastSurveyCompletedAt: Date.now() });
   } catch (e) {
     o.saving = false; o.msg = errorText(e); render(); return;
   }
@@ -860,7 +863,7 @@ function avatarBtnHTML() {
 }
 const gearHTML = () => `<button type="button" class="gear" data-act="cfg-open" aria-label="Configuración">${I.gear}</button>`;
 function viewMain() {
-  const sheet = st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
+  const sheet = st.aviso === 'checkin' ? AV.checkinHTML() : st.aviso === 'kofi' ? AV.kofiHTML(esc(apoyoHref()), I.apoyo) : st.plus ? plusSheetHTML() : st.ccOpen && (!st.live || st.liveMin) ? coachSheetHTML() : st.dia7 ? dia7SheetHTML() : st.rutNuevos ? rutNuevosSheetHTML() : st.compartir ? compartirSheetHTML() : st.cuerpo3d ? cuerpoSheetHTML() : st.codigo ? codigoSheetHTML() : st.limite ? limiteSheetHTML() : st.proInfo ? proInfoHTML() : st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : st.importar ? importarSheetHTML() : st.pf ? pfSheetHTML() : st.rmod ? rutModSheetHTML() : st.liveFin && st.live ? finSheetHTML() : st.calentar ? calentarSheetHTML() : st.discos ? discosSheetHTML() : st.moverSel ? moverSheetHTML() : st.rutShare ? rutShareSheetHTML() : st.ciclo ? cicloSheetHTML() : st.resumen ? resumenSheetHTML() : st.postEnt ? postEntSheetHTML() : st.del ? delSheetHTML() : st.progEj ? progSheetHTML() : st.exView ? exViewHTML() : st.lib ? libSheetHTML() : st.rutDelAsk ? rutDelSheetHTML() : st.wkDel ? wkDelSheetHTML() : st.wkHist ? wkHistSheetHTML() : st.regPick ? regSheetHTML() : st.pesoDel ? pesoDelSheetHTML() : st.pesoSheet ? pesoSheetHTML() : st.pesoHist ? pesoHistSheetHTML() : st.recAsk ? R.askHTML() : st.pwd ? pwdSheetHTML() : st.cfg ? cfgSheetHTML() : M.sheet();
   if (st.rw) return viewRutWizard() + sheet;
   if (st.live && !st.liveMin) return viewLive() + sheet;
   if (st.wk) return viewWkForm();
@@ -1870,7 +1873,7 @@ async function enter(u) {
   if (u && st.view === 'paywall' && st.vieneDeRegistro) return; // aviso de sesión repetido mientras se ve el paywall: no entrar en la app todavía
   st.user = u; st.busy = false;
   if (!u && M) M.pararPro();
-  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; return render(); }
+  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.aviso = null; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; return render(); }
   try {
     // PUERTA OBLIGATORIA: antes de pintar la app (y antes de pedir entrenos, peso, racha…) se lee el perfil.
     // Sin `onboardingCompletado: true` solo se ve el cuestionario: nada de cabecera, barra inferior ni secciones.
@@ -1913,7 +1916,26 @@ async function entrarApp(u, { fade = false } = {}) {
   else if (irPendiente) { const d = irPendiente; irPendiente = null; st.tab = d.tab; lsSet('cadencia-tab', d.tab); if (d.hoja === 'peso') st.pesoSheet = true; render(); }
   R.mantener();
   if (!st.profile.refCode) api.miCodigo().then((r) => { if (st.profile) st.profile.refCode = r.refCode; }).catch(() => { /* se pedirá al abrir «Invita a tus amigos» */ });
-  if (!llegoConDestino) R.preguntar();
+  if (!llegoConDestino) { R.preguntar(); avisoEvaluar(); } // avisoEvaluar después: si salta la de recordatorios, la suya gana
+}
+
+// Avisos periódicos (js/avisos.js): solo en Inicio, 1,2 s después, sin entreno en vivo, sin teclado ni otra hoja abierta.
+function avisoMarcar(cambios) {
+  const f = { ...AV.leer(st.profile), ...cambios };
+  AV.guardarLocal(f);
+  if (st.profile && st.user) { st.profile.avisos = f; api.saveProfile(st.user.uid, { avisos: f }).catch(() => { /* queda en este móvil */ }); }
+}
+function avisoEvaluar() {
+  setTimeout(() => {
+    const foco = document.activeElement;
+    if (st.view !== 'main' || !st.profile || st.live || st.rw || st.wk || st.ob || st.aviso || M.tabActual() !== 'inicio'
+      || document.body.classList.contains('noscroll') || (foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))) return;
+    const alta = Date.parse(st.profile.createdAt || st.profile.fechaInicio || '') || 0, ahora = Date.now();
+    const tipo = AV.cual(AV.leer(st.profile), { ahora, alta, entrenos: st.workouts.length });
+    if (!tipo || (tipo === 'kofi' && !apoyoHref())) return;
+    avisoMarcar(tipo === 'checkin' ? { lastSurveyPromptAt: ahora, lastAnyModalShownAt: ahora } : { lastKofiPromptAt: ahora, lastAnyModalShownAt: ahora });
+    st.aviso = tipo; render();
+  }, 1200);
 }
 
 UI.iniciarHojas(root);
@@ -1925,6 +1947,7 @@ root.addEventListener('click', async (e) => {
   const act = b.dataset.act, v = b.dataset.v;
   if (act === 'ref-share') { refCompartir(); return; } // sin esperar a nada: navigator.share y el portapapeles solo valen justo tras el toque
   if (act === 'ref-copy') { refCopiar(); return; }
+  if (act === 'av-kofi') { avisoMarcar({ kofiClickedAt: Date.now() }); setTimeout(() => { st.aviso = null; render(); }, 0); return; } // el enlace debe seguir en el DOM al navegar
   // Google antes de cualquier await: Safari iOS bloquea la ventana emergente si se abre fuera del gesto del toque.
   if (act === 'login-google') { onSocial('google'); return; }
   if (act === 'reg-google') { obRegistrar('google'); return; }
@@ -1944,6 +1967,8 @@ root.addEventListener('click', async (e) => {
   else if (act === 'legal-tab') { st.legal = legalTab(v); render(); const t = root.querySelector('.legal-seg [aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }
   else if (act === 'apoyo-open') { if (!apoyoHref()) return; st.apoyo = true; render(); }
   else if (act === 'apoyo-close') { st.apoyo = false; render(); }
+  else if (act === 'av-igual' || act === 'av-luego') { st.aviso = null; render(); } // el plazo (14 / 21 días) ya cuenta desde que se mostró
+  else if (act === 'av-revisar') { st.aviso = null; startOnboarding((latestWeight() || {}).kg || null); if (st.ob) st.ob.revision = true; }
   else if (act === 'datos-csv' || act === 'datos-json') exportarDatos(act === 'datos-csv' ? 'csv' : 'json');
   else if (act === 'imp-open') { st.importar = { fase: 'elegir', nombre: '', res: null, hechos: 0, total: 0, msg: '' }; render(); }
   else if (act === 'imp-close') { if (st.importar && st.importar.fase === 'guardando') return; st.importar = null; render(); }
@@ -1979,7 +2004,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'ob-recomp-usar') { st.ob.pesoObjetivo = nf(Number(v), 1); st.ob.msg = ''; render(); }
   else if (act === 'sex') { st.ob.sexo = v; render(); }
   else if (act === 'ob-back') obBack();
-  else if (act === 'tab') { if (v === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); st.tab = v; st.editGoals = null; st.perfilDirty = false; st.fd = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); }
+  else if (act === 'tab') { if (v === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); st.tab = v; st.editGoals = null; st.perfilDirty = false; st.fd = null; st.food = null; st.tl = null; lsSet('cadencia-tab', v); render(); window.scrollTo(0, 0); if (v === 'inicio') avisoEvaluar(); }
   else if (act === 'install') { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') installEvt = null; render(); } }
   else if (act === 'install-hide') { lsSet('cadencia-install-hide', '1'); render(); }
   else if (act === 'peso-sheet') { st.pesoEdit = null; st.pesoSheet = true; render(); }
