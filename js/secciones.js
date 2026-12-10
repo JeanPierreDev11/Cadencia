@@ -10,7 +10,7 @@ import { leerGPX, MAX_BYTES } from './gpx.js';
 import { trazado, IDA_Y_VUELTA } from './trazados.js';
 import { crearMapa } from './mapa.js';
 import { CICLISMO } from './config.js';
-import { datosRango, logrosPorGuardar, rangoHTML } from './rango.js';
+import { datosRango, logrosPorGuardar, rangoHTML, guiaRangoHTML } from './rango.js';
 
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
@@ -1327,6 +1327,8 @@ export function crearSecciones(ctx) {
       // Progreso
       case 'p-sub': st.progSub = v; render(); return true;
       case 'rk-f': st.rkF = v; render(); return true;
+      case 'rk-guia': st.rkGuia = v; render(); return true;
+      case 'rk-guia-x': st.rkGuia = null; render(); return true;
       case 'p-peso': st.progSub = 'peso'; st.tab = 'progreso'; lsSet('cadencia-tab', 'progreso'); render(); window.scrollTo(0, 0); return true;
       case 'b-save': {
         const pct = Number(v), t = todayISO(), hoy = st.weights.find((w) => w.fecha === t), kg = hoy ? hoy.kg : currentKg();
@@ -2059,7 +2061,7 @@ export function crearSecciones(ctx) {
     render(); toast('Objetivo guardado');
   }
 
-  function sheet() { return st.proWelcome ? proWelcomeSheet() : st.pro ? proSheet() : st.checkin ? checkinSheet() : st.food ? foodSheet() : st.fd ? fdView() : st.tl ? tlSheet() : st.meta ? metaSheet() : st.resumenMes ? resumenMesSheet() : ''; }
+  function sheet() { return st.proWelcome ? proWelcomeSheet() : st.pro ? proSheet() : st.checkin ? checkinSheet() : st.food ? foodSheet() : st.fd ? fdView() : st.tl ? tlSheet() : st.meta ? metaSheet() : st.resumenMes ? resumenMesSheet() : st.rkGuia ? guiaRangoHTML(st.rkGuia) : ''; }
   function view(tab) {
     if (tab === 'nutricion') return viewNutricion();
     if (tab === 'bici') return viewBici();

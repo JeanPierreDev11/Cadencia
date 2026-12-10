@@ -3456,3 +3456,20 @@ body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 .rk-leg { gap: 6px 12px; }
 .rk-leg span { display: inline-flex; align-items: center; gap: 5px; }
 .rk-leg i { margin-left: 0 !important; }
+
+/* Guía «Ligas y reglas» del Rango */
+.rk-labfila { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rk-info { flex: 1; min-width: 0; }
+.rk-guia-btn { min-height: 44px; padding: 0 12px; background: transparent; color: var(--brand-yellow, #F2C116); border: 1px solid #26262C; border-radius: 2px; font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+.rk-guia { background: var(--bg); }
+.rk-guia .sheet-list { gap: 8px; }
+.rk-lab2 { margin-top: 10px; }
+.rk-liga, .rk-regla { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--lp-card, #0E0E11); border: 1px solid #26262C; border-radius: 2px; }
+.rk-liga.on { border-color: var(--brand-yellow, #F2C116); }
+.rk-liga b { font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.rk-liga p, .rk-regla p { margin: 4px 0 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.rk-div { display: block; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; margin-top: 2px; }
+.rk-tu { display: inline-block; margin-left: 8px; padding: 2px 6px; background: var(--brand-yellow, #F2C116); color: #000; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; border-radius: 2px; vertical-align: 2px; }
+.rk-regla > .num { flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: var(--brand-yellow, #F2C116); color: #000; font-size: 14px; border-radius: 2px; }
+.rk-regla b { font-size: 15px; }
+.rk-guia .sheet-head .iconbtn { width: 44px; height: 44px; }

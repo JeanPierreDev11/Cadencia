@@ -1,5 +1,5 @@
 // Rango, simetría y logros (Forma física → Rango): datos de la persona y HTML del panel, del mapa corporal, de la vitrina y del aviso de logro.
-import { esc, nf, todayISO } from './util.js';
+import { esc, nf, todayISO, I } from './util.js';
 import { getExerciseName } from '../src/i18n/index.js';
 import * as E from './entreno.js';
 import { calcularRango, coloresRango, grupoDeMusculo, RANGOS } from '../src/utils/strengthRanking.js';
@@ -60,7 +60,7 @@ export function rangoHTML({ R, logros }, filtro = 'todos', cuerpo = '') {
   if (!R) return `<section class="card rk-vacio"><h2>Tu rango</h2><p class="small muted">Registra tu peso corporal para calcular tu rango: la fuerza se mide en relación a tu peso.</p><button type="button" class="btn" data-act="p-sub" data-v="peso">Registrar peso</button></section>`;
   const nv = R.nivel;
   const hero = `<section class="card rk-hero">
-      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div><span class="rk-lab">Tu rango actual</span><b class="rk-n" style="color:${R.rango.color}">${esc(nv.nombre)}</b><span class="small muted rk-rp"><b class="num">${nv.pct} RP</b> en <span>${esc(nv.nombre)}</span></span></div></div>
+      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div class="rk-info"><span class="rk-labfila"><span class="rk-lab">Tu rango actual</span><button type="button" class="rk-guia-btn" data-act="rk-guia" data-v="${R.rango.id}">Ligas y reglas</button></span><b class="rk-n" style="color:${R.rango.color}">${esc(nv.nombre)}</b><span class="small muted rk-rp"><b class="num">${nv.pct} RP</b> en <span>${esc(nv.nombre)}</span></span></div></div>
       ${barra(nv.pct, 'var(--brand-yellow)')}
       <p class="small muted">${rpHTML(nv)}</p>
       ${R.ok ? `<button type="button" class="btn block" data-act="cp-rango">Compartir rango</button>` : '<p class="small muted">Guarda un entreno de fuerza para empezar a subir de rango.</p>'}
@@ -86,6 +86,35 @@ export function rangoHTML({ R, logros }, filtro = 'todos', cuerpo = '') {
     </section>`;
   return hero + mapa + sim + lista + vitrina;
 }
+
+// Guía «Ligas y reglas»: los 7 rangos (con «Tu liga» en el actual) y cómo se sube. actual = id del rango de la persona.
+const PERFIL_RANGO = {
+  hierro: 'Primeros pasos y adaptación técnica.',
+  bronce: 'Constancia base y dominio de los movimientos principales.',
+  plata: 'Nivel intermedio sólido de gimnasio.',
+  oro: 'Fuerza destacada y buen equilibrio muscular.',
+  platino: 'Nivel avanzado: entre los más fuertes de tu gimnasio.',
+  diamante: 'Nivel competitivo amateur (Top 3-5 %).',
+  apex: 'Élite absoluta (Top 1 %).',
+};
+const REGLAS = [
+  ['Fuerza relativa justa', 'Tus levantamientos se comparan con tu propio peso corporal: es justo tanto si pesas 60 kg como 95 kg.'],
+  ['Básicos frente a máquinas', 'Los ejercicios libres multiarticulares puntúan más que las máquinas y poleas.'],
+  ['Sin castigo por descansar', 'Cuentan tus mejores marcas de los últimos 60 días y nunca bajas del 85 % de tu récord.'],
+  ['Simetría muscular', 'Mide el equilibrio entre tus grupos activos: pecho, espalda, hombros, brazos, cuádriceps y cadena posterior.'],
+];
+export const guiaRangoHTML = (actual) => `<div class="sheet-back" data-act="rk-guia-x"></div>
+  <div class="sheet rk-guia" role="dialog" aria-modal="true" aria-label="Ligas y reglas">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><span style="width:44px"></span><h2>Ligas y reglas</h2><button type="button" class="iconbtn" data-act="rk-guia-x" aria-label="Cerrar">${I.close}</button></div>
+    <div class="sheet-list">
+      <span class="rk-lab">Los 7 rangos</span>
+      ${RANGOS.map((r) => `<div class="rk-liga${r.id === actual ? ' on' : ''}">${emblemaSVG(r, 44)}<div><b style="color:${r.color}">${esc(r.n)}</b>${r.id === actual ? '<span class="rk-tu">Tu liga</span>' : ''}<span class="rk-div">${r.id === 'apex' ? 'División única' : 'III → II → I'}</span><p>${PERFIL_RANGO[r.id]}</p></div></div>`).join('')}
+      <span class="rk-lab rk-lab2">Cómo subes de rango</span>
+      ${REGLAS.map(([t, d], i) => `<div class="rk-regla"><b class="num">${i + 1}</b><div><b>${t}</b><p>${d}</p></div></div>`).join('')}
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn block ghost" data-act="rk-guia-x">Entendido</button></div>
+  </div>`;
 
 // Aviso discreto de logro nuevo (encima de la barra inferior).
 export const logroPopHTML = (l) => `<div class="lg-pop" role="status"><span class="lg-ico">${TROFEO}</span><div><span class="rk-lab">Logro desbloqueado</span><b>${esc(l.n)}</b></div>
