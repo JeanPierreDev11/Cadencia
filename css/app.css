@@ -2259,6 +2259,8 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
    el contenido (PWA a pantalla completa), el mínimo de 20 px lo cubre. Solo móvil: en escritorio no cambia nada. */
 @media (max-width: 1023.98px) {
   .main { padding-top: calc(max(var(--safe-t), 20px) + 24px); } /* --safe-t = env(safe-area-inset-top) */
+  /* Al hacer scroll (viewport-fit=cover) el contenido, p. ej. «Calorías restantes», no pasa bajo el reloj ni la Dynamic Island. */
+  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--bg); z-index: 9; pointer-events: none; }
 }
 
 /* 2a · Radios: botones, pestañas y etiquetas 2–4 px; tarjetas y contenedores 4–6 px. Sin píldoras. Los círculos que quedan son

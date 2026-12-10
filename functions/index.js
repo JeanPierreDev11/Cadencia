@@ -42,9 +42,9 @@ const LIMITE_GLOBAL_FREE = 150; // fotos de plato gratuitas al día entre todas 
 const APPCHECK_MODO = 'suave'; // 'suave' | 'estricto'
 const EXIGIR_APPCHECK = APPCHECK_MODO === 'estricto';
 // Foto del plato con Gemini. Los IDs se cambian sin tocar código con functions/.env (ver CLAUDE.md).
-const NUTRITION_FAST_MODEL = process.env.NUTRITION_FAST_MODEL || 'gemini-2.5-flash-lite'; // escaneo normal
-const NUTRITION_PRO_MODEL = process.env.NUTRITION_PRO_MODEL || 'gemini-2.5-flash'; // platos complejos y «Solucionar problema» (sin modelos Pro: coste)
-const FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']; // solo modelos con nivel gratuito
+const NUTRITION_FAST_MODEL = process.env.NUTRITION_FAST_MODEL || 'gemini-3.5-flash-lite'; // escaneo normal (2.5 retirado para cuentas nuevas: 404 desde 2026-12)
+const NUTRITION_PRO_MODEL = process.env.NUTRITION_PRO_MODEL || 'gemini-3.5-flash'; // platos complejos y «Solucionar problema» (sin modelos Pro: coste)
+const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash']; // solo modelos con nivel gratuito
 const MODELO_TALLER = 'claude-sonnet-5-5'; // más conocimiento de componentes y compatibilidades
 
 const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());

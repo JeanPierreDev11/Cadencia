@@ -1595,16 +1595,16 @@ export function crearSecciones(ctx) {
   const noPro = (e) => { if (!(e && e.code === 'functions/permission-denied')) return false; if (st.profile) st.profile.isPro = false; st.scans = []; st.iaTallerBusy = false; st.iaTallerMsg = ''; st.pro = { from: 'servidor' }; render(); return true; };
   const iaErr = (e) => (e && e.code === 'functions/resource-exhausted' ? e.message : errorText(e));
 
-  // Reduce la foto (lado largo 800 px, JPEG 0,75) para que suba rápido y gaste menos tokens de visión.
+  // Reduce la foto (lado largo 1024 px, JPEG 0,8; también convierte HEIC de iPhone) para que suba rápido y gaste menos tokens de visión.
   async function comprimir(file) {
     let img;
     try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {
       img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
     }
-    const k = Math.min(1, 800 / Math.max(img.width, img.height));
+    const k = Math.min(1, 1024 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.75);
+    const url = c.toDataURL('image/jpeg', 0.8);
     return { url, b64: url.split(',')[1] };
   }
   // Miniatura cuadrada de 320 px (JPEG) que se guarda con la comida: tarjeta del feed y cabecera del detalle.
@@ -1644,6 +1644,7 @@ export function crearSecciones(ctx) {
       if (!(st.scans || []).includes(sc)) return;
       if (noPro(e)) return;
       if (e && e.code === 'functions/resource-exhausted' && e.details && e.details.codigo === 'limite-free') { if (st.profile) st.profile.ultimoEscaneo = hoyES(); st.scans = st.scans.filter((x) => x !== sc); st.pro = { from: 'limite-scan' }; render(); return; }
+      console.warn('[ia plato]', e && e.code, e && e.message);
       sc.fase = 'error'; sc.msg = iaErr(e); render();
     }
   }

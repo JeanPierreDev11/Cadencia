@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.22', fecha: '2026-12-10',
+    es: ['Arreglado: la foto del plato con IA vuelve a analizarse (fallaba con «La IA no ha respondido»). Las fotos del iPhone se envían más ligeras y con más detalle.', 'En iPhone, al bajar en Nutrición los números ya no pasan por debajo del reloj ni de la Dynamic Island.'],
+    fr: ["Corrigé : la photo de l'assiette avec l'IA est de nouveau analysée (elle échouait avec « L'IA n'a pas répondu »). Les photos de l'iPhone sont envoyées plus légères et plus détaillées.", "Sur iPhone, en faisant défiler Nutrition, les chiffres ne passent plus sous l'heure ni sous la Dynamic Island."],
+  },
+  {
     v: '2.19', fecha: '2026-12-10',
     es: ['Arreglado: con mala cobertura o al tocar varias veces «Guardar entreno» ya no se crean entrenos duplicados.', 'Para borrar un entreno: Historial (reloj de Entreno, ahora también sin rutina) → «Editar o borrar», o «Eliminar entrenamiento» al editarlo. Récords y racha se recalculan solos.'],
     fr: ["Corrigé : avec une mauvaise couverture ou en appuyant plusieurs fois sur « Enregistrer la séance », plus aucune séance en double.", "Pour supprimer une séance : Historique (horloge de Séance, désormais aussi sans programme) → « Modifier ou supprimer », ou « Supprimer la séance » en la modifiant. Records et série se recalculent tout seuls."],

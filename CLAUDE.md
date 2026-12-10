@@ -29,14 +29,14 @@ Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y 
 ### IA de la foto del plato (Gemini, doble modelo)
 
 `ia` modo `plato` usa Gemini (secreto `GEMINI_API_KEY`); el Taller sigue con Claude.
-- Escaneo: `NUTRITION_FAST_MODEL` (por defecto `gemini-2.5-flash-lite`). Si devuelve `es_complejo: true`, se repite con `NUTRITION_PRO_MODEL` (por defecto `gemini-2.5-flash`; nada de modelos Pro, por coste); si este falla, vale el rápido.
+- Escaneo: `NUTRITION_FAST_MODEL` (por defecto `gemini-3.5-flash-lite`). Si devuelve `es_complejo: true`, se repite con `NUTRITION_PRO_MODEL` (por defecto `gemini-3.5-flash`; nada de modelos Pro, por coste); si este falla, vale el rápido.
 - «Solucionar problema» (llega `correccion`): directo a `NUTRITION_PRO_MODEL`.
-- Si un modelo da 404/429/5xx/timeout se pasa al siguiente de `FALLBACK_MODELS` (`flash-lite` → `flash`, ambos con nivel gratuito). La app manda la foto a 800 px de lado mayor, JPEG 0,75. Tope: `LIMITE_USUARIO` (10 consultas de IA por persona y día, fotos + correcciones + Taller).
+- Si un modelo da 404/429/5xx/timeout se pasa al siguiente de `FALLBACK_MODELS` (`flash-lite` → `flash`, ambos con nivel gratuito). La app manda la foto a 1024 px de lado mayor, JPEG 0,8. Tope: `LIMITE_USUARIO` (10 consultas de IA por persona y día, fotos + correcciones + Taller).
 
 Cambiar los IDs sin tocar código: crear `functions/.env` (Firebase lo lee al desplegar) y hacer push:
 ```
-NUTRITION_FAST_MODEL=gemini-2.5-flash-lite
-NUTRITION_PRO_MODEL=gemini-2.5-flash
+NUTRITION_FAST_MODEL=gemini-3.5-flash-lite
+NUTRITION_PRO_MODEL=gemini-3.5-flash
 ```
 (o `functions/.env.cadencia-11cb6` solo para este proyecto). No editar la variable en la consola de Google Cloud: el siguiente despliegue la pisa. Lista de IDs vigentes: ai.google.dev/gemini-api/docs/models.
 
