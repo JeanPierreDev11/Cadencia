@@ -230,6 +230,29 @@ async function firebaseBackend(config) {
     async saveProfileMapa(uid, campo, mapa) {
       await F.updateDoc(userRef(uid), { [campo]: mapa, actualizado: F.serverTimestamp() });
     },
+    // Amigos (js/amigos.js, reglas en firestore.rules): perfil público, solicitudes «de_para» y amistades «uidMenor_uidMayor».
+    async savePublicProfile(uid, d) { await F.setDoc(F.doc(db, 'publicProfiles', uid), { ...d, uid, updatedAt: F.serverTimestamp() }); },
+    async getPublicProfiles(uids) { const r = await Promise.all(uids.map((u) => F.getDoc(F.doc(db, 'publicProfiles', u)).catch(() => null))); return r.filter((x) => x && x.exists()).map((x) => x.data()); },
+    async searchProfiles(q) { // prefijo de @usuario o de nombre (en minúsculas y sin tildes)
+      const c = F.collection(db, 'publicProfiles'), por = (k) => F.getDocs(F.query(c, F.where(k, '>=', q), F.where(k, '<=', q + ''), F.limit(10)));
+      const m = new Map(); (await Promise.all([por('username'), por('nameLower')])).forEach((x) => x.docs.forEach((d) => m.set(d.id, d.data())));
+      return [...m.values()];
+    },
+    async friendRequests(uid) {
+      const c = F.collection(db, 'friendRequests'), [a, b] = await Promise.all([F.getDocs(F.query(c, F.where('to', '==', uid))), F.getDocs(F.query(c, F.where('from', '==', uid)))]);
+      return { recibidas: a.docs.map((d) => d.data()), enviadas: b.docs.map((d) => d.data()) };
+    },
+    async sendFriendRequest(de, para) {
+      await F.setDoc(F.doc(db, 'friendRequests', `${de.uid}_${para.uid}`), { from: de.uid, to: para.uid, fromName: de.displayName, fromUsername: de.username, fromPhoto: de.photoURL, toName: para.displayName || para.username || '', createdAt: F.serverTimestamp() });
+    },
+    async deleteFriendRequest(from, to) { await F.deleteDoc(F.doc(db, 'friendRequests', `${from}_${to}`)); },
+    async addFriend(yo, otro) { // la regla exige su solicitud hacia mí o su enlace de invitación; luego se borran las solicitudes entre los dos
+      const users = [yo, otro].sort();
+      await F.setDoc(F.doc(db, 'friends', users.join('_')), { users, since: F.serverTimestamp() });
+      await Promise.all([`${otro}_${yo}`, `${yo}_${otro}`].map((id) => F.deleteDoc(F.doc(db, 'friendRequests', id)).catch(() => {})));
+    },
+    async removeFriend(yo, otro) { await F.deleteDoc(F.doc(db, 'friends', [yo, otro].sort().join('_'))); },
+    async listFriends(uid) { const x = await F.getDocs(F.query(F.collection(db, 'friends'), F.where('users', 'array-contains', uid))); return x.docs.map((d) => d.data().users.find((u) => u !== uid)); },
     // Lista prioritaria de Cadencia PRO (beta, sin cobros): guarda el interés con fecha del SERVIDOR en users/{uid}.
     async interesPro(uid) {
       await F.setDoc(userRef(uid), { interesPro: true, fechaInteresPro: F.serverTimestamp(), actualizado: F.serverTimestamp() }, { merge: true });
@@ -412,6 +435,21 @@ function localBackend() {
       u.profile = { ...u.profile, ...data, actualizado: Date.now() }; write(s);
     },
     async saveProfileMapa(uid, campo, mapa) { const s = read(); const u = byUid(s, uid); if (!u) return; u.profile = { ...u.profile, [campo]: mapa, actualizado: Date.now() }; write(s); },
+    // Amigos en modo prueba: mismas operaciones que en Firestore, en este dispositivo.
+    async savePublicProfile(uid, d) { const s = read(); (s.pub = s.pub || {})[uid] = { ...d, uid, updatedAt: Date.now() }; write(s); },
+    async getPublicProfiles(uids) { const s = read(); return uids.map((u) => (s.pub || {})[u]).filter(Boolean); },
+    async searchProfiles(q) { return Object.values(read().pub || {}).filter((p) => p.username.startsWith(q) || p.nameLower.startsWith(q)).slice(0, 20); },
+    async friendRequests(uid) { const r = Object.values(read().freq || {}); return { recibidas: r.filter((x) => x.to === uid), enviadas: r.filter((x) => x.from === uid) }; },
+    async sendFriendRequest(de, para) { const s = read(); (s.freq = s.freq || {})[`${de.uid}_${para.uid}`] = { from: de.uid, to: para.uid, fromName: de.displayName, fromUsername: de.username, fromPhoto: de.photoURL, toName: para.displayName || para.username || '', createdAt: Date.now() }; write(s); },
+    async deleteFriendRequest(from, to) { const s = read(); delete (s.freq || {})[`${from}_${to}`]; write(s); },
+    async addFriend(yo, otro) {
+      const s = read(), users = [yo, otro].sort();
+      if (!(s.freq || {})[`${otro}_${yo}`] && !((s.pub || {})[otro] || {}).invites) throw Object.assign(new Error('permission-denied'), { code: 'permission-denied' });
+      (s.friends = s.friends || {})[users.join('_')] = { users, since: Date.now() };
+      delete (s.freq || {})[`${otro}_${yo}`]; delete (s.freq || {})[`${yo}_${otro}`]; write(s);
+    },
+    async removeFriend(yo, otro) { const s = read(); delete (s.friends || {})[[yo, otro].sort().join('_')]; write(s); },
+    async listFriends(uid) { return Object.values(read().friends || {}).filter((f) => f.users.includes(uid)).map((f) => f.users.find((u) => u !== uid)); },
     async interesPro(uid) {
       const s = read(); const u = byUid(s, uid); if (!u) return;
       u.profile = { ...u.profile, interesPro: true, fechaInteresPro: Date.now(), actualizado: Date.now() }; write(s);

@@ -3,6 +3,11 @@
 export default [
   {
     v: '2.28', fecha: '2026-12-11',
+    es: ['Nuevo en Forma física → Amigos: busca a tus colegas por @usuario o nombre, o mándales tu enlace con «Invitar colega» (se aceptan en un toque).', 'Clasificación entre amigos por rango, por constancia (entrenos y racha de los últimos 7 días) y por volumen de la semana. Si prefieres no enseñar tus kilos, actívalo en «Ocultar mis kilos a mis amigos».', 'Toca a un amigo para ver el cara a cara: rango, simetría, semana, racha y músculo a músculo quién va por delante. Con «Compartir duelo» sale la imagen 9:16 lista para tus Stories.'],
+    fr: ["Nouveau dans Forme physique → Amis : cherche tes potes par @utilisateur ou par nom, ou envoie-leur ton lien avec « Inviter un pote » (ils acceptent en un geste).", "Classement entre amis par rang, par régularité (séances et série des 7 derniers jours) et par volume de la semaine. Si tu préfères ne pas montrer tes kilos, active « Masquer mes kilos à mes amis ».", "Touche un ami pour voir le face-à-face : rang, symétrie, semaine, série et, muscle par muscle, qui est devant. Avec « Partager le duel », l'image 9:16 est prête pour tes Stories."],
+  },
+  {
+    v: '2.28', fecha: '2026-12-11',
     es: ['Forma física sale al instante: el cuerpo de Recuperación muscular y «Esta semana» es ahora un render real del modelo 3D, con relieve, y al abrir el visor pasa al 3D giratorio sin saltos.', 'Los stickers de entreno y la tarjeta 9:16 muestran el cuerpo 3D con los músculos trabajados en rojo.'],
     fr: ["Forme physique s'affiche instantanément : le corps de Récupération musculaire et « Cette semaine » est désormais un vrai rendu du modèle 3D, avec relief, et en ouvrant la visionneuse il passe à la 3D rotative sans saut.", "Les stickers d'entraînement et la carte 9:16 montrent le corps 3D avec les muscles travaillés en rouge."],
   },

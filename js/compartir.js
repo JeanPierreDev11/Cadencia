@@ -10,7 +10,7 @@
 // Nunca se recorta con «…»: los textos largos bajan de tamaño o pasan a 2 líneas.
 import { esc, fmtDate, toast, I } from './util.js';
 import * as E from './entreno.js';
-import { coloresRango } from '../src/utils/strengthRanking.js';
+import { coloresRango, RANGOS, SIN_DATOS } from '../src/utils/strengthRanking.js';
 import { tr, locale } from '../src/i18n/index.js';
 import * as PNG from './cuerpo-png.js';
 
@@ -320,12 +320,14 @@ const PLANT = {
   duelo(P, t, D, o) {
     const cx = W / 2, ctx = P.ctx, xa = 270, xb = W - 270, BW = 940, X = (W - BW) / 2; let y = 110;
     y += pildora(P, 'Cara a cara', cx, y) + 70;
-    const rg = (id) => RANGOS.find((r) => r.id === id) || SIN_DATOS, nom = (p) => (p.globalRank ? `${rg(p.globalRank).n}${p.globalDivision ? ` ${p.globalDivision}` : ''}` : SIN_DATOS.n);
+    const rg = (id) => RANGOS.find((r) => r.id === id) || SIN_DATOS, nom = (p) => (p.globalRank ? `${T(rg(p.globalRank).n)}${p.globalDivision ? ` ${p.globalDivision}` : ''}` : T(SIN_DATOS.n));
     [[D.yo, xa], [D.el, xb]].forEach(([p, x]) => {
       emblema(P, rg(p.globalRank), x - 95, y, 190);
-      const n = P.ajustar(p.displayName || `@${p.username}`, 800, 54, 420, 1, 30);
-      P.parrafo(n, x, y + 190 + 70, { align: 'center', color: p === D.yo ? AMARILLO : t.ink });
-      P.texto(MAY(nom(p)), x, y + 190 + 140, { peso: 800, px: 44, an: 'condensed', align: 'center', color: rg(p.globalRank).color, e: 0.03 });
+      let n = p === D.yo ? T(p.displayName) : p.displayName || `@${p.username}`, px = 54;
+      while (P.ancho(n, 800, px) > 420 && px > 34) px *= 0.94;
+      while (P.ancho(n, 800, px) > 420 && n.length > 4) n = `${n.slice(0, -2).trimEnd()}…`;
+      P.texto(n, x, y + 190 + 80, { peso: 800, px, align: 'center', color: p === D.yo ? AMARILLO : t.ink });
+      P.texto(nom(p).toLocaleUpperCase(), x, y + 190 + 150, { peso: 800, px: 44, an: 'condensed', align: 'center', color: rg(p.globalRank).color, e: 0.03 });
     });
     P.texto('VS', cx, y + 120, { peso: 800, px: 96, an: 'condensed', align: 'center', color: t.mute });
     y += 190 + 140 + 90;
@@ -339,10 +341,10 @@ const PLANT = {
       P.texto(b, X + BW - 30, y + 60, { peso: gb ? 800 : 600, px: 38, align: 'right', color: gb ? t.ink : t.mute, tab: true });
       y += 92 + 12;
     };
-    const mr = (m) => (m ? `${rg(m.r).n}${m.d ? ` ${m.d}` : ''}` : '—');
+    const mr = (m) => (m ? `${T(rg(m.r).n)}${m.d ? ` ${m.d}` : ''}` : '—');
     for (const g of D.grupos) fila(g.n, mr(g.a), mr(g.b), g.gana === 'a', g.gana === 'b');
     y += 20;
-    const c = (v, f = (x) => num(x)) => (v == null ? T('Oculto') : f(v)), gan = (a, b) => [a != null && b != null && a > b, a != null && b != null && b > a];
+    const c = (v, f = (x) => num(x)) => (v == null ? '—' : f(v)), gan = (a, b) => [a != null && b != null && a > b, a != null && b != null && b > a];
     [['Simetría', D.yo.symmetryScore, D.el.symmetryScore, (v) => `${v} %`], ['Entrenos (7 días)', D.yo.weeklyWorkouts, D.el.weeklyWorkouts], ['Racha (semanas)', D.yo.currentStreak, D.el.currentStreak]]
       .forEach(([n, a, b, f]) => fila(n, c(a, f), c(b, f), ...gan(a, b)));
     y = Math.max(y + 40, H_TARJETA - 260);
@@ -546,7 +548,7 @@ export function crearCompartir(ctx) {
   const lista = () => {
     const c = st.compartir, d = datos(), r = rango();
     const hay = { sticker: !!d, tarjeta: !!d, ejercicios: !!d && d.ejercicios.length > 0, coach: !!d && !!d.ai, pr: prsDe(c).length > 0, logro: !!c.logro, rango: !!(r && r.R && r.R.ok), duelo: !!c.duelo };
-    return PLANTILLAS.map((p) => p.id).filter((id) => hay[id]);
+    return c.duelo ? ['duelo'] : PLANTILLAS.map((p) => p.id).filter((id) => hay[id]);
   };
   // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, modo: 'pr', prs })
   const cfg = () => {

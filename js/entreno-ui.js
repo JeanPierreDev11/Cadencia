@@ -517,7 +517,7 @@ const AI_CAMPOS = ['aiNota', 'aiTitulo', 'aiTexto', 'aiParaLlegarAl10', 'aiConse
 const aiDe = (w) => (w && Number.isFinite(Number(w.aiNota)) && !(w.aiDemo && !api.local)
   ? { nota: Number(w.aiNota), titulo: w.aiTitulo || '', resumen: w.aiTexto || '', llegar10: Array.isArray(w.aiParaLlegarAl10) ? w.aiParaLlegarAl10 : [], consejos: Array.isArray(w.aiConsejos) ? w.aiConsejos : [], demo: !!w.aiDemo } : null);
 // Compartir entreno (45): modal con plantillas dibujadas en canvas. Se abre al terminar un entreno y desde el botón de compartir de cada entreno guardado.
-const CP = crearCompartir({ st, root, render: () => render(), aiDe, rango: () => datosRango(st.workouts, st.profile, currentKg(), rutinaOf()) });
+const CP = crearCompartir({ st, root, render: () => render(), aiDe, rango: () => datosRango(st.workouts, st.profile, currentKg(), rutinaOf()), duelo: (uid) => M.dueloDatos(uid) });
 const CP_NOTA = Math.max(0, PLANTILLAS.findIndex((p) => p.id === 'coach')); // plantilla con la nota del Coach AI
 const puedeCompartir = (w) => w.tipo === 'gym' && (w.ejercicios || []).some((e) => !E.exCardio(e));
 const compartirBtn = (w) => (puedeCompartir(w) ? `<button type="button" class="iconbtn cp-share" data-act="cp-open" data-v="${esc(w.id)}" aria-label="Compartir entreno">${I.share}</button>` : '');

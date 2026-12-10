@@ -3,6 +3,7 @@ rules_version = '2';
 // Reglas de Firestore de Cadencia (endurecidas para producción, 2026-11-22).
 //
 //  1. NADA es público: todo exige sesión (request.auth != null) y lo que no esté escrito aquí queda denegado (regla final).
+//     Excepción con sesión: publicProfiles (resumen de rango y semana para el buscador de amigos, ver bloque Amigos).
 //  2. Cada persona solo lee y escribe SUS documentos: users/{uid} y sus subcolecciones (pesos, entrenos, comidas —incluye hidratación—, rutas).
 //  3. Campos SOLO-SERVIDOR (nadie los cambia desde el navegador, ni siquiera con la consola): isPro, proPlan, proCaduca, proRenueva, proCancela,
 //     proActualizado, stripeCustomerId, stripeSubscriptionId, strava, ultimoEscaneo, refCode, referidos, recompensas, codigoUsado.
@@ -100,6 +101,69 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid && code.size() == 6;
       allow update: if signedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ── Amigos (js/amigos.js) ──────────────────────────────────────────────────────────────────────────────────────
+    // publicProfiles/{uid}: resumen que la app escribe al guardar entrenos o perfil. Lo puede leer cualquiera con sesión (buscador y fichas
+    // de amigos), con búsquedas de 20 resultados como mucho. Solo el dueño lo escribe y solo con estos campos (nada de peso, correo ni kilos
+    // si activa hideWeights: entonces weeklyVolumeKg va a null).
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && publicoOk(request.resource.data, uid);
+      function publicoOk(d, uid) {
+        return d.keys().hasOnly(['uid', 'username', 'displayName', 'nameLower', 'photoURL', 'globalRank', 'globalDivision', 'rpProgress', 'symmetryScore',
+                                 'muscleRanks', 'weeklyWorkouts', 'weeklyVolumeKg', 'currentStreak', 'hideWeights', 'invites', 'updatedAt'])
+          && d.uid == uid
+          && d.username is string && d.username.size() <= 20
+          && d.displayName is string && d.displayName.size() <= 60
+          && d.nameLower is string && d.nameLower.size() <= 60
+          && d.photoURL is string && d.photoURL.size() <= 500
+          && d.globalRank is string && d.globalRank.size() <= 12
+          && d.globalDivision is string && d.globalDivision.size() <= 3
+          && d.rpProgress is int && d.rpProgress >= 0 && d.rpProgress <= 100
+          && (d.symmetryScore == null || d.symmetryScore is number)
+          && d.muscleRanks is map && d.muscleRanks.size() <= 8
+          && d.weeklyWorkouts is int && d.weeklyWorkouts >= 0 && d.weeklyWorkouts <= 100
+          && (d.weeklyVolumeKg == null || (d.weeklyVolumeKg is number && d.hideWeights == false))
+          && d.currentStreak is int && d.currentStreak >= 0
+          && d.hideWeights is bool && d.invites is bool
+          && d.updatedAt == request.time;
+      }
+    }
+
+    // friendRequests/{de_para}: la crea quien la envía (con su uid en «from»); la leen y la borran (rechazar / cancelar) los dos.
+    match /friendRequests/{id} {
+      allow read, delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'fromUsername', 'fromPhoto', 'toName', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 60
+        && request.resource.data.fromUsername is string && request.resource.data.fromUsername.size() <= 20
+        && request.resource.data.fromPhoto is string && request.resource.data.fromPhoto.size() <= 500
+        && request.resource.data.toName is string && request.resource.data.toName.size() <= 60
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // friends/{uidMenor_uidMayor}: amistad confirmada. La crea uno de los dos solo si el otro le mandó solicitud o comparte su enlace de
+    // invitación (publicProfiles.invites); la leen y la borran (dejar de ser amigos) los dos.
+    match /friends/{id} {
+      function puede(otro, yo) {
+        return exists(/databases/$(database)/documents/friendRequests/$(otro + '_' + yo))
+          || get(/databases/$(database)/documents/publicProfiles/$(otro)).data.get('invites', false) == true;
+      }
+      allow read, delete: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users', 'since'])
+        && request.resource.data.users is list && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.since == request.time
+        && ((request.auth.uid == request.resource.data.users[1] && puede(request.resource.data.users[0], request.auth.uid))
+          || (request.auth.uid == request.resource.data.users[0] && puede(request.resource.data.users[1], request.auth.uid)));
     }
 
     match /users/{uid} {

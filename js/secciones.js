@@ -11,6 +11,7 @@ import { trazado, IDA_Y_VUELTA } from './trazados.js';
 import { crearMapa } from './mapa.js';
 import { CICLISMO } from './config.js';
 import { datosRango, logrosPorGuardar, rangoHTML, guiaRangoHTML } from './rango.js';
+import { crearAmigos } from './amigos.js';
 
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
@@ -155,6 +156,7 @@ export function crearSecciones(ctx) {
       const list = await api.listDias(u, E.addDays(todayISO(), -90));
       list.forEach((d) => { st.dias[d.fecha] = d; });
     } catch (e) { /* sin comidas: no impide entrar */ }
+    AM.cargar(); // amigos, solicitudes e invitación por enlace (sin esperar)
     if (CICLISMO) try { st.rutas = await api.listRutas(u); } catch (e) { st.rutas = st.rutas || []; }
     try { const g = JSON.parse(lsGet('cadencia-geo') || 'null'); if (g && g.lat) st.geo = { ...g, status: 'ok' }; } catch (e) { /* nada */ }
   }
@@ -162,6 +164,9 @@ export function crearSecciones(ctx) {
     Object.assign(st.profile, data);
     try { await api.saveProfile(uid(), data); } catch (e) { toast(errorText(e)); }
   }
+  const AM = crearAmigos({ st, render, get api() { return ctx.api; }, saveProfile, errorText,
+    rango: () => datosRango(st.workouts, P(), currentKg(), rutinaOf()),
+    racha: () => E.calcularRachaSemanal(st.workouts, E.metaSemanal(P(), rutinaOf()), todayISO(), { rescatadas: P().rescuedWeeks }).rachaActual });
 
   /* ================================================================ */
   /* Nutrición                                                         */
@@ -589,7 +594,7 @@ export function crearSecciones(ctx) {
       if (vigente()) { F.scan = { code, err: { t: 'No se pudo consultar el producto', d: 'Las bases de alimentos no responden ahora. Revisa la conexión y vuelve a intentarlo, o apúntalo a mano.', retry: true } }; render(); }
     }
   }
-  function afterRender() { pintarMapa(); if (st.view === 'main' && tabActual() === 'inicio') avisoLocal(); }
+  function afterRender() { AM.programar(); pintarMapa(); if (st.view === 'main' && tabActual() === 'inicio') avisoLocal(); }
 
   // Los productos de marca que usas se guardan en «tus alimentos» para encontrarlos siempre.
   function recordarAlimento(food) {
@@ -1023,8 +1028,9 @@ export function crearSecciones(ctx) {
     // Reloj (solo en Peso) y engranaje en el mismo contenedor flex, alineados y con el mismo hueco.
     let h = head('Forma física', 'Peso y cuerpo', true, `<div class="hello-ico">${sub === 'peso' ? `<button class="iconbtn hist-btn" data-act="peso-hist" aria-label="Historial de registros">${I.clock}</button>` : ''}${gearHTML()}</div>`, 'hello-gear');
     if (sub === 'peso' && st.pesoComp) return h + viewPeso(true); // detalle de una métrica: sin pestañas, el selector de la cabecera cambia de métrica
-    h += seg('p-sub', [['peso', 'Peso'], ['cuerpo', 'Cuerpo'], ['rango', 'Rango']], sub, 'Qué ver');
+    h += seg('p-sub', [['peso', 'Peso'], ['cuerpo', 'Cuerpo'], ['rango', 'Rango'], ['amigos', `Amigos${AM.pendientes() ? `<span class="am-badge num">${AM.pendientes()}</span>` : ''}`]], sub, 'Qué ver');
     if (sub === 'cuerpo') return h + subCuerpo();
+    if (sub === 'amigos') return h + AM.viewHTML();
     if (sub === 'rango') {
       const d = datosRango(st.workouts, P(), currentKg(), rutinaOf()), nuevos = logrosPorGuardar(d.logros, P().logros);
       if (nuevos.length) { const hoy = todayISO(); setTimeout(() => saveProfile({ logros: { ...(P().logros || {}), ...Object.fromEntries(nuevos.map((l) => [l.id, hoy])) } })); } // lo conseguido queda guardado aunque luego baje
@@ -1213,6 +1219,7 @@ export function crearSecciones(ctx) {
   /* Eventos                                                           */
   /* ================================================================ */
   async function click(act, v, b) {
+    if (act.startsWith('am-')) return AM.click(act, v);
     switch (act) {
       // Nutrición
       case 'n-acc': { // acordeones de Nutrición: se alterna la clase en el propio nodo (sin render) para que la transición se vea
@@ -1412,6 +1419,7 @@ export function crearSecciones(ctx) {
   function focusSheet() { const i = document.querySelector('.sheet [data-fq]'); if (i && window.matchMedia('(pointer:fine)').matches) i.focus({ preventScroll: true }); }
 
   function input(t) {
+    if (AM.input(t)) return true;
     const F = st.food;
     if (F && t.dataset.fq != null) { F.q = t.value; const r = document.getElementById('food-res'); if (r) { r.innerHTML = foodResults(); r.scrollTop = 0; } return true; }
     if (F && t.dataset.famt != null || F && t.dataset.foil != null) {
@@ -2061,7 +2069,7 @@ export function crearSecciones(ctx) {
     render(); toast('Objetivo guardado');
   }
 
-  function sheet() { return st.proWelcome ? proWelcomeSheet() : st.pro ? proSheet() : st.checkin ? checkinSheet() : st.food ? foodSheet() : st.fd ? fdView() : st.tl ? tlSheet() : st.meta ? metaSheet() : st.resumenMes ? resumenMesSheet() : st.rkGuia ? guiaRangoHTML(st.rkGuia) : ''; }
+  function sheet() { return st.proWelcome ? proWelcomeSheet() : st.pro ? proSheet() : st.checkin ? checkinSheet() : st.food ? foodSheet() : st.fd ? fdView() : st.tl ? tlSheet() : st.meta ? metaSheet() : st.resumenMes ? resumenMesSheet() : st.rkGuia ? guiaRangoHTML(st.rkGuia) : AM.sheet(); }
   function view(tab) {
     if (tab === 'nutricion') return viewNutricion();
     if (tab === 'bici') return viewBici();
@@ -2069,5 +2077,5 @@ export function crearSecciones(ctx) {
     return '';
   }
 
-  return { pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, metaSemHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, viewObjetivos };
+  return { dueloDatos: AM.dueloDatos, pararPro, afterRender, tabs, tabActual, tieneBici, cargar, view, sheet, homeCards, rachaSemanalHTML, metaSemHTML, avisoMesHTML, wkBiciHTML, click, input, change, submit, viewObjetivos };
 }
