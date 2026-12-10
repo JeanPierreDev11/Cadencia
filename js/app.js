@@ -20,6 +20,7 @@ import * as C3 from './cuerpo.js';
 import * as RG from './regional.js';
 import * as PT from './portada.js';
 import * as AV from './avisos.js';
+import * as RT from './rutas.js';
 
 /* ================================================================== */
 /* Utilidades                                                          */
@@ -98,21 +99,24 @@ const st = {
 
 function render() {
   const antesUI = UI.antes(root);
-  if (st.view === 'auth') root.innerHTML = viewAuth();
+  if (st.pagina) root.innerHTML = viewPagina();
+  else if (st.view === 'auth') root.innerHTML = viewAuth();
   else if (st.view === 'onboarding') { root.innerHTML = viewOnboarding() + (st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : ''); obGuardarAnon(); }
   else if (st.view === 'paywall') root.innerHTML = viewPaywall();
   else if (st.view === 'main') root.innerHTML = viewMain();
   else if (st.view === 'error') root.innerHTML = viewError();
   UI.despues(root, antesUI);
-  if (st.view === 'main') pasoDeTab();
-  document.body.dataset.view = st.view;
-  document.title = st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
+  if (st.view === 'main' && !st.pagina) pasoDeTab();
+  document.body.dataset.view = st.pagina ? 'pagina' : st.view;
+  sincronizarRuta();
+  document.title = st.pagina ? I18N.t(`ruta.${st.pagina}.t`) : st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
+  if (META_DESC) META_DESC.content = st.pagina ? I18N.t(`ruta.${st.pagina}.d`) : DESC_WEB;
   if (M) M.afterRender();
   C3.enganchar(root);
   if (st.view === 'main' && st.profile) C3.precargar(st.profile.sexo);
   RG.pintarMapas(root);
   PT.enganchar(root); // (81) demos de la portada pública; sin .lp solo limpia
-  if (st.view === 'main' && st.compartir) pintarCompartir();
+  if (st.view === 'main' && st.compartir && !st.pagina) pintarCompartir();
   document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk || st.aviso || st.rkGuia || st.amVs || st.amInv));
 }
 
@@ -143,6 +147,96 @@ function colocarInd(antes) {
 }
 window.addEventListener('resize', () => colocarInd(null));
 
+/* ---------- rutas limpias (js/rutas.js) ---------- */
+const META_DESC = document.querySelector('meta[name="description"]');
+const DESC_WEB = META_DESC ? META_DESC.content : '';
+let rutaReemplazar = true; // la primera sincronización y las redirecciones de los guards no dejan entrada en el historial
+function rutaActual() {
+  if (st.pagina) return st.pagina === '404' ? null : '/' + st.pagina; // el 404 conserva la URL que se pidió
+  if (st.view === 'auth') return st.authMode === 'login' ? '/login' : st.authMode === 'recuperar' ? '/recuperar' : '/';
+  if (st.view === 'onboarding') return st.user ? null : '/register';
+  if (st.view !== 'main') return null;
+  const t = M.tabActual();
+  return (t === 'progreso' && RT.SUB_RUTA[st.progSub]) || RT.TAB_RUTA[t] || null;
+}
+function sincronizarRuta() {
+  const r = rutaActual();
+  if (r && r !== location.pathname) history[rutaReemplazar ? 'replaceState' : 'pushState'](rutaReemplazar ? history.state : { c: 1 }, '', r + location.search + location.hash);
+  if (st.view !== 'boot') rutaReemplazar = false;
+}
+const ponTab = (t) => { st.tab = t; lsSet('cadencia-tab', t); };
+// URL → estado (arranque, sesión resuelta y botón Atrás). No pinta: lo hace quien llama.
+function aplicarRuta() {
+  const r = RT.leer(location.pathname);
+  st.pagina = r.tipo === 'pagina' ? r.id : r.tipo === '404' ? '404' : null;
+  if (st.pagina) return;
+  if (st.view === 'main') {
+    if (r.tipo === 'privada') { if (r.tab === 'perfil' && M.tabActual() !== 'perfil') st.tabPrev = M.tabActual(); ponTab(r.tab); if (r.sub) st.progSub = r.sub; else if (r.tab === 'progreso' && RT.SUB_RUTA[st.progSub]) st.progSub = 'peso'; return; }
+    // `/`, /login, /register y /recuperar con sesión → destino pendiente o /inicio, sin dejar rastro en el historial
+    rutaReemplazar = true;
+    const d = RT.leer(RT.tomarDestino() || '/inicio');
+    ponTab(d.tipo === 'privada' ? d.tab : 'inicio'); if (d.sub) st.progSub = d.sub;
+    return;
+  }
+  if (st.user) return; // cuestionario de una cuenta ya creada: sigue en él
+  if (r.tipo === 'privada') { RT.guardarDestino(location.pathname); rutaReemplazar = true; st.view = 'auth'; st.authMode = 'login'; return; }
+  if (r.tipo === 'auth' && r.modo === 'register') { if (st.view !== 'onboarding') startOnboarding(null, { anon: true }); return; }
+  const modo = r.tipo === 'auth' ? r.modo : 'welcome';
+  if (st.authMode !== modo) st.authMsg = null; // conserva el error de Google del arranque
+  st.view = 'auth'; st.authMode = modo;
+}
+function navegar(path) { history.pushState({ c: 1 }, '', path); aplicarRuta(); render(); window.scrollTo(0, 0); }
+window.addEventListener('popstate', () => {
+  if (!api || st.view === 'boot' || st.view === 'error') return;
+  if (st.live && !st.liveMin) st.liveMin = true; // Atrás desde el entreno en vivo lo minimiza: el entreno sigue en marcha
+  aplicarRuta(); render();
+});
+
+// Páginas públicas a pantalla completa (/terminos, /privacidad, /salud-e-ia, /soporte, /faq) y 404.
+const PG_LEGAL = { terminos: 'terminos', privacidad: 'privacidad', 'salud-e-ia': 'salud' };
+const pgLink = (id, t) => `<a href="/${id}" data-ruta${st.pagina === id ? ' aria-current="page"' : ''}>${t}</a>`;
+function viewPagina() {
+  const id = st.pagina, inicio = st.user ? '/inicio' : '/';
+  let titulo, cuerpo;
+  if (PG_LEGAL[id]) { titulo = LEGAL_TITULOS[PG_LEGAL[id]]; cuerpo = legalDoc(PG_LEGAL[id]); }
+  else if (id === 'faq') { titulo = 'Preguntas frecuentes'; cuerpo = faqHTML(); }
+  else if (id === 'soporte') {
+    titulo = 'Centro de soporte';
+    cuerpo = `<p>¿Algo no funciona o tienes una idea? Escríbenos y lo revisamos.</p>
+      <div class="pg-acciones">
+        ${st.user && st.view === 'main' ? '<button type="button" class="btn block" data-act="pf-open" data-v="feedback">Enviar sugerencia o reportar fallo</button>' : ''}
+        <a class="btn block${st.user && st.view === 'main' ? ' ghost' : ''}" href="mailto:${CONTACTO}?subject=${encodeURIComponent('Incidencia en Cadencia')}">Escribir a ${CONTACTO}</a>
+      </div>
+      <h3>Antes de escribir</h3>
+      <ul class="bul"><li>Mira las ${pgLink('faq', 'preguntas frecuentes')}.</li><li>Si la app no se actualiza, ciérrala del todo y vuelve a abrirla.</li><li>En un fallo, cuéntanos qué pantalla era y qué pasos seguiste.</li></ul>
+      <h3>Tus datos</h3>
+      <p>Para ejercer tus derechos (acceso, rectificación, borrado…) escribe al mismo correo. Más detalles en la ${pgLink('privacidad', 'Política de Privacidad')}.</p>`;
+  } else {
+    return `<div class="screen pagina pg-404"><div class="pg-404-c">
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>
+      <p class="pg-404-n num">404</p><h1>Página no encontrada</h1><p class="muted">La dirección no existe o ha cambiado.</p>
+      <a class="btn block" href="${inicio}" data-ruta>${st.user ? 'Volver a Inicio' : 'Ir a la portada'}</a></div></div>`;
+  }
+  const fb = st.pf && st.pf.v === 'feedback' ? pfSheetHTML() : '';
+  return `<div class="screen pagina">
+    <header class="pg-head"><button type="button" class="link pf-back" data-act="pg-volver">${I.arrl} Volver</button></header>
+    <article class="legal pg-body"><h1 class="pg-h">${titulo}</h1>${cuerpo}</article>
+    <footer class="pg-foot"><nav class="legal-links" aria-label="Información y ayuda">${pgLink('terminos', 'Términos')}<span aria-hidden="true">·</span>${pgLink('privacidad', 'Privacidad')}<span aria-hidden="true">·</span>${pgLink('salud-e-ia', 'Salud e IA')}<span aria-hidden="true">·</span>${pgLink('soporte', 'Soporte')}<span aria-hidden="true">·</span>${pgLink('faq', 'FAQ')}</nav>${redesHTML()}</footer>
+  </div>${fb}`;
+}
+// Volver: atrás si se llegó desde la app; si se entró por un enlace externo, a Inicio (con sesión) o a la portada.
+function pgVolver() {
+  if (history.state && history.state.c && history.length > 1) { history.back(); return; }
+  rutaReemplazar = true; history.replaceState(null, '', st.user ? '/inicio' : '/'); aplicarRuta(); render(); window.scrollTo(0, 0);
+}
+function faqHTML() {
+  const Q = [['¿Cómo registro mi peso?', 'En Forma física, pulsa «Registrar pesaje». También puedes cambiarlo en Perfil → Detalles personales.'],
+    ['¿Cómo se calcula la recuperación muscular?', 'Al entrenar un músculo baja a 0–20 % según las series, y se recupera en torno a un 33 % cada 24 horas hasta el 100 % a las 72 horas.'],
+    ['¿Cómo cancelo Cadencia Pro?', 'Desde Perfil → Administrar suscripción, con «Gestionar suscripción». Seguirás con Pro hasta que termine el periodo pagado.'],
+    ['¿Mis datos son privados?', 'Solo tú puedes verlos en la app, y no los vendemos ni los usamos para publicidad. Las funciones de IA envían solo lo necesario a sus proveedores (detalles en Privacidad, al final de Perfil). Puedes borrar todo cuando quieras con «Eliminar cuenta».']];
+  return Q.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p class="small muted">${a}</p></details>`).join('');
+}
+
 /* ================================================================== */
 /* Acceso: iniciar sesión / crear cuenta                               */
 /* ================================================================== */
@@ -162,6 +256,7 @@ const heroHTML = (tag = 'h1') => `<svg class="logo-mark" viewBox="0 0 64 64" ari
 const esPWA = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 // Sin sesión: primero la bienvenida (el cuestionario empieza SIN cuenta); «Iniciar sesión» lleva al formulario de acceso.
 function viewAuth() {
+  if (st.authMode === 'recuperar') return viewRecuperar();
   if (st.authMode !== 'login') return OB.bienvenidaHTML(heroHTML('p'), (() => { const g = obAnonLeer(); return !!g && (g.step !== 'basicos' || !!(g.nombre || g.apellidos)); })(), { pwa: esPWA(), ref: !IS_PUBLIC_BETA && !!refGuardado() }) + (st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : '');
   const m = st.authMsg;
   return `<div class="screen">
@@ -186,6 +281,24 @@ function viewAuth() {
       ${api.mode === 'local' ? `<p class="note"><span>●</span><span><b>Modo prueba.</b> Las cuentas y los datos se guardan solo en este dispositivo hasta que conectes Firebase.</span></p>` : ''}
     </div>
   </div>${st.legal ? legalSheetHTML() : st.apoyo ? apoyoSheetHTML() : ''}`;
+}
+
+// /recuperar: email para crear una contraseña nueva.
+function viewRecuperar() {
+  const m = st.authMsg;
+  return `<div class="screen">
+    <div class="auth-hero">${heroHTML()}</div>
+    <div class="auth-card">
+      <h2 class="auth-h">Recuperar contraseña</h2>
+      <p class="small muted">Escribe el email de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
+      <form data-form="recuperar" class="form-grid" novalidate>
+        <label class="field"><span>Email</span><input class="input" type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" required placeholder="tu@email.com"></label>
+        ${m ? `<div class="msg ${m.ok ? 'ok' : ''}" role="alert">${esc(m.text)}</div>` : ''}
+        <button class="btn block" type="submit" ${st.busy ? 'disabled' : ''}>${st.busy ? '<span class="spinner"></span>' : 'Enviar enlace'}</button>
+      </form>
+      <button type="button" class="link" data-act="auth-ingresar">${I.arrl} Volver a iniciar sesión</button>
+    </div>
+  </div>`;
 }
 
 /* ---------- términos, privacidad y borrar la cuenta ---------- */
@@ -411,7 +524,7 @@ function keepForm(vals) {
 async function onForgot() {
   const f = root.querySelector('form');
   const email = f && f.email.value.trim();
-  if (!email) { st.authMsg = { text: 'Escribe tu email arriba y vuelve a tocar «He olvidado mi contraseña».' }; return render(); }
+  if (!email) { st.authMsg = { text: 'Escribe el email de tu cuenta.' }; return render(); }
   try { await api.resetPassword(email); st.authMsg = { ok: true, text: `Te hemos enviado un email a ${email} para crear una contraseña nueva.` }; }
   catch (e) { st.authMsg = { text: errorText(e) }; }
   render(); keepForm({ email });
@@ -1434,7 +1547,7 @@ const pfIc = (k) => `<svg class="pf-ic" width="20" height="20" viewBox="0 0 24 2
 // Fila de la lista: botón (act/v) o enlace (href). val = texto gris a la derecha.
 const pfRow = (ic, t, { act, v = '', href, val = '', cls = '', tag = '' } = {}) => {
   const inner = `${pfIc(ic)}<span class="pf-t">${t}</span>${val ? `<span class="pf-v">${esc(val)}</span>` : ''}${tag}${act || href ? I.chev : ''}`;
-  return href ? `<a class="pf-row ${cls}" href="${href}">${inner}</a>`
+  return href ? `<a class="pf-row ${cls}" href="${href}"${href.startsWith('/') ? ' data-ruta' : ''}>${inner}</a>`
     : act ? `<button type="button" class="pf-row ${cls}" data-act="${act}" data-v="${v}">${inner}</button>`
     : `<div class="pf-row ${cls}">${inner}</div>`;
 };
@@ -1466,7 +1579,8 @@ function viewPerfil() {
     ${tusDatosHTML()}
     ${pfGrupo('Soporte', [
       pfRow('mail', 'Correo de soporte', { href: `mailto:${CONTACTO}?subject=${encodeURIComponent('Soporte Cadencia')}` }),
-      pfRow('help', 'FAQ', { act: 'pf-open', v: 'faq' }),
+      pfRow('help', 'Centro de soporte', { href: '/soporte' }),
+      pfRow('help', 'FAQ', { href: '/faq' }),
     ])}
     ${pfGrupo('Acciones de la cuenta', [
       pfRow('out', 'Cerrar sesión', { act: 'logout', cls: 'mute' }),
@@ -1560,13 +1674,7 @@ function pfCuerpo(v) {
       <button class="btn block" type="submit" ${st.pf.busy ? 'disabled' : ''}>${st.pf.busy ? '<span class="spinner"></span>' : 'Enviar'}</button>
       <a class="small muted" href="mailto:${CONTACTO}?subject=${encodeURIComponent('Sugerencia o fallo en Cadencia')}">O escríbenos por correo</a></form>`;
   }
-  if (v === 'faq') {
-    const Q = [['¿Cómo registro mi peso?', 'En Forma física, pulsa «Registrar pesaje». También puedes cambiarlo en Perfil → Detalles personales.'],
-      ['¿Cómo se calcula la recuperación muscular?', 'Al entrenar un músculo baja a 0–20 % según las series, y se recupera en torno a un 33 % cada 24 horas hasta el 100 % a las 72 horas.'],
-      ['¿Cómo cancelo Cadencia Pro?', 'Desde Perfil → Administrar suscripción, con «Gestionar suscripción». Seguirás con Pro hasta que termine el periodo pagado.'],
-      ['¿Mis datos son privados?', 'Solo tú puedes verlos en la app, y no los vendemos ni los usamos para publicidad. Las funciones de IA envían solo lo necesario a sus proveedores (detalles en Privacidad, al final de Perfil). Puedes borrar todo cuando quieras con «Eliminar cuenta».']];
-    return `<div class="sheet-list">${Q.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p class="small muted">${a}</p></details>`).join('')}</div>`;
-  }
+  if (v === 'faq') return `<div class="sheet-list">${faqHTML()}</div>`;
   return '';
 }
 const PLANES = [
@@ -1873,7 +1981,7 @@ async function enter(u) {
   if (u && st.view === 'paywall' && st.vieneDeRegistro) return; // aviso de sesión repetido mientras se ve el paywall: no entrar en la app todavía
   st.user = u; st.busy = false;
   if (!u && M) M.pararPro();
-  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.aviso = null; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; st.am = st.amVs = st.amInv = null; return render(); }
+  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.aviso = null; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; st.am = st.amVs = st.amInv = null; aplicarRuta(); return render(); }
   try {
     // PUERTA OBLIGATORIA: antes de pintar la app (y antes de pedir entrenos, peso, racha…) se lee el perfil.
     // Sin `onboardingCompletado: true` solo se ve el cuestionario: nada de cabecera, barra inferior ni secciones.
@@ -1909,6 +2017,7 @@ async function entrarApp(u, { fade = false } = {}) {
   try { const sv = JSON.parse(lsGet('cadencia-live') || 'null'); if (sv && sv.uid === u.uid && Array.isArray(sv.ex)) { st.live = sv; st.liveMin = !!(stravaRet || irPendiente); /* abre directo en el entreno, salvo si llegas con otro destino */ } } catch (e) { /* nada */ }
   st.ob = null;
   st.view = 'main';
+  aplicarRuta(); // /login, /register o `/` con sesión → destino pendiente o /inicio; ruta privada → su pestaña
   if (fade) { root.classList.add('app-in'); setTimeout(() => root.classList.remove('app-in'), 1000); }
   render();
   const llegoConDestino = !!(stravaRet || irPendiente);
@@ -1924,7 +2033,7 @@ async function entrarApp(u, { fade = false } = {}) {
 function avisoEvaluar() {
   setTimeout(() => {
     const foco = document.activeElement;
-    if (st.view !== 'main' || !st.profile || st.live || st.rw || st.wk || st.ob || st.aviso || M.tabActual() !== 'inicio'
+    if (st.view !== 'main' || st.pagina || !st.profile || st.live || st.rw || st.wk || st.ob || st.aviso || M.tabActual() !== 'inicio'
       || document.body.classList.contains('noscroll') || (foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))) return;
     if (AV.tocaKofi(st, api)) { st.aviso = 'kofi'; render(); }
   }, 1200);
@@ -1934,6 +2043,8 @@ UI.iniciarHojas(root);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.compartir && !st.legal) { const b = root.querySelector('.sheet-back[data-act="cp-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.resumenMes && !st.legal) { const b = root.querySelector('.sheet-back[data-act="mes-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.progEj && !st.legal) { const b = root.querySelector('.sheet-back[data-act="prog-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.rmod && !st.legal) { const b = root.querySelector('.sheet-back[data-act="rm-salir"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.importar && !st.legal) { const b = root.querySelector('.sheet-back[data-act="imp-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.apoyo && !st.legal) { const b = root.querySelector('.sheet-back[data-act="apoyo-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.legal) { const b = root.querySelector('.sheet-back[data-act="legal-close"]'); if (b) b.click(); } });
 root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tap')) { e.preventDefault(); e.target.click(); } });
 root.addEventListener('click', async (e) => {
+  const a = e.target.closest('a[data-ruta]');
+  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); if (a.getAttribute('href') !== location.pathname) navegar(a.getAttribute('href')); return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act, v = b.dataset.v;
@@ -1957,6 +2068,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'pw-aviso-cerrar') { st.pwAviso = false; render(); }
   else if (act === 'pw-seguir') pwSeguir();
   else if (act === 'legal-open') { if (st.view === 'auth') { const f = root.querySelector('form'); st.authKeep = f && f.email ? { email: f.email.value, pass: f.pass.value } : null; } st.legal = legalTab(v); render(); if (st.authKeep) keepForm(st.authKeep); }
+  else if (act === 'legal-tab' && st.pagina) navegar('/' + (legalTab(v) === 'salud' ? 'salud-e-ia' : legalTab(v)));
   else if (act === 'legal-tab') { st.legal = legalTab(v); render(); const t = root.querySelector('.legal-seg [aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }
   else if (act === 'apoyo-open') { if (!apoyoHref()) return; st.apoyo = true; render(); }
   else if (act === 'apoyo-close') { st.apoyo = false; render(); }
@@ -1985,7 +2097,8 @@ root.addEventListener('click', async (e) => {
   else if (act === 'del-open') { st.del = { pass: '', txt: '', msg: '', busy: false }; render(); }
   else if (act === 'del-close') { if (!st.del || !st.del.busy) { st.del = null; render(); } }
   else if (act === 'peek') { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Ver' : 'Ocultar'; }
-  else if (act === 'forgot') onForgot();
+  else if (act === 'forgot') { const f = root.querySelector('form'), em = f && f.email ? f.email.value : ''; st.authMode = 'recuperar'; st.authMsg = null; render(); if (em) keepForm({ email: em }); }
+  else if (act === 'pg-volver') pgVolver();
   else if (act === 'ob-donde') { const g = st.ob.donde; st.ob.donde = g.includes(v) ? g.filter((x) => x !== v) : [...g, v]; render(); }
   else if (act === 'ob-mat') { st.ob.material = OB.alternaMaterial(st.ob.material, v); render(); }
   else if (act === 'ob-dias') { st.ob.freq = Number(v); render(); }
@@ -2058,7 +2171,7 @@ root.addEventListener('click', async (e) => {
     if (b.dataset.ctx === 'ob' && st.ob) st.ob.hideSug = true;
     else { try { await api.saveProfile(st.user.uid, { hideWeightSuggestion: true }); st.profile.hideWeightSuggestion = true; } catch (e) { toast(errorText(e)); } }
   }
-  else if (act === 'logout') { st.tab = 'inicio'; st.authMode = 'welcome'; st.authMsg = null; obAnonBorrar(); lsSet('cadencia-tab', null); await api.logout(); }
+  else if (act === 'logout') { rutaReemplazar = true; history.replaceState(null, '', '/'); st.pagina = null; st.tab = 'inicio'; st.authMode = 'welcome'; st.authMsg = null; obAnonBorrar(); lsSet('cadencia-tab', null); await api.logout(); }
   else if (act === 'retry') { st.view = 'boot'; enter(st.user); }
 });
 
@@ -2106,6 +2219,7 @@ root.addEventListener('submit', async (e) => {
   const f = e.target, kind = f.dataset.form;
   if (await M.submit(kind, f)) return;
   if (kind === 'login') onLogin(f);
+  else if (kind === 'recuperar') onForgot();
   else if (kind === 'ob') obNext();
   else if (kind === 'addweight') saveWeight(f.fecha.value, f.kg.value, { grasa: f.grasa.value, musculo: f.musculo.value, agua: f.agua.value, hueso: f.hueso.value }, pesoUnit(), !!f.dataset.edit, keepEdit(f), Object.fromEntries(RG_MEDIDAS.flatMap((m) => RG.REGIONES.map(({ k }) => [rgCampo(m.k, k), f.elements[rgCampo(m.k, k)] ? f.elements[rgCampo(m.k, k)].value : '']))));
   else if (kind.startsWith('pf-')) pfGuardar(kind, f);
@@ -2121,7 +2235,7 @@ root.addEventListener('submit', async (e) => {
   iniciarInstalar();
   iniciarSwipe(root);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => { reg.update(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => { /* sin modo sin conexión */ });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => { reg.update(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); }).catch(() => { /* sin modo sin conexión */ });
     // Cuando llega una versión nueva de la app, recarga una vez para usarla.
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });

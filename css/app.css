@@ -2068,8 +2068,9 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 .legal-warn { border: 1px solid var(--accent); border-left-width: 4px; background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 2px; padding: 12px 14px; font-size: 14.5px; line-height: 1.5; }
 .legal-sheet .sheet-foot { padding-top: 2px; }
 .legal-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px; margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
-.legal-links button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 10px 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
-.legal-links button:active { color: var(--ink); }
+.legal-links button, .legal-links a { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 10px 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.legal-links button:active, .legal-links a:active, .legal-links a[aria-current="page"] { color: var(--ink); }
+.legal-links a { display: inline-flex; align-items: center; }
 .legal-links.pf-legal { margin: 2px 0 10px; }
 .bv-foot .legal-links { margin-top: 0; }
 
@@ -2730,7 +2731,7 @@ html:has(.lp), body:has(.lp) { background: var(--bg-primary); }
 .lp-foot-in { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .lp-web { color: var(--text-secondary); font-size: 13px; }
 .lp .legal-links.lp-legal { margin: 0; }
-.lp .legal-links button { color: var(--text-secondary); }
+.lp .legal-links button, .lp .legal-links a { color: var(--text-secondary); }
 /* Aparición al hacer scroll (solo con JS y sin «reducir movimiento») */
 @keyframes lpIn { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -3545,3 +3546,20 @@ body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 .am-quitar { justify-self: center; min-height: 44px; margin-top: 6px; }
 .am-vs .sheet-head .iconbtn, .am-invs .sheet-head .iconbtn, .am-sol .iconbtn { width: 44px; height: 44px; }
 .am-vs .am-quitar { min-height: 44px; }
+
+/* ---------- 2026-12-11 · Páginas públicas con ruta propia (/terminos, /privacidad, /salud-e-ia, /soporte, /faq) y 404 ---------- */
+.pagina { gap: 14px; }
+.pg-head .pf-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; }
+.pg-body { flex: 1; }
+.pg-h { font-size: 26px; line-height: 1.15; margin: 0 0 4px; }
+.pg-acciones { display: grid; gap: 10px; margin: 6px 0; }
+.pg-body .faq { border: 1px solid var(--line); background: var(--surface); border-radius: 2px; padding: 0 14px; }
+.pg-body .faq summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.pg-body .faq p { padding-bottom: 12px; }
+.pg-foot { border-top: 1px solid var(--line); padding-top: 6px; }
+.pg-404 { justify-content: center; text-align: center; }
+.pg-404-c { display: grid; justify-items: center; gap: 10px; }
+.pg-404-c .logo-mark { margin: 0; }
+.pg-404-n { font-size: 64px; font-weight: 800; line-height: 1; color: var(--accent-text); margin: 0; }
+.pg-404-c h1 { margin: 0; font-size: 22px; }
+.pg-404-c .btn { margin-top: 8px; max-width: 320px; }

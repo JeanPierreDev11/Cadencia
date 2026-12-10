@@ -114,7 +114,7 @@ function mostrarBanner() {
   banner.setAttribute('role', 'region');
   banner.setAttribute('aria-label', 'Instalar Cadencia');
   banner.innerHTML = `
-    <img class="ib-logo" src="icons/icon-192.png" alt="" width="40" height="40">
+    <img class="ib-logo" src="/icons/icon-192.png" alt="" width="40" height="40">
     <div class="ib-txt"><b>Instala Cadencia</b><span>Entrena sin interrupciones</span></div>
     <button type="button" class="ib-btn" data-ib="instalar">Instalar</button>
     <button type="button" class="ib-x" data-ib="cerrar-banner" aria-label="Ahora no">${ICO.close}</button>`;

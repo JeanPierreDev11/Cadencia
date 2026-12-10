@@ -175,9 +175,9 @@ function salud() {
     <p>Las funciones de IA son opcionales y solo se usan cuando las pides. Qué datos se envían y a qué proveedores se explica en la ${tab('privacidad', 'Política de Privacidad')}.</p>`;
 }
 
-// Enlaces discretos a los tres documentos (pie de Perfil y de la bienvenida). Cada botón abre el modal en su pestaña (data-act="legal-open").
-const abrir = (id, txt) => `<button type="button" data-act="legal-open" data-v="${id}">${txt}</button>`;
-export const legalLinksHTML = (cls = '') => `<nav class="legal-links ${cls}" aria-label="Información legal">${abrir('terminos', 'Términos')}<span aria-hidden="true">·</span>${abrir('privacidad', 'Privacidad')}<span aria-hidden="true">·</span>${abrir('salud', 'Salud e IA')}</nav>`;
+// Enlaces discretos (pie de Perfil, de la portada y de la bienvenida) a las páginas públicas: rutas limpias que atiende app.js (a[data-ruta]).
+const abrir = (ruta, txt) => `<a href="/${ruta}" data-ruta>${txt}</a>`;
+export const legalLinksHTML = (cls = '') => `<nav class="legal-links ${cls}" aria-label="Información legal">${abrir('terminos', 'Términos')}<span aria-hidden="true">·</span>${abrir('privacidad', 'Privacidad')}<span aria-hidden="true">·</span>${abrir('salud-e-ia', 'Salud e IA')}<span aria-hidden="true">·</span>${abrir('soporte', 'Soporte')}<span aria-hidden="true">·</span>${abrir('faq', 'FAQ')}</nav>`;
 // Redes sociales (pie de la portada, de la bienvenida y de Perfil): iconos SVG monocromos, abren fuera.
 const RED = (url, nom, d) => `<a class="redes-a" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${nom} de Cadencia"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></a>`;
 export const redesHTML = (cls = '') => `<div class="redes ${cls}"><nav class="redes-btns" aria-label="Redes sociales">${

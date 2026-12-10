@@ -121,5 +121,17 @@ export const claves = {
   'plan.codigo': "Utiliser un code",
   'cmp.ajustes.g': "3/jour",
   'cmp.ajustes.p': "10/jour",
+  'ruta.terminos.t': "Conditions générales · Cadencia",
+  'ruta.terminos.d': "Conditions d'utilisation de Cadencia : compte, bêta ouverte gratuite, usage autorisé, fonctions d'IA et Cadencia PRO.",
+  'ruta.privacidad.t': "Politique de confidentialité · Cadencia",
+  'ruta.privacidad.d': "Quelles données Cadencia traite, pourquoi, avec quels prestataires et comment exercer tes droits (RGPD).",
+  'ruta.salud-e-ia.t': "Santé et IA · Cadencia",
+  'ruta.salud-e-ia.d': "Avertissement médical, sécurité et transparence sur l'usage de l'intelligence artificielle dans Cadencia.",
+  'ruta.soporte.t': "Centre d'assistance · Cadencia",
+  'ruta.soporte.d': "Contacte l'assistance de Cadencia, signale un bug ou envoie une suggestion.",
+  'ruta.faq.t': "Questions fréquentes · Cadencia",
+  'ruta.faq.d': "Réponses rapides sur le suivi du poids, la récupération musculaire, Cadencia PRO et la confidentialité.",
+  'ruta.404.t': "Page introuvable · Cadencia",
+  'ruta.404.d': "Cette page de Cadencia n'existe pas.",
 };
 export { frases, ejercicios };
