@@ -5,6 +5,7 @@ import * as E from './entreno.js';
 import { crearSecciones } from './secciones.js';
 import CHANGELOG from '../src/data/changelog.js';
 import { crearEntreno } from './entreno-ui.js';
+import { logroPopHTML } from './rango.js';
 import { LEGAL_V, legalDoc, legalTab, legalLinksHTML, redesHTML, legalCheckHTML, LEGAL_TABS, LEGAL_TITULOS, CONTACTO } from './legal.js';
 import { PORTAL_LINK, planUrl, PAGOS_ACTIVOS, betaTagHTML, listaProHTML, ventajasBetaHTML, BETA_OPEN_ACCESS } from './pro.js';
 import * as CAL from './calorias.js';
@@ -361,7 +362,7 @@ async function borrarCuenta() {
     await api.deleteAccount(D.pass);
     // Limpia lo que la app guarda en este móvil (salvo el tema claro u oscuro).
     try { Object.keys(localStorage).filter((k) => k.startsWith('cadencia-') && k !== 'cadencia-theme' && k !== 'cadencia-local-v1').forEach((k) => localStorage.removeItem(k)); } catch (e) { /* nada */ }
-    st.del = null; st.resumen = null; st.postEnt = null; st.compartir = null; st.ultimosPR = null; st.rutNuevos = null; st.rmod = null; st.cuerpo3d = null; st.limite = null; st.calentar = null; st.discos = null; st.moverSel = null; st.dia7 = null; st.checkin = null; st.liveFin = null; st.live = null; st.tab = 'inicio'; st.authMode = 'login';
+    st.del = null; st.resumen = null; st.postEnt = null; st.compartir = null; st.logroPop = null; st.ultimosPR = null; st.rutNuevos = null; st.rmod = null; st.cuerpo3d = null; st.limite = null; st.calentar = null; st.discos = null; st.moverSel = null; st.dia7 = null; st.checkin = null; st.liveFin = null; st.live = null; st.tab = 'inicio'; st.authMode = 'login';
     obAnonBorrar();
     st.authMsg = { ok: true, text: 'Tu cuenta y todos tus datos se han borrado.' };
     if (st.user) enter(null); else render();
@@ -869,7 +870,7 @@ function viewMain() {
   const body = tab === 'perfil' ? viewPerfil() : tab === 'entreno' ? viewEntreno() : tab === 'inicio' ? viewInicio() : M.view(tab);
   // El engranaje va DENTRO de la cabecera (junto al reloj del historial) en Inicio, Forma física y Entreno con rutina; en el resto, flotante.
   const gearEnCabecera = tab === 'inicio' || tab === 'progreso' || (tab === 'entreno' && (!!rutinaOf() || st.workouts.length > 0)); // sin rutina pero con entrenos, la cabecera de Entreno lleva reloj + engranaje
-  return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${sheet}
+  return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${st.logroPop && !sheet && tab !== 'perfil' ? logroPopHTML(st.logroPop) : ''}${sheet}
   ${tab === 'perfil' ? '' : `<div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus"><i class="tab-ind" aria-hidden="true"></i>${tabBtns(tabs, tab)}</nav></div>`}`; // (90) Perfil sin barra inferior
 }
 

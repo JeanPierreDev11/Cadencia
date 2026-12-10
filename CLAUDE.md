@@ -11,6 +11,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
 | `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
+| `src/utils/` | Cálculos puros de Rango y Logros: `strengthRanking.js` (1RM estimado / peso corporal por grupo, nota 0-100, 7 rangos, % de simetría) y `achievements.js` (16 logros). Panel y aviso en `js/rango.js` (Forma física → Rango; logros conseguidos en `users/{uid}.logros`). Prueba: `node scripts/prueba-rangos.mjs`. |
 | `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`), buscador de alimentos (`searchUnifiedFoods`, lógica en `functions/alimentos.js`). Módulos puros aparte: `estadisticas.js`, `discord.js`, `alimentos.js`. |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
 | `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |

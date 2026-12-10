@@ -17,7 +17,7 @@ export const TEXTO_ETIQUETA = 'Etiqueta a @cadenciafit.app';
 const AMARILLO = '#F2C116', CARBON = '#0E0E11', W = 1080, H_TARJETA = 1920;
 const ESCALA_EXPORT = 2;   // 1080 px de base × 2 = 2160 px de ancho (≤ 16 M px, el máximo de iOS)
 const ESCALA_PREVIA = 0.6;
-export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }, { id: 'ejercicios', n: 'Sticker ejercicios' }, { id: 'coach', n: 'Sticker Coach AI' }];
+export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'logro', n: 'Sticker logro' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }, { id: 'ejercicios', n: 'Sticker ejercicios' }, { id: 'coach', n: 'Sticker Coach AI' }, { id: 'rango', n: 'Sticker rango' }];
 const TINTAS = [['blanco', 'Blanco', '#FFFFFF'], ['negro', 'Negro', '#16161A'], ['amarillo', 'Amarillo', AMARILLO]];
 
 const FUENTE = "'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -260,6 +260,18 @@ function listaEj(P, t, ejs, X, BW, y, px) {
   return y - (ejs.length ? px * 0.68 : 0);
 }
 
+const TROFEO = ['M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z', 'M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'];
+// Emblema del rango (mismo dibujo que emblemaSVG de js/rango.js): hexágono del color del rango con marcas de nivel o estrella (Apex).
+function emblema(P, r, x, y, h) {
+  const ctx = P.ctx, k = h / 64, i = ['hierro', 'bronce', 'plata', 'oro', 'platino', 'diamante', 'apex'].indexOf(r.id);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  P.sombra(true); ctx.fillStyle = r.color; ctx.fill(trazo('M32 4l24 12v24L32 60 8 40V16z')); P.sombra(false);
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  if (r.id === 'apex') ctx.fill(trazo('M32 20l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L32 38.1l-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z'));
+  else for (let m = 0; m <= i; m++) ctx.stroke(trazo(`M22 ${42 - m * 4}l10-5 10 5`));
+  ctx.restore();
+}
+
 const PLANT = {
   // Referencia 1: barra amarilla, título, métricas a la izquierda y cuerpo a la derecha, marca grande abajo
   sticker(P, t, d, o, K) {
@@ -304,6 +316,44 @@ const PLANT = {
     P.parrafo(comp, cx, y, { align: 'center', lh: 1.15, tab: true }); y += P.alto(comp, 1.15);
     if (x.serie) { const s = P.ajustar(T(x.serie), 600, 44, 980, 2, 24); y += 34; P.parrafo(s, cx, y, { align: 'center', color: t.mute }); y += P.alto(s); }
     y += 100;
+    return y + sello(P, t, cx, y, 124, o.usuario) + 56;
+  },
+
+  // Rango y simetría: emblema, rango, nota global, % de simetría y las 6 barras por grupo. R = calcularRango()
+  rango(P, t, R, o) {
+    const cx = W / 2; let y = 56;
+    y += pildora(P, 'Mi rango', cx, y) + 70;
+    emblema(P, R.rango, cx - 150, y, 300); y += 300 + 60;
+    const nom = P.titular(MAY(R.rango.n), 800, 180, 980, 80, 'condensed');
+    P.parrafo(nom, cx, y, { align: 'center', lh: 0.98, color: R.rango.id === 'apex' ? AMARILLO : t.ink }); y += P.alto(nom, 0.98) + 46;
+    P.texto(MAY(`Nota global ${R.global} / 100`), cx, y + 40, { peso: 700, px: 52, color: t.mute, align: 'center', e: 0.03, tab: true }); y += 40 + 90;
+    const sim = `${R.simetria} %`;
+    P.texto(sim, cx, y + 150 * 0.74, { peso: 800, px: 150, an: 'condensed', color: AMARILLO, align: 'center', tab: true }); y += 150 * 0.74 + 30;
+    P.texto(MAY('Simetría muscular'), cx, y + 40, { peso: 700, px: 44, color: t.mute, align: 'center', e: 0.04 }); y += 40 + 80;
+    const X = 110, BW = W - 220;
+    for (const g of R.grupos) {
+      P.texto(MAY(g.n), X, y + 40, { peso: 700, px: 40 });
+      P.texto(MAY(g.rango.n), X + BW, y + 40, { peso: 800, px: 40, color: g.rango.id === 'apex' ? AMARILLO : t.ink, align: 'right' });
+      y += 40 + 20;
+      P.caja(X, y, BW, 18, 9, t.base); if (g.score > 0) { P.sombra(true); P.caja(X, y, Math.max(18, BW * g.score / 100), 18, 9, AMARILLO); P.sombra(false); }
+      y += 18 + 46;
+    }
+    y += 50;
+    return y + sello(P, t, cx, y, 124, o.usuario) + 56;
+  },
+
+  // Logro desbloqueado: píldora, trofeo, nombre y condición
+  logro(P, t, l, o) {
+    const cx = W / 2; let y = 56;
+    y += pildora(P, 'Logro desbloqueado', cx, y) + 80;
+    const ctx = P.ctx, s = 13;
+    ctx.save(); ctx.translate(cx - 12 * s, y); ctx.scale(s, s); ctx.strokeStyle = AMARILLO; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    P.sombra(true); for (const d of TROFEO) ctx.stroke(trazo(d)); P.sombra(false); ctx.restore();
+    y += 24 * s + 70;
+    const nom = P.titular(MAY(l.n), 800, 170, 980, 76, 'condensed');
+    P.parrafo(nom, cx, y, { align: 'center', lh: 0.98 }); y += P.alto(nom, 0.98) + 50;
+    const cat = MAY(l.cat); P.texto(cat, cx, y + 44, { peso: 800, px: 44, color: AMARILLO, align: 'center', e: 0.06 }); y += 44 + 40;
+    const d = P.ajustar(T(l.d), 600, 50, 960, 3, 30); P.parrafo(d, cx, y, { align: 'center', color: t.mute, lh: 1.2 }); y += P.alto(d, 1.2) + 110;
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
@@ -484,10 +534,11 @@ export function crearCompartir(ctx) {
     return c.prs || [];
   };
   // Diapositivas del carrusel: sin entreno (desde Récords) solo el récord; sin récord, sin Coach o sin ejercicios, se omiten.
+  // Rango: si ya hay alguna marca de fuerza. Logro: solo si se abre desde uno.
   const lista = () => {
-    const c = st.compartir, d = datos();
-    if (!d) return prsDe(c).length ? ['pr'] : [];
-    return PLANTILLAS.map((p) => p.id).filter((id) => (id !== 'pr' || prsDe(c).length) && (id !== 'coach' || d.ai) && (id !== 'ejercicios' || d.ejercicios.length));
+    const c = st.compartir, d = datos(), r = rango();
+    const hay = { sticker: !!d, tarjeta: !!d, ejercicios: !!d && d.ejercicios.length > 0, coach: !!d && !!d.ai, pr: prsDe(c).length > 0, logro: !!c.logro, rango: !!(r && r.R && r.R.ok) };
+    return PLANTILLAS.map((p) => p.id).filter((id) => hay[id]);
   };
   // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, modo: 'pr', prs })
   const cfg = () => {
@@ -501,10 +552,13 @@ export function crearCompartir(ctx) {
   };
   const tarjeta = () => st.compartir.prs[st.compartir.pr] || st.compartir.prs[0];
   const opciones = (escala) => { const c = st.compartir; return { tinta: c.tinta, vol: c.vol, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
-  const pieza = (pl) => (pl === 'pr' ? tarjeta() : datos());
+  const rango = () => (ctx.rango ? ctx.rango() : null);
+  const pieza = (pl) => (pl === 'pr' ? tarjeta() : pl === 'rango' ? (rango() || {}).R : pl === 'logro' ? st.compartir.logro : datos());
 
   function abrir(id, i = 0) { st.compartir = { id, modo: (PLANTILLAS[i] || PLANTILLAS[0]).id }; cfg(); render(); }
   const cerrar = () => { st.compartir = null; render(); };
+  const abrirRango = () => { st.compartir = { id: null, modo: 'rango' }; cfg(); render(); };
+  const abrirLogro = (l) => { st.logroPop = null; st.compartir = { id: null, modo: 'logro', logro: l }; cfg(); render(); };
   function abrirPR(prs, id = null) {
     const cards = tarjetasPR(prs);
     if (!cards.length) return;
@@ -515,6 +569,7 @@ export function crearCompartir(ctx) {
   const nombreDe = (id) => (PLANTILLAS.find((p) => p.id === id) || {}).n || '';
   const altPR = () => { const { etiqueta, nombre, cifra, sub, mejora } = textosPR(tarjeta()); return [etiqueta, nombre, cifra, sub + (mejora ? ` · ${mejora}` : '')].join('. '); };
 
+  const titulo = (w, c) => (w ? 'Compartir Entreno' : c.modo === 'rango' ? 'Compartir rango' : c.modo === 'logro' ? 'Compartir logro' : 'Compartir récord');
   function sheetHTML() {
     const c = cfg(); if (!c || !c.modo) return '';
     const w = workout(), l = lista(), i = l.indexOf(c.modo);
@@ -524,9 +579,9 @@ export function crearCompartir(ctx) {
     const dots = l.length > 1 ? `<div class="cp-dots" role="group" aria-label="Estilos">${l.map((id, k) => `<button type="button" class="cp-dot${k === i ? ' on' : ''}" data-act="cp-dot" data-v="${k}" aria-label="${esc(nombreDe(id))} (${k + 1} / ${l.length})" aria-current="${k === i}"></button>`).join('')}</div>` : '';
     const tgl = l.some((id) => id === 'sticker' || id === 'tarjeta') ? `<button type="button" class="cp-tgl" role="switch" aria-checked="${c.vol}" data-act="cp-tgl" data-v="vol"><span>Mostrar volumen (kg)</span><span class="switch" aria-checked="${c.vol}" aria-hidden="true"><i></i></span></button>` : '';
     return `<div class="sheet-back" data-act="cp-close"></div>
-    <div class="sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${w ? 'Compartir entreno' : 'Compartir récord'}">
+    <div class="sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo(w, c))}">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><span style="width:44px"></span><h2>${w ? 'Compartir Entreno' : 'Compartir récord'}</h2><button type="button" class="iconbtn" data-act="cp-close" aria-label="Cerrar">${I.back}</button></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>${esc(titulo(w, c))}</h2><button type="button" class="iconbtn" data-act="cp-close" aria-label="Cerrar">${I.back}</button></div>
       <div class="cp-body">
         ${varios}
         <div class="cp-car${l.length > 1 ? '' : ' cp-uno'}" data-cpcar>${slides}</div>
@@ -547,7 +602,7 @@ export function crearCompartir(ctx) {
   // Dibuja una diapositiva. Si el cuerpo 3D aún no está, silueta plana y repinta al llegar.
   function previa(cv) {
     const pl = cv.dataset.cp, dat = pieza(pl); if (!dat) return;
-    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, pl === 'pr' ? dat : [dat.id, dat.ai, dat.ejercicios.length, dat.nombre]]) + fuentesOk;
+    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, ['pr', 'rango', 'logro'].includes(pl) ? dat : [dat.id, dat.ai, dat.ejercicios.length, dat.nombre]]) + fuentesOk;
     let src = cache.get(k);
     if (!src) {
       src = dibujar(pl, dat, o);
@@ -588,7 +643,7 @@ export function crearCompartir(ctx) {
     const cv = dibujar(pl, dat, o);
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
   }
-  const nombreArchivo = () => `cadencia-${st.compartir.modo}-${(st.compartir.modo === 'pr' ? tarjeta().fecha : (workout() || {}).fecha) || 'hoy'}.png`;
+  const nombreArchivo = () => `cadencia-${st.compartir.modo}-${(st.compartir.modo === 'pr' ? tarjeta().fecha : (workout() || {}).fecha) || new Date().toISOString().slice(0, 10)}.png`;
   const flash = (act, txt) => { // cambia un momento la etiqueta del botón (sin render())
     const l = root.querySelector(`[data-act="${act}"] .cp-lbl`); if (!l) return;
     const ant = l.textContent; l.textContent = txt;
@@ -614,7 +669,7 @@ export function crearCompartir(ctx) {
   }
   async function compartirNativo() {
     const b = await blobActual(); if (!b) return toast('No se ha podido crear la imagen.');
-    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = st.compartir.modo === 'pr' ? 'Mi récord en Cadencia' : 'Mi entreno en Cadencia';
+    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = { pr: 'Mi récord en Cadencia', rango: 'Mi rango en Cadencia', logro: 'Mi logro en Cadencia' }[st.compartir.modo] || 'Mi entreno en Cadencia';
     try {
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; /* cerró el menú: nada */ }
@@ -625,6 +680,8 @@ export function crearCompartir(ctx) {
   function click(act, b) {
     const c = cfg(), v = b.dataset.v;
     if (act === 'cp-close') return cerrar();
+    if (act === 'cp-rango') return abrirRango();
+    if (act === 'cp-logro') { const l = ((rango() || {}).logros || []).find((x) => x.id === v && x.ok); if (l) abrirLogro(l); return; }
     if (!c) return;
     if (act === 'cp-dot') { const i = Number(v) || 0, car = root.querySelector('[data-cpcar]'); c.modo = lista()[i] || c.modo; if (car) car.scrollTo({ left: i * paso(car), behavior: 'smooth' }); marcar(i); return; }
     if (act === 'cp-pr') { c.pr = Number(v) || 0; c.modo = 'pr'; return render(); }
@@ -635,5 +692,5 @@ export function crearCompartir(ctx) {
     if (act === 'cp-compartir') return void compartirNativo();
   }
 
-  return { abrir, abrirPR, sheetHTML, pintar, click, cerrar };
+  return { abrir, abrirPR, abrirLogro, sheetHTML, pintar, click, cerrar };
 }

@@ -3421,3 +3421,34 @@ body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 .aviso-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 8px; border: 1px solid var(--brand-yellow); border-radius: var(--r-sm); color: var(--brand-yellow); }
 .link.center.bad { color: var(--bad); min-height: 44px; } /* «Eliminar entrenamiento» al editar un entreno guardado */
 .wrow .iconbtn { width: 44px; height: 44px; flex: none; } /* editar / borrar en el historial: zona táctil de iOS */
+
+/* ---------- Rango, simetría y logros (Forma física → Rango) ---------- */
+.rk-lab { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.rk-top { display: flex; align-items: center; gap: 16px; }
+.rk-emb { flex: none; }
+.rk-n { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+.rk-bar { height: 8px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.rk-bar i { display: block; height: 100%; background: var(--brand-yellow, #F2C116); border-radius: 2px; }
+.rk-simfila { display: grid; gap: 6px; }
+.rk-pct { display: block; font-size: 40px; font-weight: 800; color: var(--brand-yellow, #F2C116); line-height: 1.1; }
+.rk-g { border-top: 1px solid var(--line); }
+.rk-g summary { list-style: none; display: grid; grid-template-columns: 1fr auto 40px; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; font-weight: 700; }
+.rk-g summary::-webkit-details-marker { display: none; }
+.rk-g summary b { text-align: right; font-size: 18px; }
+.rk-gr { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.rk-g .rk-bar { margin-bottom: 8px; }
+.rk-g p { margin: 0 0 12px; }
+.rk-cat { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 6px 0 0; }
+.rk-lgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rk-lg { display: grid; gap: 6px; align-content: start; text-align: left; min-height: 44px; padding: 12px; background: var(--surface2); border: 1px solid var(--line); border-radius: 2px; color: var(--muted); font: inherit; }
+.rk-lg b { color: var(--ink); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.rk-lg span { font-size: 12px; line-height: 1.3; }
+.rk-lg svg { opacity: .5; }
+.rk-lg.on { border-color: var(--brand-yellow, #F2C116); color: var(--brand-yellow, #F2C116); cursor: pointer; }
+.rk-lg.on svg { opacity: 1; }
+.rk-lg .rk-bar { height: 4px; }
+.lg-pop { position: fixed; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 84px); z-index: 12; max-width: 496px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; padding: 10px 6px 10px 14px; background: var(--lp-card, #0E0E11); color: #fff; border: 1px solid var(--brand-yellow, #F2C116); border-radius: 2px; }
+.lg-pop b { display: block; font-size: 15px; line-height: 1.2; }
+.lg-pop .lg-ico { color: var(--brand-yellow, #F2C116); display: grid; }
+.lg-pop .btn.small { min-height: 44px; }
+.lg-pop .iconbtn { width: 44px; height: 44px; color: #fff; font-size: 24px; }

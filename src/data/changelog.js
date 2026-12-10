@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.23', fecha: '2026-12-10',
+    es: ['Nuevo en Forma física → Rango: tu rango de fuerza (de Hierro a Cadencia Apex) calculado con tu fuerza en relación a tu peso, tu % de simetría muscular con tu punto débil y qué peso levantar en cada grupo para subir al siguiente rango.', '16 logros de Fuerza, Constancia, Volumen y Simetría: se desbloquean solos al guardar un entreno y puedes compartirlos como sticker, igual que tu rango.'],
+    fr: ["Nouveau dans Forme physique → Rang : ton rang de force (de Fer à Cadencia Apex) calculé selon ta force par rapport à ton poids, ton % de symétrie musculaire avec ton point faible et la charge à soulever dans chaque groupe pour passer au rang suivant.", "16 succès de Force, Régularité, Volume et Symétrie : ils se débloquent tout seuls en enregistrant une séance et tu peux les partager en sticker, comme ton rang."],
+  },
+  {
     v: '2.22', fecha: '2026-12-10',
     es: ['Arreglado: la foto del plato con IA vuelve a analizarse (fallaba con «La IA no ha respondido»). Las fotos del iPhone se envían más ligeras y con más detalle.', 'En iPhone, al bajar en Nutrición los números ya no pasan por debajo del reloj ni de la Dynamic Island.'],
     fr: ["Corrigé : la photo de l'assiette avec l'IA est de nouveau analysée (elle échouait avec « L'IA n'a pas répondu »). Les photos de l'iPhone sont envoyées plus légères et plus détaillées.", "Sur iPhone, en faisant défiler Nutrition, les chiffres ne passent plus sous l'heure ni sous la Dynamic Island."],

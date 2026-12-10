@@ -11,6 +11,8 @@ import { analizarEntreno, diagnosticoCoach } from './coach.js';
 import * as C3 from './cuerpo.js';
 import { pautas } from './tecnica.js';
 import { crearCompartir, PLANTILLAS, tarjetasPR } from './compartir.js';
+import { datosRango, logrosPorGuardar } from './rango.js';
+import { nuevosLogros } from '../src/utils/achievements.js';
 import * as ROT from './rotacion.js';
 import * as AV from './avisos.js';
 import { t as tt } from '../src/i18n/index.js';
@@ -514,7 +516,7 @@ const AI_CAMPOS = ['aiNota', 'aiTitulo', 'aiTexto', 'aiParaLlegarAl10', 'aiConse
 const aiDe = (w) => (w && Number.isFinite(Number(w.aiNota)) && !(w.aiDemo && !api.local)
   ? { nota: Number(w.aiNota), titulo: w.aiTitulo || '', resumen: w.aiTexto || '', llegar10: Array.isArray(w.aiParaLlegarAl10) ? w.aiParaLlegarAl10 : [], consejos: Array.isArray(w.aiConsejos) ? w.aiConsejos : [], demo: !!w.aiDemo } : null);
 // Compartir entreno (45): modal con plantillas dibujadas en canvas. Se abre al terminar un entreno y desde el botón de compartir de cada entreno guardado.
-const CP = crearCompartir({ st, root, render: () => render(), aiDe });
+const CP = crearCompartir({ st, root, render: () => render(), aiDe, rango: () => datosRango(st.workouts, st.profile, currentKg(), rutinaOf()) });
 const CP_NOTA = Math.max(0, PLANTILLAS.findIndex((p) => p.id === 'coach')); // plantilla con la nota del Coach AI
 const puedeCompartir = (w) => w.tipo === 'gym' && (w.ejercicios || []).some((e) => !E.exCardio(e));
 const compartirBtn = (w) => (puedeCompartir(w) ? `<button type="button" class="iconbtn cp-share" data-act="cp-open" data-v="${esc(w.id)}" aria-label="Compartir entreno">${I.share}</button>` : '');
@@ -2764,8 +2766,18 @@ async function liveFinish() {
   try {
     const resto = L.edit ? st.workouts.filter((w) => w.id !== L.edit) : st.workouts;
     const before = E.records(resto), after = E.records([...resto, o]);
+    const logrosAntes = datosRango(resto, st.profile, currentKg(), rutinaOf()).logros;
     await api.saveWorkout(st.user.uid, o);
     st.workouts = await api.listWorkouts(st.user.uid);
+    // Logros: los recién conseguidos se guardan en el perfil (no se pierden) y el primero sale en un aviso con «Compartir».
+    try {
+      const logros = datosRango(st.workouts, st.profile, currentKg(), rutinaOf()).logros, guardar = logrosPorGuardar(logros, st.profile.logros);
+      if (guardar.length) {
+        const m = { ...(st.profile.logros || {}), ...Object.fromEntries(guardar.map((l) => [l.id, todayISO()])) };
+        st.profile.logros = m; Promise.resolve(api.saveProfile(st.user.uid, { logros: m })).catch(() => {});
+      }
+      const nuevos = nuevosLogros(logrosAntes, logros); if (nuevos.length) st.logroPop = nuevos[nuevos.length - 1];
+    } catch (e) { console.warn('[logros]', e); }
     const editado = !!L.edit;
     // Pro: volumen total movido (peso × reps de todas las series; ×2 en unilateral y en dos mancuernas, igual que el contador en vivo)
     const volTotal = Math.round(E.volumenDe(o)); // los bloques de cardio no suman volumen
@@ -2916,6 +2928,7 @@ root.addEventListener('click', async (e) => {
   // compartir entreno (45): va el primero y antes de cualquier await (iOS exige que copiar/compartir/elegir foto salgan del gesto del toque)
   if (act === 'cp-open') return CP.abrir(v, Number(b.dataset.i) || 0);
   if (act.startsWith('cp-')) return CP.click(act, b);
+  if (act === 'lg-x') { st.logroPop = null; return render(); }
   // récord personal (79): desde Récords / progresión (la mejor serie de siempre) o desde «Entreno guardado» (los recién batidos)
   if (act === 'pr-open') { const m = E.mejorMarca(st.workouts, b.dataset.n); if (m) CP.abrirPR([m]); return; }
   if (act === 'pr-share-last') return CP.abrirPR(st.ultimosPR, st.resumen && st.resumen.id);

@@ -10,6 +10,7 @@ import { leerGPX, MAX_BYTES } from './gpx.js';
 import { trazado, IDA_Y_VUELTA } from './trazados.js';
 import { crearMapa } from './mapa.js';
 import { CICLISMO } from './config.js';
+import { datosRango, logrosPorGuardar, rangoHTML } from './rango.js';
 
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
@@ -1022,8 +1023,13 @@ export function crearSecciones(ctx) {
     // Reloj (solo en Peso) y engranaje en el mismo contenedor flex, alineados y con el mismo hueco.
     let h = head('Forma física', 'Peso y cuerpo', true, `<div class="hello-ico">${sub === 'peso' ? `<button class="iconbtn hist-btn" data-act="peso-hist" aria-label="Historial de registros">${I.clock}</button>` : ''}${gearHTML()}</div>`, 'hello-gear');
     if (sub === 'peso' && st.pesoComp) return h + viewPeso(true); // detalle de una métrica: sin pestañas, el selector de la cabecera cambia de métrica
-    h += seg('p-sub', [['peso', 'Peso'], ['cuerpo', 'Cuerpo']], sub, 'Qué ver');
+    h += seg('p-sub', [['peso', 'Peso'], ['cuerpo', 'Cuerpo'], ['rango', 'Rango']], sub, 'Qué ver');
     if (sub === 'cuerpo') return h + subCuerpo();
+    if (sub === 'rango') {
+      const d = datosRango(st.workouts, P(), currentKg(), rutinaOf()), nuevos = logrosPorGuardar(d.logros, P().logros);
+      if (nuevos.length) { const hoy = todayISO(); setTimeout(() => saveProfile({ logros: { ...(P().logros || {}), ...Object.fromEntries(nuevos.map((l) => [l.id, hoy])) } })); } // lo conseguido queda guardado aunque luego baje
+      return h + rangoHTML(d, st.rkF);
+    }
     return h + viewPeso(true);
   }
   function subCuerpo() {
@@ -1320,6 +1326,7 @@ export function crearSecciones(ctx) {
       case 'tl-deseo-del': { const g = garaje(); g.mejora.deseos = g.mejora.deseos.filter((x) => x.id !== v); await saveGaraje(g); return true; }
       // Progreso
       case 'p-sub': st.progSub = v; render(); return true;
+      case 'rk-f': st.rkF = v; render(); return true;
       case 'p-peso': st.progSub = 'peso'; st.tab = 'progreso'; lsSet('cadencia-tab', 'progreso'); render(); window.scrollTo(0, 0); return true;
       case 'b-save': {
         const pct = Number(v), t = todayISO(), hoy = st.weights.find((w) => w.fecha === t), kg = hoy ? hoy.kg : currentKg();
