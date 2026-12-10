@@ -18,13 +18,14 @@ export const GRUPOS = [
 ];
 
 export const RANGOS = [
-  { id: 'hierro', n: 'Hierro', min: 0, color: '#52525B' },
-  { id: 'bronce', n: 'Bronce', min: 15, color: '#CD7F32' },
-  { id: 'plata', n: 'Plata', min: 30, color: '#CBD5E1' },
-  { id: 'oro', n: 'Oro', min: 45, color: '#F2C116' },
-  { id: 'platino', n: 'Platino', min: 60, color: '#E2E8F0' },
-  { id: 'diamante', n: 'Diamante', min: 75, color: '#38BDF8' },
-  { id: 'apex', n: 'Cadencia Apex', min: 90, color: '#FF3B30', halo: '#F2C116' },
+  // pbr: acabado del metal en el maniquí 3D (r rugosidad, m metalicidad, e/ei brillo propio).
+  { id: 'hierro', n: 'Hierro', min: 0, color: '#52525B', pbr: { r: 0.65, m: 0.4 } },
+  { id: 'bronce', n: 'Bronce', min: 15, color: '#CD7F32', pbr: { r: 0.3, m: 0.8 } },
+  { id: 'plata', n: 'Plata', min: 30, color: '#94A3B8', pbr: { r: 0.28, m: 0.85 } },
+  { id: 'oro', n: 'Oro', min: 45, color: '#F2C116', pbr: { r: 0.22, m: 0.85 } },
+  { id: 'platino', n: 'Platino', min: 60, color: '#F8FAFC', pbr: { r: 0.15, m: 0.9, e: '#BAE6FD', ei: 0.15 } },
+  { id: 'diamante', n: 'Diamante', min: 75, color: '#38BDF8', pbr: { r: 0.2, m: 0.8, e: '#0284C7', ei: 0.25 } },
+  { id: 'apex', n: 'Cadencia Apex', min: 90, color: '#FF3B30', halo: '#F2C116', pbr: { r: 0.22, m: 0.85, e: '#F2C116', ei: 0.2 } },
 ];
 export const rangoDe = (score) => { let i = 0; while (i + 1 < RANGOS.length && score >= RANGOS[i + 1].min) i++; return i; };
 const DIV = ['III', 'II', 'I'], ANCHO_DIV = 5;
@@ -127,10 +128,12 @@ export function calcularRango(ws, { pesoKg, sexo } = {}, info = ejercicio, hoy =
   return { ok: grupos.some((g) => g.mejor), global, rango: nv.rango, nivel: nv, simetria, debil, grupos };
 }
 
-// Color de cada músculo del maniquí según el rango de su grupo: { clave: [color, opacidad] } (sin datos: hierro tenue).
+// Color y acabado de cada músculo del maniquí según el rango de su grupo: { clave: [color, 1, pbr] } sobre piel carbón mate (_base).
+// Grupo sin datos: queda con la piel.
+export const PIEL_RANGO = ['#22242A', 0.82, 0.12];
 export function coloresRango(R) {
-  const o = {};
-  for (const g of (R && R.grupos) || []) for (const k of g.mus) o[k] = [g.rango.color, g.mejor ? 0.95 : 0.35];
+  const o = { _base: PIEL_RANGO };
+  for (const g of (R && R.grupos) || []) if (g.mejor) for (const k of g.mus) o[k] = [g.rango.color, 1, g.rango.pbr];
   return o;
 }
 export const grupoDeMusculo = (R, k) => ((R && R.grupos) || []).find((g) => g.mus.includes(k)) || null;

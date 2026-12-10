@@ -75,7 +75,8 @@ t('simetría, punto débil y colores del maniquí', () => {
   assert.equal(R.debil.id, 'espalda');
   const c = coloresRango(R);
   assert.equal(c.ch[0], '#F2C116'); // Oro
-  assert.equal(c.la[1], 0.35); // sin datos: tenue
+  assert.equal(c.la, undefined); // sin datos: piel del maniquí
+  assert.equal(c._base[0], '#22242A');
   assert.equal(grupoDeMusculo(R, 'gl').id, 'femoral');
 });
 

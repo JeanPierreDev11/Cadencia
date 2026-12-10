@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.25', fecha: '2026-12-10',
+    es: ['Mapa de rangos con más contraste: el maniquí ahora es gris carbón y cada metal tiene su propio acabado. Plata (gris frío) y Platino (blanco perla con brillo helado) se distinguen al instante. También en el sticker de rango.'],
+    fr: ["Carte des rangs plus contrastée : le mannequin est désormais gris anthracite et chaque métal a sa propre finition. Argent (gris froid) et Platine (blanc nacré avec un éclat glacé) se distinguent instantanément. Aussi sur le sticker de rang."],
+  },
+  {
     v: '2.24', fecha: '2026-12-10',
     es: ['Rangos más justos: la fuerza se mide en relación a tu peso con escalado alométrico (un ligero y un pesado compiten en igualdad) y cada rango tiene divisiones III, II y I con barra exacta hasta la siguiente.', 'Las máquinas y poleas cuentan menos y no pasan de Platino; con mancuernas verás el peso por mancuerna.', 'Cuentan tus mejores marcas de los últimos 60 días, nunca menos del 85 % de tu récord.', 'Nuevo mapa de rangos: tu cuerpo con cada grupo muscular del color de su rango. Gíralo en 3D y toca un músculo para ver su rango, tu ejercicio estrella y lo que necesitas para subir. También sale en el sticker de rango.'],
     fr: ["Des rangs plus justes : la force est mesurée par rapport à ton poids avec une mise à l'échelle allométrique (un léger et un lourd s'affrontent à égalité) et chaque rang a des divisions III, II et I avec une barre exacte jusqu'à la suivante.", 'Les machines et poulies comptent moins et ne dépassent pas Platine ; avec des haltères tu verras le poids par haltère.', 'Tes meilleures performances des 60 derniers jours comptent, jamais moins de 85 % de ton record.', "Nouvelle carte des rangs : ton corps avec chaque groupe musculaire de la couleur de son rang. Fais-le tourner en 3D et touche un muscle pour voir son rang, ton exercice phare et ce qu'il te faut pour monter. Elle apparaît aussi sur le sticker de rang."],
