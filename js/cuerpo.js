@@ -2,6 +2,7 @@
 // Aquí solo hay lo ligero; three.js y los modelos (js/vendor/cuerpo3d.js, public/models/) se descargan al abrir esa pantalla.
 import { esc, I, fmtDate } from './util.js';
 import * as E from './entreno.js';
+import * as PNG from './cuerpo-png.js';
 
 const VERDE = '#3DDC84', AMBAR = '#FFB020', ROJO = '#FF453A', AMARILLO = '#F2BE1A';
 export const MUSCULOS = ['ne', 'sh', 'ch', 'bi', 'fo', 'ab', 'abd', 'qu', 'ad', 'ca', 'tp', 'mb', 'la', 'lb', 'tr', 'gl', 'ha'];
@@ -41,8 +42,33 @@ async function pedir(k, sexo, cols, lado) {
   } catch (e) { fallo = Date.now(); } // sin red o sin WebGL: se queda el dibujo plano
   pendientes.delete(k);
 }
-// Figura de frente o de espalda: el dibujo plano (`plano`) hasta que llega la imagen 3D.
+// Recuperación y «Esta semana»: render PNG del modelo 3D (js/cuerpo-png.js) pintado en un <canvas>. Se pinta en enganchar(),
+// justo después de cada render() y antes de que el navegador lo enseñe: sin parpadeo.
+const pngs = new Map(); // clave → { sexo, lado, cols, c: canvas ya pintado }
+function pngHTML(sexo, lado, cols, cls, extra = '') {
+  const k = 'p' + huella(sexo + lado + JSON.stringify(cols));
+  if (!pngs.has(k)) { if (pngs.size > 24) pngs.delete(pngs.keys().next().value); pngs.set(k, { sexo, lado, cols, c: null }); }
+  return `<canvas class="${cls}" data-png="${k}" width="${PNG.ANCHO}" height="${PNG.ALTO}"${extra}></canvas>`;
+}
+function pintarPngs(root) {
+  root.querySelectorAll('canvas[data-png]:not(.listo)').forEach((el) => {
+    const p = pngs.get(el.dataset.png);
+    if (!p) return;
+    if (!p.c) p.c = PNG.pintar(p.sexo, p.lado, p.cols);
+    if (p.c) { el.getContext('2d').drawImage(p.c, 0, 0); el.classList.add('listo'); return; }
+    PNG.cargar(p.sexo, p.lado).then(() => pintarPngs(document)).catch(() => {}); // primera vez: llega en un momento
+  });
+}
+// Con la app ya abierta se bajan las capas del sexo del perfil (~350 KB, una vez): Forma física sale al instante.
+let precargado = '';
+export function precargar(sexo) {
+  sexo = sexo === 'mujer' ? 'mujer' : 'hombre';
+  if (precargado === sexo) return;
+  precargado = sexo; setTimeout(() => ['front', 'back'].forEach((l) => PNG.cargar(sexo, l).catch(() => {})), 2500);
+}
+// Figura de frente o de espalda. Rango (metales PBR) sigue con la foto de WebGL: el dibujo plano (`plano`) hasta que llega.
 export function fig(sexo, modo, lado, cols, plano, nombre) {
+  if (modo !== 'rango') return `<span class="c3-fig listo" role="img" aria-label="${esc(nombre)}">${pngHTML(sexo, lado, cols, 'c3-png')}</span>`;
   const k = huella(sexo + modo + lado + JSON.stringify(cols)), u = cache.get(k);
   if (!u && !pendientes.has(k) && Date.now() - fallo > 30000) pedir(k, sexo, cols, lado);
   return `<span class="c3-fig${u ? ' listo' : ''}" data-c3k="${k}" role="img" aria-label="${esc(nombre)}">${u ? img(u) : plano}</span>`;
@@ -80,7 +106,7 @@ export function sheetHTML(est, sexo, d, hoy) {
       <div class="sheet-head"><button type="button" class="iconbtn" data-act="c3-close" aria-label="Cerrar">${I.back}</button><h2>${rango ? 'Tu rango en 3D' : 'Tu cuerpo en 3D'}</h2><span style="width:36px"></span></div>
       <div class="c3-body">
         ${rango ? '' : `<div class="seg c3-seg">${b('rec', 'Recuperación')}${b('sem', 'Esta semana')}</div>`}
-        <div id="c3-vivo" class="c3-vivo" aria-label="Cuerpo 3D: arrastra para girarlo"></div>
+        <div id="c3-vivo" class="c3-vivo${vivo ? ' listo' : ''}" aria-label="Cuerpo 3D: arrastra para girarlo">${rango ? '' : pngHTML(sexo, 'front', colores(est.modo, d), 'c3-png c3-previa', ' aria-hidden="true"')}</div>
         <p class="c3-fallo" id="c3-fallo" hidden>No se pudo cargar el modelo 3D. Comprueba tu conexión e inténtalo de nuevo.</p>
         <div class="c3-lados"><button type="button" class="btn ghost" data-act="c3-lado" data-v="front">Frente</button><button type="button" class="btn ghost" data-act="c3-lado" data-v="back">Espalda</button></div>
         <div id="c3-info" class="c3-info" aria-live="polite">${infoHTML(est.sel, est.modo, d, hoy)}</div>
@@ -90,7 +116,7 @@ export function sheetHTML(est, sexo, d, hoy) {
 }
 // Se llama después de cada render(): crea el visor cuando aparece la hoja, lo conserva entre repintados y lo destruye al cerrarla.
 export function enganchar(root) {
-  engancharEj(root);
+  engancharEj(root); pintarPngs(root);
   const ph = root.querySelector('#c3-vivo');
   if (!ph || !cur) { if (vivo) { vivo.destruir(); vivo = null; } return; }
   if (host.parentNode !== ph) ph.appendChild(host);
@@ -104,6 +130,7 @@ export function enganchar(root) {
     creando = false;
     if (!root.querySelector('#c3-vivo')) return v.destruir(); // se cerró mientras cargaba
     vivo = v; v.actualizar(colores(cur.est.modo, cur.d));
+    requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('c3-vivo'); if (e) e.classList.add('listo'); })); // ya hay un fotograma: fundido de la imagen al 3D
   }).catch(() => { creando = false; fallo = Date.now(); const e = document.getElementById('c3-fallo'); if (e) e.hidden = false; });
 }
 export const girarA = (lado) => { if (vivo) vivo.girarA(lado); };

@@ -1742,6 +1742,14 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 .c3-sheet .c3-body { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
 .c3-vivo { position: relative; flex: 1; min-height: 240px; background: var(--card-bg); border-radius: 8px; overflow: hidden; }
 .c3-host { position: absolute; inset: 0; }
+.c3-fig .c3-png { display: block; width: 100%; height: 100%; }
+.c3-png { transition: opacity .3s ease; }
+.c3-png:not(.listo) { opacity: 0; }
+/* Render PNG en la hoja mientras arranca WebGL: mismo encuadre que el visor (alto 2,06 de 2,16 o ancho 1,03 de 1,12 unidades) */
+.c3-previa { position: absolute; inset: 0; margin: auto; width: 91.96%; height: 95.37%; object-fit: contain; pointer-events: none; }
+.c3-vivo .c3-host { transition: opacity .35s ease; }
+.c3-vivo:not(.listo) .c3-host { opacity: 0; }
+.c3-vivo.listo .c3-previa { opacity: 0; transition-duration: .35s; }
 .c3-fallo { color: var(--bad); font-size: .85rem; margin: 0; }
 .c3-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .c3-lados .btn { padding: 10px 6px; }

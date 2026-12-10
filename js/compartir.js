@@ -1,9 +1,9 @@
 // Compartir entreno (45; rediseño 2.20): tres piezas al estilo de los stickers de Strava para Stories.
-//  · Sticker entreno: PNG transparente. Título, 3 métricas, cuerpo 3D (frente/espalda) iluminado en amarillo y marca abajo.
+//  · Sticker entreno: PNG transparente. Título, 3 métricas, cuerpo 3D (frente/espalda) con los músculos trabajados en rojo y marca abajo.
 //  · Sticker PR: PNG transparente. Récord de la sesión (o su mejor levantamiento) y la mejora frente al anterior.
 //  · Tarjeta 9:16: fondo Obsidian #0E0E11, métricas, cuerpo 3D, nota del Coach AI y top ejercicios con PR.
 //  · Sticker ejercicios y Sticker Coach AI (2.21): la lista de la sesión y la valoración del Coach.
-// La hoja es un carrusel (bolitas debajo). Los stickers tienen texto blanco, negro o amarillo; el amarillo de músculos y cifras clave se queda siempre.
+// La hoja es un carrusel (bolitas debajo). Los stickers tienen texto blanco, negro o amarillo; el amarillo de marca y cifras clave y el rojo de los músculos se quedan siempre.
 // Todo se DIBUJA en un <canvas> 2D (html2canvas y SVG con foreignObject fallan en iOS Safari con fuentes y SVG).
 // Textos: el canvas se traduce solo (src/i18n parchea fillText/measureText), pero lo que se parte en líneas o se dibuja
 // letra a letra se traduce ANTES con tr() para que la frase entera esté en el diccionario.
@@ -12,13 +12,14 @@ import { esc, fmtDate, toast, I } from './util.js';
 import * as E from './entreno.js';
 import { coloresRango } from '../src/utils/strengthRanking.js';
 import { tr, locale } from '../src/i18n/index.js';
+import * as PNG from './cuerpo-png.js';
 
 /* ---------- constantes fáciles de editar ---------- */
 export const TEXTO_ETIQUETA = 'Etiqueta a @cadenciafit.app';
-const AMARILLO = '#F2C116', CARBON = '#0E0E11', W = 1080, H_TARJETA = 1920;
+const AMARILLO = '#F2C116', ROJO = '#FF3B30', CARBON = '#0E0E11', W = 1080, H_TARJETA = 1920;
 const ESCALA_EXPORT = 2;   // 1080 px de base × 2 = 2160 px de ancho (≤ 16 M px, el máximo de iOS)
 const ESCALA_PREVIA = 0.6;
-export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'logro', n: 'Sticker logro' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }, { id: 'ejercicios', n: 'Sticker ejercicios' }, { id: 'coach', n: 'Sticker Coach AI' }, { id: 'rango', n: 'Sticker rango' }];
+export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'logro', n: 'Sticker logro' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }, { id: 'ejercicios', n: 'Sticker ejercicios' }, { id: 'coach', n: 'Sticker Coach AI' }, { id: 'rango', n: 'Sticker rango' }, { id: 'duelo', n: 'Duelo 9:16' }];
 const TINTAS = [['blanco', 'Blanco', '#FFFFFF'], ['negro', 'Negro', '#16161A'], ['amarillo', 'Amarillo', AMARILLO]];
 
 const FUENTE = "'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -31,7 +32,7 @@ const num = (n, d = 0) => { try { return new Intl.NumberFormat(locale(), { minim
 const kgTxt = (v) => { const r = Math.round(v * 10) / 10; return num(r, Number.isInteger(r) ? 0 : 1); };
 
 function tema(pl, tinta) {
-  if (pl === 'tarjeta') return { ink: '#FFFFFF', mute: 'rgba(255,255,255,.6)', linea: 'rgba(255,255,255,.1)', card: 'rgba(255,255,255,.045)', borde: 'rgba(255,255,255,.1)', base: 'rgba(255,255,255,.14)', sombra: null };
+  if (pl === 'tarjeta' || pl === 'duelo') return { ink: '#FFFFFF', mute: 'rgba(255,255,255,.6)', linea: 'rgba(255,255,255,.1)', card: 'rgba(255,255,255,.045)', borde: 'rgba(255,255,255,.1)', base: 'rgba(255,255,255,.14)', sombra: null };
   const ink = (TINTAS.find(([k]) => k === tinta) || TINTAS[0])[2];
   // sombra suave y discreta: se lee sobre cualquier foto sin parecer un recorte
   return { ink, mute: rgba(ink, 0.74), linea: rgba(ink, 0.3), base: rgba(ink, 0.22), sombra: { c: tinta === 'negro' ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.42)', b: 18 } };
@@ -106,64 +107,27 @@ export function textosPR(p) {
   };
 }
 
-/* ---------- siluetas planas (solo mientras llega el cuerpo 3D, o si no hay WebGL). viewBox 200 × 420 ---------- */
-const BASE = [
-  { d: 'M64 68 Q100 56 136 68 L132 120 Q128 148 124 170 L120 198 L80 198 L76 170 Q72 148 68 120 Z', u: 1 },
-  { d: 'M92 44 L108 44 L110 62 L90 62 Z', u: 1 },
-  { d: 'M46 84 Q44 112 46 140 L66 140 Q68 112 68 88 Z' },
-  { d: 'M45 144 L65 144 L60 198 L44 198 Q43 170 45 144 Z' },
-  { d: 'M44 200 Q51 196 59 200 Q61 214 55 222 Q47 222 44 212 Z' },
-  { d: 'M78 198 L99 200 L97 296 L80 296 Q70 250 78 198 Z' },
-  { d: 'M80 300 L96 300 L92 392 L83 392 Q77 346 80 300 Z' },
-  { d: 'M82 394 L93 394 L97 412 L76 412 Q76 398 82 394 Z' },
-];
-const REGIONES = {
-  front: [
-    { k: 'sh', d: ['M50 72 Q54 64 66 66 L72 70 L70 98 Q60 104 52 98 Q46 86 50 72 Z'] },
-    { k: 'ch', d: ['M98 68 L74 70 L72 96 Q78 108 98 106 Z'] },
-    { k: 'ab', d: ['M84 110 L98 110 L98 178 Q90 180 84 172 Z', 'M74 112 L82 112 L82 170 L78 164 Q74 140 74 112 Z'] },
-    { k: 'bi', d: ['M50 100 L68 102 L67 138 L48 138 Q47 118 50 100 Z'] },
-    { k: 'fo', d: ['M47 144 L66 144 L61 196 L45 196 Q44 170 47 144 Z'] },
-    { k: 'qu', d: ['M76 206 L92 208 L91 292 L80 292 Q70 250 76 206 Z'] },
-    { k: 'ad', d: ['M93 208 L99 210 L98 278 L92 290 Z'] },
-    { k: 'ca', d: ['M81 304 L96 304 L92 388 L84 388 Q78 346 81 304 Z'] },
-    { k: 'ne', d: ['M92 44 L108 44 L110 62 L90 62 Z'], u: 1 },
-  ],
-  back: [
-    { k: 'tp', d: ['M100 58 L88 62 L72 70 L76 80 L90 84 L100 96 Z'] },
-    { k: 'sh', d: ['M50 72 Q54 64 66 66 L72 70 L70 98 Q60 104 52 98 Q46 86 50 72 Z'] },
-    { k: 'la', d: ['M72 88 L90 104 L90 150 L84 152 Q70 124 72 88 Z'] },
-    { k: 'mb', d: ['M90 90 L99 100 L99 130 L90 128 Z'] },
-    { k: 'lb', d: ['M90 136 L99 136 L99 176 L92 176 Z'] },
-    { k: 'tr', d: ['M50 100 L68 102 L67 138 L48 138 Q47 118 50 100 Z'] },
-    { k: 'fo', d: ['M47 144 L66 144 L61 196 L45 196 Q44 170 47 144 Z'] },
-    { k: 'abd', d: ['M70 188 L78 184 L76 208 L69 204 Z'] },
-    { k: 'gl', d: ['M79 182 L99 182 L99 214 Q84 222 76 208 Q74 194 79 182 Z'] },
-    { k: 'ha', d: ['M77 222 L98 218 L96 292 L80 292 Q72 256 77 222 Z'] },
-    { k: 'ca', d: ['M80 300 L97 300 L93 384 L83 384 Q76 340 80 300 Z'] },
-    { k: 'ne', d: ['M92 44 L108 44 L110 62 L90 62 Z'], u: 1 },
-  ],
-};
 const P2D = new Map();
 const trazo = (d) => { let p = P2D.get(d); if (!p) { p = new Path2D(d); P2D.set(d, p); } return p; };
-function silueta(ctx, lado, x, y, s, d, t, K) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const espejo = (fn) => { fn(); ctx.save(); ctx.translate(200, 0); ctx.scale(-1, 1); fn(); ctx.restore(); };
-  const pintar = (items) => { for (const r of items) { const f = () => r.d.forEach((q) => ctx.fill(trazo(q))); if (r.u) f(); else espejo(f); } };
-  ctx.fillStyle = t.base;
-  ctx.beginPath(); ctx.ellipse(100, 26, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
-  pintar(BASE.map((b) => ({ d: [b.d], u: b.u })));
-  ctx.shadowColor = AMARILLO; ctx.shadowBlur = 20 * K;
-  for (const r of REGIONES[lado].filter((q) => d.inten[q.k])) { ctx.fillStyle = rgba(AMARILLO, (0.45 + 0.55 * d.inten[r.k]).toFixed(3)); pintar([r]); }
-  ctx.restore();
-}
 
-/* ---------- cuerpo 3D (el mismo modelo de la app: js/vendor/cuerpo3d.js, renderer compartido que ya se libera allí) ---------- */
+/* ---------- cuerpo 3D ---------- */
 const figs = new Map(), figsOk = new Map(); // clave → Promise<Image|null> / Image|null ya resuelto
+// Sticker entreno y tarjeta: render PNG del modelo 3D (js/cuerpo-png.js) con los músculos trabajados en rojo.
 function fig3D(sexo, inten, lado) {
-  const cols = {}; for (const k of Object.keys(inten)) cols[k] = [AMARILLO, +inten[k].toFixed(2)];
-  return figCols(sexo, cols, lado);
+  const cols = {}; for (const k of Object.keys(inten)) cols[k] = [ROJO, +(inten[k] / 0.85).toFixed(2)]; // el más cargado, rojo pleno
+  const k = `png|${sexo}|${lado}|${JSON.stringify(cols)}`;
+  if (!figs.has(k)) {
+    if (figs.size > 12) { figs.clear(); figsOk.clear(); }
+    figs.set(k, PNG.cargar(sexo, lado).then(() => PNG.pintar(sexo, lado, cols)).catch(() => null).then((im) => { figsOk.set(k, im || null); return im; }));
+  }
+  return { listo: figsOk.has(k), im: figsOk.get(k), p: figs.get(k) };
 }
+// Cuerpo y, encima, solo los músculos con un halo rojo suave (el halo cae sobre la piel de alrededor).
+function cuerpoRojo(ctx, im, x, y, w, h, K) {
+  ctx.drawImage(im, x, y, w, h);
+  ctx.save(); ctx.shadowColor = rgba(ROJO, 0.55); ctx.shadowBlur = 16 * K; ctx.drawImage(im.musculos, x, y, w, h); ctx.restore();
+}
+// Rango (metales PBR): foto de WebGL del mismo modelo (js/vendor/cuerpo3d.js, renderer compartido que ya se libera allí).
 // Cuerpo con colores por músculo ya hechos ({ clave: [color, opacidad] }): el del «Sticker rango» usa el color del rango de cada grupo.
 function figCols(sexo, cols, lado) {
   const k = `${sexo}|${lado}|${JSON.stringify(cols)}`;
@@ -302,7 +266,7 @@ const PLANT = {
     const yf = y + (H - hFig) / 2;
     [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
       const x = x0 + i * (Wf + gapX), f = fig3D(o.sexo, d.inten, lado);
-      if (f.im) { P.sombra(true); P.ctx.drawImage(f.im, x, yf, Wf, Hf); P.sombra(false); } else { const s = Hf / 420; silueta(P.ctx, lado, x + (Wf - 200 * s) / 2, yf, s, d, t, K); }
+      if (f.im) { P.sombra(true); P.ctx.drawImage(f.im, x, yf, Wf, Hf); P.sombra(false); cuerpoRojo(P.ctx, f.im, x, yf, Wf, Hf, K); }
       P.texto(MAY(n), x + Wf / 2, yf + Hf + 46, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
     });
     y += H + 90;
@@ -350,6 +314,40 @@ const PLANT = {
     P.texto(MAY('Simetría muscular'), cx, y + 40, { peso: 700, px: 44, color: t.mute, align: 'center', e: 0.04 }); y += 40 + 100;
     }
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
+  },
+
+  // Cara a cara (9:16, fondo de tarjeta): los dos rangos, marcador de grupos, músculo a músculo, simetría, semana y racha.
+  duelo(P, t, D, o) {
+    const cx = W / 2, ctx = P.ctx, xa = 270, xb = W - 270, BW = 940, X = (W - BW) / 2; let y = 110;
+    y += pildora(P, 'Cara a cara', cx, y) + 70;
+    const rg = (id) => RANGOS.find((r) => r.id === id) || SIN_DATOS, nom = (p) => (p.globalRank ? `${rg(p.globalRank).n}${p.globalDivision ? ` ${p.globalDivision}` : ''}` : SIN_DATOS.n);
+    [[D.yo, xa], [D.el, xb]].forEach(([p, x]) => {
+      emblema(P, rg(p.globalRank), x - 95, y, 190);
+      const n = P.ajustar(p.displayName || `@${p.username}`, 800, 54, 420, 1, 30);
+      P.parrafo(n, x, y + 190 + 70, { align: 'center', color: p === D.yo ? AMARILLO : t.ink });
+      P.texto(MAY(nom(p)), x, y + 190 + 140, { peso: 800, px: 44, an: 'condensed', align: 'center', color: rg(p.globalRank).color, e: 0.03 });
+    });
+    P.texto('VS', cx, y + 120, { peso: 800, px: 96, an: 'condensed', align: 'center', color: t.mute });
+    y += 190 + 140 + 90;
+    P.texto(`${D.a}`, xa, y + 140 * 0.74, { peso: 800, px: 140, an: 'condensed', align: 'center', color: AMARILLO, tab: true });
+    P.texto(`${D.b}`, xb, y + 140 * 0.74, { peso: 800, px: 140, an: 'condensed', align: 'center', color: t.ink, tab: true });
+    P.texto(MAY('Grupos por delante'), cx, y + 70, { peso: 700, px: 34, align: 'center', color: t.mute, e: 0.04 }); y += 140 * 0.74 + 70;
+    const fila = (n, a, b, ga, gb) => {
+      ctx.fillStyle = t.card; ctx.fillRect(X, y, BW, 92);
+      P.texto(a, X + 30, y + 60, { peso: ga ? 800 : 600, px: 38, color: ga ? AMARILLO : t.mute, tab: true });
+      P.texto(MAY(n), cx, y + 58, { peso: 700, px: 30, align: 'center', color: t.ink, e: 0.04 });
+      P.texto(b, X + BW - 30, y + 60, { peso: gb ? 800 : 600, px: 38, align: 'right', color: gb ? t.ink : t.mute, tab: true });
+      y += 92 + 12;
+    };
+    const mr = (m) => (m ? `${rg(m.r).n}${m.d ? ` ${m.d}` : ''}` : '—');
+    for (const g of D.grupos) fila(g.n, mr(g.a), mr(g.b), g.gana === 'a', g.gana === 'b');
+    y += 20;
+    const c = (v, f = (x) => num(x)) => (v == null ? T('Oculto') : f(v)), gan = (a, b) => [a != null && b != null && a > b, a != null && b != null && b > a];
+    [['Simetría', D.yo.symmetryScore, D.el.symmetryScore, (v) => `${v} %`], ['Entrenos (7 días)', D.yo.weeklyWorkouts, D.el.weeklyWorkouts], ['Racha (semanas)', D.yo.currentStreak, D.el.currentStreak]]
+      .forEach(([n, a, b, f]) => fila(n, c(a, f), c(b, f), ...gan(a, b)));
+    y = Math.max(y + 40, H_TARJETA - 260);
+    sello(P, t, cx, y, 124, o.usuario);
+    return H_TARJETA;
   },
 
   // Logro desbloqueado: píldora, trofeo, nombre y condición
@@ -427,8 +425,8 @@ const PLANT = {
     bloques.push({ h: Hf + 60, draw: (y) => {
       [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
         const x = x0 + i * (Wf + gapX), f = fig3D(o.sexo, d.inten, lado);
-        const g = ctx.createRadialGradient(x + Wf / 2, y + Hf * 0.32, 0, x + Wf / 2, y + Hf * 0.32, Wf * 0.85); g.addColorStop(0, rgba(AMARILLO, 0.12)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(x - Wf * 0.4, y, Wf * 1.8, Hf);
-        if (f.im) ctx.drawImage(f.im, x, y, Wf, Hf); else { const s = Hf / 420; silueta(ctx, lado, x + (Wf - 200 * s) / 2, y, s, d, t, K); }
+        const g = ctx.createRadialGradient(x + Wf / 2, y + Hf * 0.32, 0, x + Wf / 2, y + Hf * 0.32, Wf * 0.85); g.addColorStop(0, rgba(ROJO, 0.12)); g.addColorStop(1, rgba(ROJO, 0)); ctx.fillStyle = g; ctx.fillRect(x - Wf * 0.4, y, Wf * 1.8, Hf);
+        if (f.im) cuerpoRojo(ctx, f.im, x, y, Wf, Hf, K);
         P.texto(MAY(n), x + Wf / 2, y + Hf + 50, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
       });
       if (d.ai) {
@@ -490,7 +488,7 @@ function fondoTarjeta(ctx) {
 /* ---------- dibujo ---------- */
 // pl = 'sticker' | 'pr' | 'tarjeta'; dat = datosDe() o un récord. Los stickers salen recortados al alto de su contenido.
 export function dibujar(pl, dat, { tinta = 'blanco', vol = true, escala = 1, sexo = '', usuario = '' } = {}) {
-  const tarjeta = pl === 'tarjeta', H0 = tarjeta ? H_TARJETA : 2600, c = document.createElement('canvas');
+  const tarjeta = pl === 'tarjeta' || pl === 'duelo', H0 = tarjeta ? H_TARJETA : 2600, c = document.createElement('canvas');
   c.width = Math.round(W * escala); c.height = Math.round(H0 * escala);
   const ctx = c.getContext('2d', { alpha: true });
   ctx.scale(escala, escala);
@@ -547,7 +545,7 @@ export function crearCompartir(ctx) {
   // Rango: si ya hay alguna marca de fuerza. Logro: solo si se abre desde uno.
   const lista = () => {
     const c = st.compartir, d = datos(), r = rango();
-    const hay = { sticker: !!d, tarjeta: !!d, ejercicios: !!d && d.ejercicios.length > 0, coach: !!d && !!d.ai, pr: prsDe(c).length > 0, logro: !!c.logro, rango: !!(r && r.R && r.R.ok) };
+    const hay = { sticker: !!d, tarjeta: !!d, ejercicios: !!d && d.ejercicios.length > 0, coach: !!d && !!d.ai, pr: prsDe(c).length > 0, logro: !!c.logro, rango: !!(r && r.R && r.R.ok), duelo: !!c.duelo };
     return PLANTILLAS.map((p) => p.id).filter((id) => hay[id]);
   };
   // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, modo: 'pr', prs })
@@ -563,11 +561,12 @@ export function crearCompartir(ctx) {
   const tarjeta = () => st.compartir.prs[st.compartir.pr] || st.compartir.prs[0];
   const opciones = (escala) => { const c = st.compartir; return { tinta: c.tinta, vol: c.vol, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
   const rango = () => (ctx.rango ? ctx.rango() : null);
-  const pieza = (pl) => (pl === 'pr' ? tarjeta() : pl === 'rango' ? (rango() || {}).R : pl === 'logro' ? st.compartir.logro : datos());
+  const pieza = (pl) => (pl === 'pr' ? tarjeta() : pl === 'rango' ? (rango() || {}).R : pl === 'logro' ? st.compartir.logro : pl === 'duelo' ? st.compartir.duelo : datos());
 
   function abrir(id, i = 0) { st.compartir = { id, modo: (PLANTILLAS[i] || PLANTILLAS[0]).id }; cfg(); render(); }
   const cerrar = () => { st.compartir = null; render(); };
   const abrirRango = () => { st.compartir = { id: null, modo: 'rango' }; cfg(); render(); };
+  const abrirDuelo = (d) => { st.compartir = { id: null, modo: 'duelo', duelo: d }; cfg(); render(); };
   const abrirLogro = (l) => { st.logroPop = null; st.compartir = { id: null, modo: 'logro', logro: l }; cfg(); render(); };
   function abrirPR(prs, id = null) {
     const cards = tarjetasPR(prs);
@@ -579,13 +578,13 @@ export function crearCompartir(ctx) {
   const nombreDe = (id) => (PLANTILLAS.find((p) => p.id === id) || {}).n || '';
   const altPR = () => { const { etiqueta, nombre, cifra, sub, mejora } = textosPR(tarjeta()); return [etiqueta, nombre, cifra, sub + (mejora ? ` · ${mejora}` : '')].join('. '); };
 
-  const titulo = (w, c) => (w ? 'Compartir Entreno' : c.modo === 'rango' ? 'Compartir rango' : c.modo === 'logro' ? 'Compartir logro' : 'Compartir récord');
+  const titulo = (w, c) => (w ? 'Compartir Entreno' : c.modo === 'rango' ? 'Compartir rango' : c.modo === 'duelo' ? 'Compartir duelo' : c.modo === 'logro' ? 'Compartir logro' : 'Compartir récord');
   function sheetHTML() {
     const c = cfg(); if (!c || !c.modo) return '';
     const w = workout(), l = lista(), i = l.indexOf(c.modo);
     // varios récords: fila para elegir cuál lleva el «Sticker PR» (tocar uno salta a esa diapositiva)
     const varios = l.includes('pr') && c.prs.length > 1 ? `<div class="cp-prs" role="group" aria-label="Ejercicios con récord">${c.prs.map((q, k) => `<button type="button" data-act="cp-pr" data-v="${k}" aria-pressed="${k === c.pr}">${esc(q.ejercicio)}</button>`).join('')}</div>` : '';
-    const slides = l.map((id, k) => `<div class="cp-slide"><div class="cp-frame${id === 'tarjeta' ? '' : ` cp-stk cp-t-${c.tinta}`}"><canvas data-cp="${id}"${id === 'pr' ? ' data-cp-pr' : ''} role="img" aria-label="${esc(id === 'pr' ? altPR() : `${nombreDe(id)} (${k + 1} / ${l.length})`)}"></canvas></div></div>`).join('');
+    const slides = l.map((id, k) => `<div class="cp-slide"><div class="cp-frame${id === 'tarjeta' || id === 'duelo' ? '' : ` cp-stk cp-t-${c.tinta}`}"><canvas data-cp="${id}"${id === 'pr' ? ' data-cp-pr' : ''} role="img" aria-label="${esc(id === 'pr' ? altPR() : `${nombreDe(id)} (${k + 1} / ${l.length})`)}"></canvas></div></div>`).join('');
     const dots = l.length > 1 ? `<div class="cp-dots" role="group" aria-label="Estilos">${l.map((id, k) => `<button type="button" class="cp-dot${k === i ? ' on' : ''}" data-act="cp-dot" data-v="${k}" aria-label="${esc(nombreDe(id))} (${k + 1} / ${l.length})" aria-current="${k === i}"></button>`).join('')}</div>` : '';
     const tgl = l.some((id) => id === 'sticker' || id === 'tarjeta') ? `<button type="button" class="cp-tgl" role="switch" aria-checked="${c.vol}" data-act="cp-tgl" data-v="vol"><span>Mostrar volumen (kg)</span><span class="switch" aria-checked="${c.vol}" aria-hidden="true"><i></i></span></button>` : '';
     return `<div class="sheet-back" data-act="cp-close"></div>
@@ -609,10 +608,10 @@ export function crearCompartir(ctx) {
     </div>`;
   }
 
-  // Dibuja una diapositiva. Si el cuerpo 3D aún no está, silueta plana y repinta al llegar.
+  // Dibuja una diapositiva. Si el cuerpo 3D aún no está, sin cuerpo y repinta al llegar.
   function previa(cv) {
     const pl = cv.dataset.cp, dat = pieza(pl); if (!dat) return;
-    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, ['pr', 'rango', 'logro'].includes(pl) ? dat : [dat.id, dat.ai, dat.ejercicios.length, dat.nombre]]) + fuentesOk;
+    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, ['pr', 'rango', 'logro', 'duelo'].includes(pl) ? dat : [dat.id, dat.ai, dat.ejercicios.length, dat.nombre]]) + fuentesOk;
     let src = cache.get(k);
     if (!src) {
       src = dibujar(pl, dat, o);
@@ -679,7 +678,7 @@ export function crearCompartir(ctx) {
   }
   async function compartirNativo() {
     const b = await blobActual(); if (!b) return toast('No se ha podido crear la imagen.');
-    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = { pr: 'Mi récord en Cadencia', rango: 'Mi rango en Cadencia', logro: 'Mi logro en Cadencia' }[st.compartir.modo] || 'Mi entreno en Cadencia';
+    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = { pr: 'Mi récord en Cadencia', rango: 'Mi rango en Cadencia', logro: 'Mi logro en Cadencia', duelo: 'Cara a cara en Cadencia' }[st.compartir.modo] || 'Mi entreno en Cadencia';
     try {
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; /* cerró el menú: nada */ }
@@ -691,6 +690,7 @@ export function crearCompartir(ctx) {
     const c = cfg(), v = b.dataset.v;
     if (act === 'cp-close') return cerrar();
     if (act === 'cp-rango') return abrirRango();
+    if (act === 'cp-duelo') { const d = ctx.duelo && ctx.duelo(v); if (d) abrirDuelo(d); return; }
     if (act === 'cp-logro') { const l = ((rango() || {}).logros || []).find((x) => x.id === v && x.ok); if (l) abrirLogro(l); return; }
     if (!c) return;
     if (act === 'cp-dot') { const i = Number(v) || 0, car = root.querySelector('[data-cpcar]'); c.modo = lista()[i] || c.modo; if (car) car.scrollTo({ left: i * paso(car), behavior: 'smooth' }); marcar(i); return; }

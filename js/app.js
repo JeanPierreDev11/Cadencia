@@ -109,10 +109,11 @@ function render() {
   document.title = st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
   if (M) M.afterRender();
   C3.enganchar(root);
+  if (st.view === 'main' && st.profile) C3.precargar(st.profile.sexo);
   RG.pintarMapas(root);
   PT.enganchar(root); // (81) demos de la portada pública; sin .lp solo limpia
   if (st.view === 'main' && st.compartir) pintarCompartir();
-  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk || st.aviso || st.rkGuia));
+  document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk || st.aviso || st.rkGuia || st.amVs || st.amInv));
 }
 
 // Cambio de pestaña: entrada suave de la vista y el indicador amarillo se desliza desde la pestaña anterior (la barra se repinta entera, por eso se guarda su posición).
@@ -1872,7 +1873,7 @@ async function enter(u) {
   if (u && st.view === 'paywall' && st.vieneDeRegistro) return; // aviso de sesión repetido mientras se ve el paywall: no entrar en la app todavía
   st.user = u; st.busy = false;
   if (!u && M) M.pararPro();
-  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.aviso = null; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; return render(); }
+  if (!u) { pwQuitar(); st.vieneDeRegistro = false; const anon = st.ob && st.ob.anon && !st.ob.justRegistered ? st.ob : null; /* un cuestionario sin cuenta en marcha NO se pierde por un aviso «sin sesión» */ st.cfg = st.pwd = st.pf = st.proInfo = st.rutShare = st.codigo = st.ciclo = st.plus = null; st.ccOpen = false; st.cc = null; st.pesoHist = st.pesoComp = st.pesoDel = st.pesoSheet = st.pesoEdit = null; st.recAsk = null; st.del = null; st.legal = false; st.apoyo = false; st.aviso = null; st.importar = null; st.progEj = null; st.compartir = null; st.ultimosPR = null; st.resumenMes = null; st.exView = null; st.volModo = null; st.exportando = null; st.view = anon && st.view === 'onboarding' ? 'onboarding' : 'auth'; st.ob = anon; st.profile = null; st.weights = []; st.workouts = []; st.wk = null; st.rw = null; st.re = null; st.live = null; st.lib = null; st.food = null; st.tl = null; st.dias = {}; st.nDate = null; st.am = st.amVs = st.amInv = null; return render(); }
   try {
     // PUERTA OBLIGATORIA: antes de pintar la app (y antes de pedir entrenos, peso, racha…) se lee el perfil.
     // Sin `onboardingCompletado: true` solo se ve el cuestionario: nada de cabecera, barra inferior ni secciones.
@@ -1938,6 +1939,7 @@ root.addEventListener('click', async (e) => {
   const act = b.dataset.act, v = b.dataset.v;
   if (act === 'ref-share') { refCompartir(); return; } // sin esperar a nada: navigator.share y el portapapeles solo valen justo tras el toque
   if (act === 'ref-copy') { refCopiar(); return; }
+  if (act === 'am-invitar') { M.click(act, v, b); return; } // ídem: compartir el enlace de amigo
   if (act === 'av-kofi') { AV.marcar(st, api, { kofiClickedAt: Date.now() }); setTimeout(() => { st.aviso = null; render(); }, 0); return; } // el enlace debe seguir en el DOM al navegar
   // Google antes de cualquier await: Safari iOS bloquea la ventana emergente si se abre fuera del gesto del toque.
   if (act === 'login-google') { onSocial('google'); return; }

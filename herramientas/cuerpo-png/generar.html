@@ -1,0 +1,34 @@
+<!doctype html><meta charset=utf-8><title>capas del cuerpo 3D</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
+<body style="margin:0;background:#222;color:#ddd;font:14px system-ui"><p id=e>Generando…</p><script type=module>
+// Ver generar.mjs. Base y relieve salen de foto() (el mismo render que la app); la máscara, sin antialias y sin luz.
+import { WebGLRenderer, OrthographicCamera, MeshBasicMaterial } from 'three';
+import { cargar, foto, CLAVES } from '/js/vendor/cuerpo3d.js';
+const W = 480, H = 960;
+const r = new WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0x000000, 0);
+const cam = new OrthographicCamera(-0.515, 0.515, 1.03, -1.03, 0.1, 20); cam.position.set(0, 0, 6); // igual que foto()
+const guardar = async (f, blob) => { const x = await fetch('/guardar?f=' + f, { method: 'POST', body: blob }); if (!x.ok) throw new Error(f); };
+const blobDe = (url) => fetch(url).then((x) => x.blob());
+const blanco = Object.fromEntries(CLAVES.slice(1).map((k) => [k, ['#ffffff', 1]]));
+for (const sexo of ['hombre', 'mujer']) {
+  const c = await cargar(sexo);
+  const mascara = new MeshBasicMaterial();
+  mascara.onBeforeCompile = (sh) => {
+    sh.uniforms.tZ = c.u.tZ;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZ = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vZ; uniform sampler2D tZ;')
+      .replace('#include <dithering_fragment>', 'gl_FragColor = vec4(floor(floor(texture2D(tZ, vZ).r * 255.0 + 0.5) / 2.0) / 255.0, 0.0, 0.0, 1.0);');
+  };
+  for (const lado of ['front', 'back']) {
+    const n = `${sexo}-${lado}`;
+    await guardar(n + '-base.png', await blobDe(await foto(sexo, {}, lado, W, H)));
+    await guardar(n + '-relieve.png', await blobDe(await foto(sexo, blanco, lado, W, H))); // deja la rotación y la visibilidad puestas
+    const orig = c.malla.material; c.malla.material = mascara;
+    r.render(c.raiz.parent, cam);
+    c.malla.material = orig;
+    await guardar(n + '-zonas.png', await new Promise((ok) => r.domElement.toBlob(ok, 'image/png')));
+  }
+}
+document.getElementById('e').textContent = 'Listo: public/body-3d/';
+</script>

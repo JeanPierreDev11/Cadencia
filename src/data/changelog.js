@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.28', fecha: '2026-12-11',
+    es: ['Forma física sale al instante: el cuerpo de Recuperación muscular y «Esta semana» es ahora un render real del modelo 3D, con relieve, y al abrir el visor pasa al 3D giratorio sin saltos.', 'Los stickers de entreno y la tarjeta 9:16 muestran el cuerpo 3D con los músculos trabajados en rojo.'],
+    fr: ["Forme physique s'affiche instantanément : le corps de Récupération musculaire et « Cette semaine » est désormais un vrai rendu du modèle 3D, avec relief, et en ouvrant la visionneuse il passe à la 3D rotative sans saut.", "Les stickers d'entraînement et la carte 9:16 montrent le corps 3D avec les muscles travaillés en rouge."],
+  },
+  {
     v: '2.27', fecha: '2026-12-10',
     es: ['Nuevo botón «Ligas y reglas» en Forma física → Rango: los 7 rangos de Hierro a Cadencia Apex con sus divisiones y qué perfil de atleta representa cada uno, tu liga marcada y las 4 reglas para subir de rango.'],
     fr: ["Nouveau bouton « Ligues et règles » dans Forme physique → Rang : les 7 rangs de Fer à Cadencia Apex avec leurs divisions et le profil d'athlète de chacun, ta ligue mise en évidence et les 4 règles pour monter de rang."],
