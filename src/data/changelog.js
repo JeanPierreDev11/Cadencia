@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.21', fecha: '2026-12-10',
+    es: ['Compartir entreno, más rápido: desliza entre 5 estilos (resumen con mapa muscular, récord, tarjeta 9:16, lista de ejercicios y nota del Coach AI) o toca las bolitas. Elige el color del texto y pulsa «Compartir» para mandarlo a Instagram, WhatsApp, TikTok o cualquier app, «Copiar sticker» para pegarlo en tu Story o «Guardar en carrete».'],
+    fr: ["Partage de séance plus rapide : fais défiler 5 styles (résumé avec carte musculaire, record, carte 9:16, liste d'exercices et note du Coach AI) ou touche les points. Choisis la couleur du texte et appuie sur « Partager » pour l'envoyer sur Instagram, WhatsApp, TikTok ou n'importe quelle app, « Copier le sticker » pour le coller dans ta Story ou « Enregistrer dans la pellicule »."],
+  },
+  {
     v: '2.20', fecha: '2026-12-10',
     es: ['Compartir, estilo sticker: «Sticker entreno» y «Sticker PR» salen sin fondo para pegarlos encima de tu Story (tinta blanca, negra o amarilla), y la «Tarjeta 9:16» trae tu cuerpo trabajado, la nota del Coach AI y tus mejores ejercicios. Míralos sobre tu foto antes de compartir, oculta los kilos si quieres y pulsa «Copiar sticker» para pegarlo directo en Instagram.'],
     fr: ["Partage façon sticker : « Sticker séance » et « Sticker PR » sortent sans fond pour les coller sur ta Story (encre blanche, noire ou jaune), et la « Carte 9:16 » montre ton corps travaillé, la note du Coach AI et tes meilleurs exercices. Vois-les sur ta photo avant de partager, masque les kilos si tu veux et appuie sur « Copier le sticker » pour le coller directement sur Instagram."],

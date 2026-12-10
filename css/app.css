@@ -1963,20 +1963,29 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
    2026-11-18 · Compartir entreno (45): modal con carrusel de plantillas (canvas), barra de acciones circular y botón LISTO.
    Va ANTES del bloque de escritorio (que tiene que seguir siendo el último).
    ============================================================ */
-.sheet.cp-sheet { overflow: hidden; display: flex; flex-direction: column; }
+.sheet.cp-sheet { overflow: hidden; display: flex; flex-direction: column; height: min(94dvh, 900px); max-height: none; }
 .cp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; display: grid; gap: 6px; align-content: start; padding: 0 16px 4px; }
-/* Vista previa SIEMPRE entera: ancho = lo menor entre el hueco y (alto disponible × proporción del canvas). */
-.cp-prev { --cp-h: clamp(210px, calc(88dvh - 470px), 54vh); min-height: calc(var(--cp-h) + 4px); display: grid; place-items: center; padding: 2px 0; }
-.cp-sheet:has(.cp-prs) .cp-prev { --cp-h: clamp(190px, calc(88dvh - 520px), 50vh); }
-.cp-frame { width: min(calc(100% - 40px), calc(var(--cp-h) * var(--ar, 1))); height: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #0E0E11; }
+.cp-sheet .cp-body { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+/* Carrusel estilo Strava: la diapositiva activa a la izquierda y la siguiente asomando por la derecha */
+.cp-car { flex: 1 1 0; min-height: 200px; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding: 0 16px; margin: 0 -16px; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.cp-car::-webkit-scrollbar { display: none; }
+.cp-slide { flex: 0 0 calc(100% - 44px); scroll-snap-align: start; scroll-snap-stop: always; display: flex; }
+.cp-car.cp-uno .cp-slide { flex-basis: 100%; }
+.cp-dots { flex: none; display: flex; justify-content: center; margin: -6px 0; }
+.cp-dot { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+.cp-dot::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.22); transition: background .2s; }
+.cp-dot.on::after { background: var(--brand-yellow); }
+.cp-dot:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: -6px; }
+.cp-frame { flex: 1; min-width: 0; border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
 /* Stickers: tablero ajedrezado sutil (claro con tinta negra) o tu foto; el PNG final no lo lleva */
-.cp-frame.cp-stk { background: repeating-conic-gradient(#1b1b1f 0 25%, #26262b 0 50%) 0 0 / 22px 22px; }
+.cp-frame.cp-stk { padding: 14px; border: 1px solid rgba(255,255,255,.1); background: repeating-conic-gradient(#1b1b1f 0 25%, #26262b 0 50%) 0 0 / 22px 22px; }
 .cp-frame.cp-stk.cp-t-negro { background: repeating-conic-gradient(#ececef 0 25%, #f8f8fa 0 50%) 0 0 / 22px 22px; }
-.cp-frame.cp-stk.cp-sobre { background-size: cover; background-position: center; }
-.cp-frame canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cp-foot { flex: none; padding: 8px 16px calc(10px + var(--safe-b, 0px)); display: grid; gap: 8px; border-top: 1px solid var(--bd); }
+.cp-frame canvas { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.cp-foot { flex: none; padding: 8px 0 calc(10px + var(--safe-b, 0px)); display: grid; gap: 8px; border-top: 1px solid var(--bd); }
 /* Compartir 2.17: formato, fondo y color en filas «etiqueta + segmentos»; toggles; tres acciones fijas abajo (fuera del scroll) */
-.cp-opts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 4px; }
+.cp-opts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; flex: none; }
+.cp-sheet .cp-tgl, .cp-sheet .cp-prs { flex: none; }
+.cp-sheet .cp-seg button[aria-pressed="true"] { border-color: var(--brand-yellow); }
 .cp-lab { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cp-seg button { line-height: 1.15; }
 .cp-seg button small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
@@ -1984,7 +1993,7 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
 .cp-tgl .switch { pointer-events: none; }
 .cp-tgl:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
 .cp-foot2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cp-foot2 .btn { font-size: 12px; letter-spacing: .02em; }
+.cp-foot .cp-foot2 .btn { font-size: 11px; letter-spacing: 0; padding-inline: 6px; gap: 5px; white-space: normal; line-height: 1.15; text-align: left; } /* en francés la etiqueta es más larga: pasa a 2 líneas, nunca «…» */
 .cp-foot .btn { min-height: 48px; padding: 10px 8px; font-size: 13px; gap: 6px; white-space: nowrap; }
 .cp-foot .btn.block { min-height: 52px; font-size: 16px; }
 .cp-foot .btn svg { flex: none; }
@@ -2936,7 +2945,6 @@ body:has(.mes-sheet) .ib { visibility: hidden; }
 .sum-pr button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: var(--r-sm); background: var(--brand-yellow); color: var(--text-on-brand); font: inherit; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 /* Con récord, el foco amarillo es su botón: el de Compartir entreno y el del Coach AI pasan a neutros. */
 .sum-pro:has(> .sum-pr) .btn:not(.ghost), .sum-pro:has(> .sum-pr) .ai-btn { background: transparent; color: var(--ink); border: 1px solid var(--muted); }
-.cp-modos { margin: 0; }
 .cp-prs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: none; }
 .cp-prs button { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .cp-prs button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface2); color: var(--ink); }

@@ -1,8 +1,9 @@
 // Compartir entreno (45; rediseño 2.20): tres piezas al estilo de los stickers de Strava para Stories.
 //  · Sticker entreno: PNG transparente. Título, 3 métricas, cuerpo 3D (frente/espalda) iluminado en amarillo y marca abajo.
 //  · Sticker PR: PNG transparente. Récord de la sesión (o su mejor levantamiento) y la mejora frente al anterior.
-//  · Tarjeta 9:16: fondo Obsidian (o tu foto con degradado), métricas, cuerpo 3D, nota del Coach AI y top ejercicios con PR.
-// Los stickers tienen tinta blanca, negra o amarilla; el amarillo de músculos y cifras clave se queda siempre.
+//  · Tarjeta 9:16: fondo Obsidian #0E0E11, métricas, cuerpo 3D, nota del Coach AI y top ejercicios con PR.
+//  · Sticker ejercicios y Sticker Coach AI (2.21): la lista de la sesión y la valoración del Coach.
+// La hoja es un carrusel (bolitas debajo). Los stickers tienen texto blanco, negro o amarillo; el amarillo de músculos y cifras clave se queda siempre.
 // Todo se DIBUJA en un <canvas> 2D (html2canvas y SVG con foreignObject fallan en iOS Safari con fuentes y SVG).
 // Textos: el canvas se traduce solo (src/i18n parchea fillText/measureText), pero lo que se parte en líneas o se dibuja
 // letra a letra se traduce ANTES con tr() para que la frase entera esté en el diccionario.
@@ -16,8 +17,7 @@ export const TEXTO_ETIQUETA = 'Etiqueta a @cadenciafit.app';
 const AMARILLO = '#F2C116', CARBON = '#0E0E11', W = 1080, H_TARJETA = 1920;
 const ESCALA_EXPORT = 2;   // 1080 px de base × 2 = 2160 px de ancho (≤ 16 M px, el máximo de iOS)
 const ESCALA_PREVIA = 0.6;
-const FOTO_MAX = 2400;     // lado mayor al que se reduce la foto del carrete
-export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }];
+export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }, { id: 'ejercicios', n: 'Sticker ejercicios' }, { id: 'coach', n: 'Sticker Coach AI' }];
 const TINTAS = [['blanco', 'Blanco', '#FFFFFF'], ['negro', 'Negro', '#16161A'], ['amarillo', 'Amarillo', AMARILLO]];
 
 const FUENTE = "'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
@@ -29,8 +29,8 @@ const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 
 const num = (n, d = 0) => { try { return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(n); } catch (e) { return String(n); } }; // «4.134» también en español
 const kgTxt = (v) => { const r = Math.round(v * 10) / 10; return num(r, Number.isInteger(r) ? 0 : 1); };
 
-function tema(pl, tinta, conFoto) {
-  if (pl === 'tarjeta') return { ink: '#FFFFFF', mute: 'rgba(255,255,255,.6)', linea: 'rgba(255,255,255,.1)', card: conFoto ? 'rgba(14,14,17,.66)' : 'rgba(255,255,255,.045)', borde: 'rgba(255,255,255,.1)', base: 'rgba(255,255,255,.14)', sombra: conFoto ? { c: 'rgba(0,0,0,.5)', b: 14 } : null };
+function tema(pl, tinta) {
+  if (pl === 'tarjeta') return { ink: '#FFFFFF', mute: 'rgba(255,255,255,.6)', linea: 'rgba(255,255,255,.1)', card: 'rgba(255,255,255,.045)', borde: 'rgba(255,255,255,.1)', base: 'rgba(255,255,255,.14)', sombra: null };
   const ink = (TINTAS.find(([k]) => k === tinta) || TINTAS[0])[2];
   // sombra suave y discreta: se lee sobre cualquier foto sin parecer un recorte
   return { ink, mute: rgba(ink, 0.74), linea: rgba(ink, 0.3), base: rgba(ink, 0.22), sombra: { c: tinta === 'negro' ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.42)', b: 18 } };
@@ -66,7 +66,7 @@ export function datosDe(w, ws, perfil, user, ai) {
     id: w.id, nombre: String(w.nombre || E.TIPOS[w.tipo] || 'Entreno').trim(), fecha: w.fecha,
     min: w.min || 0, dur: durTxt(w.min), series: E.seriesDe(w), vol: Math.round(E.volumenDe(w)), nEj: fuerza.length,
     ejercicios, usuario: usuarioDe(perfil), inten,
-    ai: ai && Number.isFinite(Number(ai.nota)) ? { nota: Number(ai.nota) } : null,
+    ai: ai && Number.isFinite(Number(ai.nota)) ? { nota: Number(ai.nota), titulo: String(ai.titulo || '').trim(), resumen: String(ai.resumen || '').trim() } : null,
   };
 }
 const usuarioDe = (p) => (p && p.usuario ? `@${p.usuario}` : ''); // solo si tiene @usuario configurado
@@ -237,6 +237,29 @@ function sello(P, t, cx, y, h, usuario) {
 }
 
 /* ---------- plantillas: dibujan y devuelven dónde acaban (los stickers se recortan a ese alto) ---------- */
+// Píldora amarilla con texto negro (Récord personal, Coach AI). Devuelve el alto.
+function pildora(P, txt, cx, y) {
+  const et = MAY(txt); let px = 56; while (P.ancho(et, 800, px, { e: 0.04 }) > 820 && px > 24) px *= 0.95;
+  const w = P.ancho(et, 800, px, { e: 0.04 }) + px * 2.1, h = px * 2.1;
+  P.sombra(true); P.caja(cx - w / 2, y, w, h, h / 2, AMARILLO); P.sombra(false);
+  P.texto(et, cx, y + h / 2 + capH(P, et, 800, px) / 2, { peso: 800, px, color: '#000000', align: 'center', e: 0.04, sin: true });
+  return h;
+}
+const topEj = (d, n) => [...d.ejercicios.filter((e) => e.pr), ...d.ejercicios.filter((e) => !e.pr)].slice(0, n);
+// Lista «Ejercicio ……… 40 kg × 8 [PR]»: el nombre baja a 2 líneas (o encoge) antes que cortarse. Devuelve la y final.
+function listaEj(P, t, ejs, X, BW, y, px) {
+  for (const e of ejs) {
+    const wPR = e.pr ? P.ancho(' [PR]', 800, px) : 0, wS = P.ancho(e.set, 700, px, { tab: true });
+    const r = P.ajustar(T(e.n), 500, px, BW - wS - wPR - 30, 2, px * 0.65);
+    P.parrafo(r, X, y, { lh: 1.12 });
+    const yb = y + r.px * 0.76;
+    P.texto(e.set, X + BW - wPR, yb, { peso: 700, px, align: 'right', tab: true });
+    if (wPR) P.texto(' [PR]', X + BW, yb, { peso: 800, px, color: AMARILLO, align: 'right' });
+    y += P.alto(r, 1.12) + px * 0.68;
+  }
+  return y - (ejs.length ? px * 0.68 : 0);
+}
+
 const PLANT = {
   // Referencia 1: barra amarilla, título, métricas a la izquierda y cuerpo a la derecha, marca grande abajo
   sticker(P, t, d, o, K) {
@@ -263,18 +286,16 @@ const PLANT = {
       if (f.im) { P.sombra(true); P.ctx.drawImage(f.im, x, yf, Wf, Hf); P.sombra(false); } else { const s = Hf / 420; silueta(P.ctx, lado, x + (Wf - 200 * s) / 2, yf, s, d, t, K); }
       P.texto(MAY(n), x + Wf / 2, yf + Hf + 46, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
     });
-    y += H + 110;
+    y += H + 90;
+    const ejs = topEj(d, 3);
+    if (ejs.length) y = listaEj(P, t, ejs, xL, 1020 - xL, y, 44) + 100;
     return y + sello(P, t, cx, y, 132, o.usuario) + 56;
   },
 
   // Referencia 2: píldora amarilla, ejercicio, marca gigante en amarillo, comparativa y marca
   pr(P, t, p, o) {
     const cx = W / 2, x = textosPR(p); let y = 56;
-    const et = MAY(x.etiqueta); let pxP = 56; while (P.ancho(et, 800, pxP, { e: 0.04 }) > 820 && pxP > 24) pxP *= 0.95;
-    const wP = P.ancho(et, 800, pxP, { e: 0.04 }) + pxP * 2.1, hP = pxP * 2.1;
-    P.sombra(true); P.caja(cx - wP / 2, y, wP, hP, hP / 2, AMARILLO); P.sombra(false);
-    P.texto(et, cx, y + hP / 2 + capH(P, et, 800, pxP) / 2, { peso: 800, px: pxP, color: '#000000', align: 'center', e: 0.04, sin: true });
-    y += hP + 84;
+    y += pildora(P, x.etiqueta, cx, y) + 84;
     const nom = P.titular(MAY(x.nombre), 800, 196, 980, 80, 'condensed');
     P.parrafo(nom, cx, y, { align: 'center', lh: 0.98 }); y += P.alto(nom, 0.98) + 48;
     const cif = P.ajustar(x.cifra, 800, 290, 1000, 1, 60, 'condensed');
@@ -283,6 +304,32 @@ const PLANT = {
     P.parrafo(comp, cx, y, { align: 'center', lh: 1.15, tab: true }); y += P.alto(comp, 1.15);
     if (x.serie) { const s = P.ajustar(T(x.serie), 600, 44, 980, 2, 24); y += 34; P.parrafo(s, cx, y, { align: 'center', color: t.mute }); y += P.alto(s); }
     y += 100;
+    return y + sello(P, t, cx, y, 124, o.usuario) + 56;
+  },
+
+  // Lista completa de la sesión (hasta 8 ejercicios) con su mejor serie y [PR]
+  ejercicios(P, t, d, o) {
+    const cx = W / 2; let y = 56;
+    P.sombra(true); P.caja(cx - 95, y, 190, 26, 3, AMARILLO); P.sombra(false); y += 26 + 70;
+    const tit = P.titular(MAY(d.nombre), 800, 140, 960, 64, 'condensed');
+    P.parrafo(tit, cx, y, { align: 'center', lh: 0.98 }); y += P.alto(tit, 0.98) + 40;
+    P.texto(MAY(`${d.nEj} ejercicios · ${d.series} series`), cx, y + 30, { peso: 600, px: 40, color: t.mute, align: 'center', e: 0.04 }); y += 30 + 90;
+    const ejs = topEj(d, 8);
+    y = listaEj(P, t, ejs, 90, 900, y, 48);
+    if (d.ejercicios.length > ejs.length) { y += 56; P.texto(`+${d.ejercicios.length - ejs.length}`, 90, y, { peso: 700, px: 40, color: t.mute }); }
+    y += 100;
+    return y + sello(P, t, cx, y, 132, o.usuario) + 56;
+  },
+
+  // Valoración del Coach AI: nota gigante en amarillo, titular y resumen
+  coach(P, t, d, o) {
+    const cx = W / 2, ai = d.ai || { nota: 0, titulo: '', resumen: '' }; let y = 56;
+    y += pildora(P, 'Coach AI', cx, y) + 70;
+    const cif = P.ajustar(`${num(ai.nota, 1)}/10`, 800, 300, 1000, 1, 80, 'condensed');
+    P.parrafo(cif, cx, y, { align: 'center', color: AMARILLO, tab: true }); y += P.alto(cif) + 64;
+    if (ai.titulo) { const r = P.titular(ai.titulo.toLocaleUpperCase(), 800, 92, 960, 44, 'condensed'); P.parrafo(r, cx, y, { align: 'center', lh: 1.02 }); y += P.alto(r, 1.02) + 44; }
+    if (ai.resumen) { const r = P.ajustar(ai.resumen, 500, 46, 920, 6, 30); P.parrafo(r, cx, y, { align: 'center', lh: 1.3, color: t.mute }); y += P.alto(r, 1.3) + 44; }
+    P.texto(MAY(d.nombre), cx, y + 30, { peso: 600, px: 38, color: t.mute, align: 'center', e: 0.04 }); y += 30 + 100;
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
@@ -369,17 +416,8 @@ const PLANT = {
 };
 
 /* ---------- fondos de la tarjeta ---------- */
-let foto = null, fotoN = 0; // { c: canvas reducido, url: para la vista previa } y contador (para la caché)
-function fondoTarjeta(ctx, conFoto) {
+function fondoTarjeta(ctx) {
   const H = H_TARJETA, brillo = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(AMARILLO, a)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
-  if (conFoto) {
-    const im = foto.c, s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s;
-    ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    const g = ctx.createLinearGradient(0, 0, 0, H); // degradado oscuro automático: arriba y abajo más cerrados
-    [[0, 0.78], [0.25, 0.5], [0.5, 0.45], [0.75, 0.62], [1, 0.9]].forEach(([p, a]) => g.addColorStop(p, `rgba(14,14,17,${a})`));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    return;
-  }
   ctx.fillStyle = CARBON; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(255,255,255,.035)'; // rejilla técnica
   for (let x = 0; x <= W; x += 108) ctx.fillRect(x, 0, 1.5, H);
@@ -391,13 +429,13 @@ function fondoTarjeta(ctx, conFoto) {
 
 /* ---------- dibujo ---------- */
 // pl = 'sticker' | 'pr' | 'tarjeta'; dat = datosDe() o un récord. Los stickers salen recortados al alto de su contenido.
-export function dibujar(pl, dat, { tinta = 'blanco', fondo = 'oscuro', vol = true, escala = 1, sexo = '', usuario = '' } = {}) {
+export function dibujar(pl, dat, { tinta = 'blanco', vol = true, escala = 1, sexo = '', usuario = '' } = {}) {
   const tarjeta = pl === 'tarjeta', H0 = tarjeta ? H_TARJETA : 2600, c = document.createElement('canvas');
   c.width = Math.round(W * escala); c.height = Math.round(H0 * escala);
   const ctx = c.getContext('2d', { alpha: true });
   ctx.scale(escala, escala);
-  const conFoto = tarjeta && fondo === 'foto' && !!foto, t = tema(pl, tinta, conFoto);
-  if (tarjeta) fondoTarjeta(ctx, conFoto);
+  const t = tema(pl, tinta);
+  if (tarjeta) fondoTarjeta(ctx);
   const fin = (PLANT[pl] || PLANT.sticker)(pincel(ctx, t, escala), t, dat, { vol, sexo, usuario: usuario || dat.usuario || '' }, escala);
   if (tarjeta) return c;
   const out = document.createElement('canvas');
@@ -415,19 +453,18 @@ export function cargarFuentes() {
   return fuentes;
 }
 
-/* ---------- controlador: st.compartir = { id, modo, tinta, vista, fondo, vol, prs?, pr } ---------- */
+/* ---------- controlador: st.compartir = { id, modo, tinta, vol, prs?, pr } ---------- */
 const ICO = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONOS = {
   copiar: ICO('<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>'),
   guardar: ICO('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>'),
 };
-const AR_INI = { sticker: 0.86, pr: 1.05, tarjeta: W / H_TARJETA }; // proporción hasta que se dibuja la vista previa
 
 export function crearCompartir(ctx) {
   const { st, root } = ctx;
   const render = () => ctx.render();
-  const cache = new Map(), ar = {};
-  let memo = null, inputFoto = null;
+  const cache = new Map();
+  let memo = null;
 
   const workout = () => st.compartir && st.compartir.id && (st.workouts || []).find((x) => x.id === st.compartir.id);
   const datos = () => {
@@ -438,7 +475,7 @@ export function crearCompartir(ctx) {
     memo = { w, ws, p: st.profile, ai: ai ? ai.nota : null, d };
     return d;
   };
-  // Récords de la pieza «Sticker PR»: los que trae la hoja; si no, los que batió este entreno; si no hubo, su mejor levantamiento.
+  // Récords del «Sticker PR»: los que trae la hoja; si no, los que batió este entreno; si no hubo, su mejor levantamiento.
   const prsDe = (c) => {
     if (!c.prs || !c.prs.length) {
       const w = workout();
@@ -446,21 +483,25 @@ export function crearCompartir(ctx) {
     }
     return c.prs || [];
   };
-  // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, fondo, modo: 'pr', prs })
+  // Diapositivas del carrusel: sin entreno (desde Récords) solo el récord; sin récord, sin Coach o sin ejercicios, se omiten.
+  const lista = () => {
+    const c = st.compartir, d = datos();
+    if (!d) return prsDe(c).length ? ['pr'] : [];
+    return PLANTILLAS.map((p) => p.id).filter((id) => (id !== 'pr' || prsDe(c).length) && (id !== 'coach' || d.ai) && (id !== 'ejercicios' || d.ejercicios.length));
+  };
+  // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, modo: 'pr', prs })
   const cfg = () => {
     const c = st.compartir; if (!c) return c;
-    if (!PLANTILLAS.some((p) => p.id === c.modo)) c.modo = workout() ? 'sticker' : 'pr';
+    const l = lista();
+    if (!l.includes(c.modo)) c.modo = l[0];
     if (!TINTAS.some(([k]) => k === c.tinta)) c.tinta = 'blanco';
-    if (c.fondo !== 'foto') c.fondo = 'oscuro';
-    if (c.vista !== 'foto') c.vista = 'cuadros';
     if (c.vol == null) c.vol = true;
-    if (c.modo === 'pr' && !prsDe(c).length) c.modo = 'sticker';
     c.pr = Math.min(c.pr || 0, Math.max(0, (c.prs || []).length - 1));
     return c;
   };
   const tarjeta = () => st.compartir.prs[st.compartir.pr] || st.compartir.prs[0];
-  const opciones = (escala) => { const c = st.compartir; return { tinta: c.tinta, fondo: c.fondo, vol: c.vol, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
-  const pieza = () => { const c = cfg(); return c.modo === 'pr' ? ['pr', tarjeta()] : [c.modo, datos()]; };
+  const opciones = (escala) => { const c = st.compartir; return { tinta: c.tinta, vol: c.vol, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
+  const pieza = (pl) => (pl === 'pr' ? tarjeta() : datos());
 
   function abrir(id, i = 0) { st.compartir = { id, modo: (PLANTILLAS[i] || PLANTILLAS[0]).id }; cfg(); render(); }
   const cerrar = () => { st.compartir = null; render(); };
@@ -470,70 +511,80 @@ export function crearCompartir(ctx) {
     st.compartir = { id, modo: 'pr', prs: cards, pr: 0 }; cfg(); render();
   }
 
-  const seg = (act, ops, actual, label, cls = 'cp-seg') => `<div class="opc-fila ${cls}" role="group" aria-label="${label}">${ops.map(([k, n]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${actual === k}">${n}</button>`).join('')}</div>`;
+  const seg = (act, ops, actual, label) => `<div class="opc-fila cp-seg" role="group" aria-label="${label}">${ops.map(([k, n]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${actual === k}">${n}</button>`).join('')}</div>`;
+  const nombreDe = (id) => (PLANTILLAS.find((p) => p.id === id) || {}).n || '';
+  const altPR = () => { const { etiqueta, nombre, cifra, sub, mejora } = textosPR(tarjeta()); return [etiqueta, nombre, cifra, sub + (mejora ? ` · ${mejora}` : '')].join('. '); };
 
   function sheetHTML() {
-    const c = cfg(); if (!c) return '';
-    const w = workout(), pr = c.modo === 'pr';
-    if (!pr && !datos()) return '';
-    const modos = w ? seg('cp-modo', PLANTILLAS.filter((p) => p.id !== 'pr' || prsDe(c).length).map((p) => [p.id, p.n]), c.modo, 'Qué compartir', 'cp-seg cp-modos') : '';
-    const varios = pr && c.prs.length > 1 ? `<div class="cp-prs" role="group" aria-label="Ejercicios con récord">${c.prs.map((q, i) => `<button type="button" data-act="cp-pr" data-v="${i}" aria-pressed="${i === c.pr}">${esc(q.ejercicio)}</button>`).join('')}</div>` : '';
-    const stk = c.modo !== 'tarjeta', sobreFoto = stk && c.vista === 'foto' && foto, a = (ar[c.modo] || AR_INI[c.modo]).toFixed(4);
-    const marco = `<div class="cp-frame${stk ? ` cp-stk cp-t-${c.tinta}${sobreFoto ? ' cp-sobre' : ''}` : ''}" style="--ar:${a};aspect-ratio:${a}${sobreFoto ? `;background-image:url('${foto.url}')` : ''}"><canvas data-cp="${c.modo}"${pr ? ' data-cp-pr' : ''} role="img" aria-label="${esc(pr ? (({ etiqueta, nombre, cifra, sub, mejora }) => [etiqueta, nombre, cifra, sub + (mejora ? ` · ${mejora}` : '')].join('. '))(textosPR(tarjeta())) : (PLANTILLAS.find((p) => p.id === c.modo) || {}).n || '')}"></canvas></div>`;
-    const opts = stk
-      ? `<span class="cp-lab">Tinta</span>${seg('cp-tinta', TINTAS.map(([k, n]) => [k, n]), c.tinta, 'Color del texto y del logo')}
-         <span class="cp-lab">Ver sobre</span>${seg('cp-vista', [['cuadros', 'Cuadros'], ['foto', 'Tu foto']], c.vista, 'Fondo de la vista previa')}`
-      : `<span class="cp-lab">Fondo</span>${seg('cp-bg', [['oscuro', 'Obsidian'], ['foto', 'Tu foto']], c.fondo, 'Fondo de la tarjeta')}`;
-    const tgl = pr ? '' : `<button type="button" class="cp-tgl" role="switch" aria-checked="${c.vol}" data-act="cp-tgl" data-v="vol"><span>Mostrar volumen (kg)</span><span class="switch" aria-checked="${c.vol}" aria-hidden="true"><i></i></span></button>`;
+    const c = cfg(); if (!c || !c.modo) return '';
+    const w = workout(), l = lista(), i = l.indexOf(c.modo);
+    // varios récords: fila para elegir cuál lleva el «Sticker PR» (tocar uno salta a esa diapositiva)
+    const varios = l.includes('pr') && c.prs.length > 1 ? `<div class="cp-prs" role="group" aria-label="Ejercicios con récord">${c.prs.map((q, k) => `<button type="button" data-act="cp-pr" data-v="${k}" aria-pressed="${k === c.pr}">${esc(q.ejercicio)}</button>`).join('')}</div>` : '';
+    const slides = l.map((id, k) => `<div class="cp-slide"><div class="cp-frame${id === 'tarjeta' ? '' : ` cp-stk cp-t-${c.tinta}`}"><canvas data-cp="${id}"${id === 'pr' ? ' data-cp-pr' : ''} role="img" aria-label="${esc(id === 'pr' ? altPR() : `${nombreDe(id)} (${k + 1} / ${l.length})`)}"></canvas></div></div>`).join('');
+    const dots = l.length > 1 ? `<div class="cp-dots" role="group" aria-label="Estilos">${l.map((id, k) => `<button type="button" class="cp-dot${k === i ? ' on' : ''}" data-act="cp-dot" data-v="${k}" aria-label="${esc(nombreDe(id))} (${k + 1} / ${l.length})" aria-current="${k === i}"></button>`).join('')}</div>` : '';
+    const tgl = l.some((id) => id === 'sticker' || id === 'tarjeta') ? `<button type="button" class="cp-tgl" role="switch" aria-checked="${c.vol}" data-act="cp-tgl" data-v="vol"><span>Mostrar volumen (kg)</span><span class="switch" aria-checked="${c.vol}" aria-hidden="true"><i></i></span></button>` : '';
     return `<div class="sheet-back" data-act="cp-close"></div>
-    <div class="sheet short cp-sheet${pr ? ' cp-pr' : ''}" role="dialog" aria-modal="true" aria-label="${w ? 'Compartir entreno' : 'Compartir récord'}">
+    <div class="sheet cp-sheet" role="dialog" aria-modal="true" aria-label="${w ? 'Compartir entreno' : 'Compartir récord'}">
       <div class="sheet-grab"></div>
       <div class="sheet-head"><span style="width:44px"></span><h2>${w ? 'Compartir Entreno' : 'Compartir récord'}</h2><button type="button" class="iconbtn" data-act="cp-close" aria-label="Cerrar">${I.back}</button></div>
       <div class="cp-body">
-        ${modos}${varios}
-        <div class="cp-prev">${marco}</div>
-        <div class="cp-opts">${opts}</div>
+        ${varios}
+        <div class="cp-car${l.length > 1 ? '' : ' cp-uno'}" data-cpcar>${slides}</div>
+        ${dots}
+        <div class="cp-opts"><span class="cp-lab">Texto</span>${seg('cp-tinta', TINTAS.map(([k, n]) => [k, n]), c.tinta, 'Color del texto y del logo')}</div>
         ${tgl}
       </div>
       <div class="cp-foot">
         <button type="button" class="btn block" data-act="cp-compartir">${I.share}<span class="cp-lbl">Compartir</span></button>
         <div class="cp-foot2">
           <button type="button" class="btn quiet" data-act="cp-copiar">${ICONOS.copiar}<span class="cp-lbl">Copiar sticker</span></button>
-          <button type="button" class="btn quiet" data-act="cp-guardar">${ICONOS.guardar}<span class="cp-lbl">Guardar</span></button>
+          <button type="button" class="btn quiet" data-act="cp-guardar">${ICONOS.guardar}<span class="cp-lbl">Guardar en carrete</span></button>
         </div>
       </div>
     </div>`;
   }
 
-  // Vista previa: se dibuja tras cada render() (el DOM se reconstruye). Si el cuerpo 3D aún no está, silueta plana y repinta al llegar.
-  function pintar() {
-    const c = cfg(); if (!c) return;
-    if (!fuentesOk) cargarFuentes().then(() => { cache.clear(); if (st.compartir) pintar(); });
-    const cv = root.querySelector('canvas[data-cp]'); if (!cv) return;
-    const [pl, dat] = pieza(); if (!dat) return;
-    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, pl === 'pr' ? dat : [dat.id, dat.ai && dat.ai.nota, dat.ejercicios.length, dat.nombre]]) + fotoN + fuentesOk;
+  // Dibuja una diapositiva. Si el cuerpo 3D aún no está, silueta plana y repinta al llegar.
+  function previa(cv) {
+    const pl = cv.dataset.cp, dat = pieza(pl); if (!dat) return;
+    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, pl === 'pr' ? dat : [dat.id, dat.ai, dat.ejercicios.length, dat.nombre]]) + fuentesOk;
     let src = cache.get(k);
     if (!src) {
       src = dibujar(pl, dat, o);
-      const f3 = pl === 'pr' ? [] : figuras3D(dat, o);
-      if (f3.every((f) => f.listo)) { if (cache.size > 24) cache.clear(); cache.set(k, src); }
+      const f3 = pl === 'sticker' || pl === 'tarjeta' ? figuras3D(dat, o) : [];
+      if (f3.every((f) => f.listo)) { if (cache.size > 30) cache.clear(); cache.set(k, src); }
       else Promise.all(f3.map((f) => f.p)).then(() => { if (st.compartir) pintar(); });
     }
     cv.width = src.width; cv.height = src.height;
     cv.getContext('2d').drawImage(src, 0, 0);
-    const a = src.width / src.height, fr = cv.parentElement; ar[pl] = a;
-    fr.style.aspectRatio = a.toFixed(4); fr.style.setProperty('--ar', a.toFixed(4));
+  }
+  const paso = (car) => { const sl = car.querySelector('.cp-slide'); return sl ? sl.offsetWidth + parseFloat(getComputedStyle(car).columnGap || 0) : car.clientWidth; };
+  function pintar() {
+    const c = cfg(); if (!c || !c.modo) return;
+    if (!fuentesOk) cargarFuentes().then(() => { cache.clear(); if (st.compartir) pintar(); });
+    root.querySelectorAll('canvas[data-cp]').forEach(previa);
+    const car = root.querySelector('[data-cpcar]'), i = lista().indexOf(c.modo);
+    if (car && i > 0 && !car.dataset.ok) { car.style.scrollBehavior = 'auto'; car.scrollLeft = i * paso(car); car.style.scrollBehavior = ''; }
+    if (car) car.dataset.ok = '1';
     const fila = root.querySelector('.cp-prs'), on = fila && fila.querySelector('[aria-pressed="true"]');
     if (on) fila.scrollLeft = on.offsetLeft - fila.offsetLeft - (fila.clientWidth - on.offsetWidth) / 2;
   }
+  const marcar = (i) => root.querySelectorAll('.cp-dot').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-current', String(k === i)); });
+  // Bolita activa según el desplazamiento (sin render(): solo se tocan las clases)
+  root.addEventListener('scroll', (e) => {
+    const car = e.target; if (!st.compartir || !car.matches || !car.matches('[data-cpcar]') || !car.clientWidth) return;
+    const l = lista(), i = Math.max(0, Math.min(l.length - 1, Math.round(car.scrollLeft / paso(car))));
+    if (l[i] === st.compartir.modo) return;
+    st.compartir.modo = l[i]; marcar(i);
+  }, true);
 
   /* ---- imagen final (2160 px de ancho, PNG con alfa) ---- */
   async function blobActual() {
-    if (!cfg()) return null;
-    const [pl, dat] = pieza(); if (!dat) return null;
+    const c = cfg(); if (!c || !c.modo) return null;
+    const pl = c.modo, dat = pieza(pl); if (!dat) return null;
     const o = opciones(ESCALA_EXPORT);
     await cargarFuentes();
-    if (pl !== 'pr') await Promise.all(figuras3D(dat, o).map((f) => f.p));
+    if (pl === 'sticker' || pl === 'tarjeta') await Promise.all(figuras3D(dat, o).map((f) => f.p));
     const cv = dibujar(pl, dat, o);
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
   }
@@ -554,7 +605,7 @@ export function crearCompartir(ctx) {
     try {
       // La promesa del Blob va DENTRO del ClipboardItem, creado en el mismo toque: es lo que exige Safari iOS.
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobActual().then((b) => { if (!b) throw new Error('sin imagen'); return b; }) })]);
-      toast('¡Sticker copiado! Abre Instagram Stories y pulsa Pegar'); flash('cp-copiar', '¡Copiado!');
+      toast('¡Sticker copiado! Pégalo en tu Story'); flash('cp-copiar', '¡Copiado!');
     } catch (e) { toast('No se ha podido copiar la imagen. Prueba con Guardar.'); }
   }
   async function guardar() {
@@ -570,43 +621,14 @@ export function crearCompartir(ctx) {
     descargar(b, nombre); toast('Tu navegador no puede compartir archivos: se ha descargado la imagen');
   }
 
-  /* ---- foto del carrete: fondo de la tarjeta, o vista previa del sticker encima ---- */
-  function elegirFoto() {
-    if (!inputFoto) {
-      inputFoto = document.createElement('input');
-      inputFoto.type = 'file'; inputFoto.accept = 'image/*'; inputFoto.tabIndex = -1; inputFoto.setAttribute('aria-hidden', 'true');
-      inputFoto.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
-      inputFoto.addEventListener('change', async () => {
-        const f = inputFoto.files && inputFoto.files[0]; inputFoto.value = '';
-        if (!f || !st.compartir) return;
-        const url = URL.createObjectURL(f), im = new Image();
-        try {
-          im.src = url;
-          await (im.decode ? im.decode() : new Promise((ok, ko) => { im.onload = ok; im.onerror = ko; }));
-          const r = Math.min(1, FOTO_MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(im.naturalWidth * r)); c.height = Math.max(1, Math.round(im.naturalHeight * r));
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); // el navegador ya corrige la orientación EXIF
-          if (foto) URL.revokeObjectURL(foto.url);
-          foto = { c, url }; fotoN++; cache.clear();
-          if (st.compartir) { if (st.compartir.modo === 'tarjeta') st.compartir.fondo = 'foto'; else st.compartir.vista = 'foto'; render(); }
-        } catch (e) { URL.revokeObjectURL(url); toast('No se ha podido abrir esa foto. Prueba con otra (JPG o PNG).'); }
-      });
-      document.body.appendChild(inputFoto);
-    }
-    inputFoto.click(); // dentro del gesto del toque (iOS lo exige)
-  }
-
   // Acciones `cp-*` (las llama el listener de clics de entreno-ui.js, antes de cualquier await)
   function click(act, b) {
     const c = cfg(), v = b.dataset.v;
     if (act === 'cp-close') return cerrar();
     if (!c) return;
-    if (act === 'cp-modo') { c.modo = v; return render(); }
-    if (act === 'cp-pr') { c.pr = Number(v) || 0; return render(); }
+    if (act === 'cp-dot') { const i = Number(v) || 0, car = root.querySelector('[data-cpcar]'); c.modo = lista()[i] || c.modo; if (car) car.scrollTo({ left: i * paso(car), behavior: 'smooth' }); marcar(i); return; }
+    if (act === 'cp-pr') { c.pr = Number(v) || 0; c.modo = 'pr'; return render(); }
     if (act === 'cp-tinta') { c.tinta = v; return render(); }
-    // «Tu foto» sin foto, o tocada otra vez = elegir foto del carrete
-    if (act === 'cp-vista') { if (v === 'foto' && (!foto || c.vista === 'foto')) return elegirFoto(); c.vista = v; return render(); }
-    if (act === 'cp-bg') { if (v === 'foto' && (!foto || c.fondo === 'foto')) return elegirFoto(); c.fondo = v; return render(); }
     if (act === 'cp-tgl') { c.vol = !c.vol; return render(); }
     if (act === 'cp-copiar') return void copiar();
     if (act === 'cp-guardar') return void guardar();
