@@ -70,9 +70,8 @@ firebase functions:secrets:set DISCORD_STATS_WEBHOOK_URL --project cadencia-11cb
 firebase functions:secrets:set ADMIN_STATS_KEY --project cadencia-11cb6             # token largo aleatorio
 firebase functions:secrets:set DISCORD_PUBLIC_KEY --project cadencia-11cb6          # Public Key de la aplicación de Discord
 firebase functions:secrets:set DISCORD_WEBHOOK_URL --project cadencia-11cb6         # webhook del canal de nuevos registros (nuevoUsuarioDiscord)
-firebase functions:secrets:set DISCORD_ERRORES_WEBHOOK_URL --project cadencia-11cb6 # webhook del canal de errores (erroresDiscord)
 ```
-- `erroresDiscord` (trigger en `errores/{id}`) avisa «🔴 Error en Cadencia». Llegan de la app (`error` y `unhandledrejection` en `js/app.js`, solo con sesión, cada mensaje una vez por sesión y máx. 10) y del servidor (`registrarError` en los fallos de `ia`, `coach` y `coachChat`). El mismo mensaje avisa una vez al día (`erroresDia/{hash}` cuenta las repeticiones) y como mucho 50 avisos distintos al día.
+- `erroresDiscord` (trigger en `errores/{id}`) avisa «🔴 Error en Cadencia» en el canal del feedback (`DISCORD_FEEDBACK_WEBHOOK_URL`). Llegan de la app (`error` y `unhandledrejection` en `js/app.js`, solo con sesión, cada mensaje una vez por sesión y máx. 10) y del servidor (`registrarError` en los fallos de `ia`, `coach` y `coachChat`). El mismo mensaje avisa una vez al día (`erroresDia/{hash}` cuenta las repeticiones) y como mucho 50 avisos distintos al día.
 - `nuevoUsuarioDiscord` (trigger `onDocumentCreated` en `users/{uid}`, una vez por usuario: el documento nace en su primer inicio de sesión) envía a `DISCORD_WEBHOOK_URL` un embed «🟢 Nuevo registro en Cadencia» con nombre/alias (o el de Google), método (Google/Email, de Firebase Auth), idioma, `#N` (`count()` de `users`) y fecha en Europe/Madrid. Si Discord falla solo deja un aviso `[altas]` en los registros.
 Uso: `curl -H "x-admin-key: $KEY" https://europe-west1-cadencia-11cb6.cloudfunctions.net/discordStatsEndpoint` (añade `?format=csv -o usuarios.csv` para el CSV).
 

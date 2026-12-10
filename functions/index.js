@@ -1469,7 +1469,7 @@ exports.feedbackDiscord = onDocumentCreated({ document: 'feedback/{id}', secrets
 
 // Errores → canal privado de Discord. Llegan a `errores` desde la app (errores sin capturar, js/app.js) y desde aquí (fallos de IA, registrarError).
 // Anti-spam: el mismo mensaje avisa una vez al día (el resto solo suma en erroresDia/{hash}) y como mucho LIMITE_ERRORES_DIA avisos distintos al día.
-const DISCORD_ERRORES = defineSecret('DISCORD_ERRORES_WEBHOOK_URL');
+const DISCORD_ERRORES = DISCORD_FEEDBACK; // mismo canal que el feedback de la beta (los «reportar fallo»)
 const LIMITE_ERRORES_DIA = 50;
 async function registrarError(origen, e, uid) {
   try { await db.collection('errores').add({ origen, uid: uid || null, mensaje: String((e && e.message) || e).slice(0, 500), http: (e && e.status) || null, fecha: FieldValue.serverTimestamp() }); }
