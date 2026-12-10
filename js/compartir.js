@@ -1,60 +1,45 @@
-// Compartir entreno (45; rediseño 2.17): piezas editoriales para Stories, feed y WhatsApp.
-// Plantillas: resumen, mapa muscular (el cuerpo 3D de la app, iluminado según el trabajo), lista de ejercicios y Coach AI;
-// y aparte la tarjeta de récord personal (modo 'pr'). Formatos Story 9:16, Post 4:5 y Cuadrado 1:1. Fondos: Obsidian,
-// tu foto o sticker transparente (tinta blanca, negra o amarilla). Toggles: volumen y nota del Coach AI.
+// Compartir entreno (45; rediseño 2.20): tres piezas al estilo de los stickers de Strava para Stories.
+//  · Sticker entreno: PNG transparente. Título, 3 métricas, cuerpo 3D (frente/espalda) iluminado en amarillo y marca abajo.
+//  · Sticker PR: PNG transparente. Récord de la sesión (o su mejor levantamiento) y la mejora frente al anterior.
+//  · Tarjeta 9:16: fondo Obsidian (o tu foto con degradado), métricas, cuerpo 3D, nota del Coach AI y top ejercicios con PR.
+// Los stickers tienen tinta blanca, negra o amarilla; el amarillo de músculos y cifras clave se queda siempre.
 // Todo se DIBUJA en un <canvas> 2D (html2canvas y SVG con foreignObject fallan en iOS Safari con fuentes y SVG).
 // Textos: el canvas se traduce solo (src/i18n parchea fillText/measureText), pero lo que se parte en líneas o se dibuja
 // letra a letra se traduce ANTES con tr() para que la frase entera esté en el diccionario.
-// Nunca se recorta con «…»: los textos largos bajan de tamaño o pasan a 2 líneas, y si todo el bloque no cabe se escala entero.
-import { esc, nf, fmtDate, toast, I } from './util.js';
+// Nunca se recorta con «…»: los textos largos bajan de tamaño o pasan a 2 líneas.
+import { esc, fmtDate, toast, I } from './util.js';
 import * as E from './entreno.js';
-import { tr } from '../src/i18n/index.js';
+import { tr, locale } from '../src/i18n/index.js';
 
 /* ---------- constantes fáciles de editar ---------- */
 export const TEXTO_ETIQUETA = 'Etiqueta a @cadenciafit.app';
-const AMARILLO = '#F2C116', OBSIDIAN = '#09090B', ZINC = '#18181B';
-const ESCALA_EXPORT = 2;   // 1080 px de base × 2 = 2160 px de ancho; se limita solo para no pasar el máximo de iOS (~16 M px)
-const ESCALA_PREVIA = 0.6; // vistas previas
-const FOTO_MAX = 2400;     // lado mayor al que se reduce la foto de la galería
-const W = 1080;
-
-// m = márgenes [arriba, lados, abajo]; en Story quedan fuera de la barra superior y de la caja de respuesta de Instagram/TikTok.
-// k = factor de tamaño de letra; g = hueco base entre bloques.
-export const FORMATOS = [
-  { id: 'story', n: 'Story', r: '9:16', h: 1920, m: [210, 80, 250], k: 1, g: 64 },
-  { id: 'post', n: 'Post', r: '4:5', h: 1350, m: [84, 76, 76], k: 0.86, g: 40 },
-  { id: 'cuadrado', n: 'Cuadrado', r: '1:1', h: 1080, m: [68, 68, 62], k: 0.76, g: 30 },
-];
-const fmtDe = (id) => FORMATOS.find((f) => f.id === id) || FORMATOS[0];
-export const PLANTILLAS = [{ id: 'resumen', n: 'Resumen' }, { id: 'mapa', n: 'Mapa muscular' }, { id: 'lista', n: 'Ejercicios' }, { id: 'coach', n: 'Coach AI' }];
-export const plantillasDe = (d) => PLANTILLAS.filter((p) => p.id !== 'coach' || (d && d.ai)); // Coach AI solo con análisis
-const FONDOS = [['oscuro', 'Obsidian'], ['foto', 'Tu foto'], ['transparente', 'Sticker']];
-const TINTAS = [['blanco', 'Blanco'], ['negro', 'Negro'], ['amarillo', 'Amarillo']];
+const AMARILLO = '#F2C116', CARBON = '#0E0E11', W = 1080, H_TARJETA = 1920;
+const ESCALA_EXPORT = 2;   // 1080 px de base × 2 = 2160 px de ancho (≤ 16 M px, el máximo de iOS)
+const ESCALA_PREVIA = 0.6;
+const FOTO_MAX = 2400;     // lado mayor al que se reduce la foto del carrete
+export const PLANTILLAS = [{ id: 'sticker', n: 'Sticker entreno' }, { id: 'pr', n: 'Sticker PR' }, { id: 'tarjeta', n: 'Tarjeta 9:16' }];
+const TINTAS = [['blanco', 'Blanco', '#FFFFFF'], ['negro', 'Negro', '#16161A'], ['amarillo', 'Amarillo', AMARILLO]];
 
 const FUENTE = "'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-const fnt = (peso, px) => `${peso} ${Math.round(px * 10) / 10}px ${FUENTE}`;
+// an = ancho de Archivo (fuente variable 62–125 %): 'condensed' para las cifras y títulos grandes de los stickers
+const fnt = (peso, px, an = '') => `${an ? `${an} ` : ''}${peso} ${Math.round(px * 10) / 10}px ${FUENTE}`;
 const T = (s) => tr(String(s == null ? '' : s));
 const MAY = (s) => T(s).toLocaleUpperCase();
 const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
+const num = (n, d = 0) => { try { return new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(n); } catch (e) { return String(n); } }; // «4.134» también en español
+const kgTxt = (v) => { const r = Math.round(v * 10) / 10; return num(r, Number.isInteger(r) ? 0 : 1); };
 
-// Colores según el fondo. sticker: todo en la tinta elegida, con sombra suave para leerse sobre cualquier foto o vídeo.
-function tema(fondo, tinta) {
-  if (fondo === 'transparente') {
-    const ink = tinta === 'negro' ? '#000000' : tinta === 'amarillo' ? AMARILLO : '#FFFFFF';
-    return { modo: 'sticker', ink, mute: rgba(ink, 0.82), acento: tinta === 'blanco' ? AMARILLO : ink, sobreAcento: tinta === 'negro' ? '#FFFFFF' : '#000000',
-      linea: rgba(ink, 0.45), card: null, borde: rgba(ink, 0.55), base: rgba(ink, 0.3), sombra: { c: tinta === 'negro' ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.55)', b: 16 } };
-  }
-  const foto = fondo === 'foto';
-  return { modo: foto ? 'foto' : 'obsidian', ink: '#FFFFFF', mute: foto ? 'rgba(255,255,255,.82)' : 'rgba(255,255,255,.6)', acento: AMARILLO, sobreAcento: '#000000',
-    linea: foto ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.08)', card: foto ? 'rgba(9,9,11,.52)' : 'rgba(255,255,255,.035)', borde: foto ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.08)',
-    base: 'rgba(255,255,255,.14)', sombra: foto ? { c: 'rgba(0,0,0,.5)', b: 12 } : null };
+function tema(pl, tinta, conFoto) {
+  if (pl === 'tarjeta') return { ink: '#FFFFFF', mute: 'rgba(255,255,255,.6)', linea: 'rgba(255,255,255,.1)', card: conFoto ? 'rgba(14,14,17,.66)' : 'rgba(255,255,255,.045)', borde: 'rgba(255,255,255,.1)', base: 'rgba(255,255,255,.14)', sombra: conFoto ? { c: 'rgba(0,0,0,.5)', b: 14 } : null };
+  const ink = (TINTAS.find(([k]) => k === tinta) || TINTAS[0])[2];
+  // sombra suave y discreta: se lee sobre cualquier foto sin parecer un recorte
+  return { ink, mute: rgba(ink, 0.74), linea: rgba(ink, 0.3), base: rgba(ink, 0.22), sombra: { c: tinta === 'negro' ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.42)', b: 18 } };
 }
 
-/* ---------- datos de la tarjeta ---------- */
-const durPartes = (min) => { min = Math.round(min || 0); if (min < 60) return [[String(min), 'MIN']]; const h = Math.floor(min / 60), r = min % 60; return r ? [[String(h), 'H'], [String(r), 'MIN']] : [[String(h), 'H']]; };
-const durTxt = (min) => durPartes(min).map(([n, u]) => `${n} ${u.toLowerCase()}`).join(' ');
+/* ---------- datos ---------- */
+const durTxt = (min) => { min = Math.round(min || 0); return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`; };
 
-// Mejor serie de un ejercicio: si superó su récord anterior, la serie del récord; si no, la de mayor peso (a igual peso, más repeticiones).
+// Mejor serie de un ejercicio: si superó su récord anterior, la del récord; si no, la de mayor peso (a igual peso, más reps).
 function mejorSerie(e, prev) {
   const lados = (s) => (e.uni ? E.ladosSerie(s) : [{ kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 }]);
   let pesada = null, tope = null;
@@ -67,31 +52,58 @@ function mejorSerie(e, prev) {
   if (!pesada) return null;
   const antes = prev.get(String(e.n || '').trim().toLowerCase());
   const pr = antes > 0 && tope.score > antes + 1e-9;
-  const s = pr ? tope : pesada;
-  const porLado = !e.uni && E.cargaDe(e) === 'por_lado';
-  const set = s.kg > 0 ? `${nf(Math.round(s.kg * 10) / 10, s.kg % 1 ? 1 : 0)} kg${porLado ? ' c/u' : ''} × ${s.reps}` : `${s.reps} reps`;
-  return { n: String(E.canon(e.n) || e.n || '').trim(), set, pr };
+  const s = pr ? tope : pesada, porLado = !e.uni && E.cargaDe(e) === 'por_lado';
+  return { n: String(E.canon(e.n) || e.n || '').trim(), set: s.kg > 0 ? `${kgTxt(s.kg)} kg${porLado ? ' c/u' : ''} × ${s.reps}` : `${s.reps} reps`, pr };
 }
 
-// Todo lo que pintan las plantillas, a partir de un entreno guardado. `ai` = análisis del Coach AI (o null).
 export function datosDe(w, ws, perfil, user, ai) {
   const fuerza = (w.ejercicios || []).filter((e) => !E.exCardio(e));
   const prev = new Map(E.records((ws || []).filter((x) => x.id !== w.id && x.fecha <= w.fecha)).gym.map((r) => [r.key, r.best.score]));
   const ejercicios = fuerza.map((e) => mejorSerie(e, prev)).filter(Boolean);
-  const mus = E.seriesPorMusculo(w), max = Math.max(0, ...Object.values(mus));
-  const inten = {};
+  const mus = E.seriesPorMusculo(w), max = Math.max(0, ...Object.values(mus)), inten = {};
   for (const k of Object.keys(mus)) if (mus[k] > 0 && max > 0) inten[k] = 0.5 + 0.5 * (mus[k] / max); // todo músculo trabajado se ve; el más cargado brilla más
-  const musculos = Object.keys(inten).filter((k) => E.MUSC_DET[k]).sort((a, b) => inten[b] - inten[a]).map((k) => ({ k, n: E.MUSC_DET[k], v: inten[k] }));
   return {
     id: w.id, nombre: String(w.nombre || E.TIPOS[w.tipo] || 'Entreno').trim(), fecha: w.fecha,
-    fechaTxt: fmtDate(w.fecha, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase(),
-    min: w.min || 0, durPartes: durPartes(w.min), durTxt: durTxt(w.min),
-    series: E.seriesDe(w), vol: Math.round(E.volumenDe(w)), nEj: fuerza.length,
-    ejercicios, usuario: usuarioDe(perfil), inten, musculos,
-    ai: ai && Number.isFinite(Number(ai.nota)) ? { nota: Number(ai.nota), titulo: ai.titulo || '', resumen: ai.resumen || '' } : null,
+    min: w.min || 0, dur: durTxt(w.min), series: E.seriesDe(w), vol: Math.round(E.volumenDe(w)), nEj: fuerza.length,
+    ejercicios, usuario: usuarioDe(perfil), inten,
+    ai: ai && Number.isFinite(Number(ai.nota)) ? { nota: Number(ai.nota) } : null,
   };
 }
 const usuarioDe = (p) => (p && p.usuario ? `@${p.usuario}` : ''); // solo si tiene @usuario configurado
+// Métricas de los stickers y la tarjeta. Sin volumen (privacidad) entra el nº de ejercicios.
+const metricas = (d, vol) => [[d.dur, 'Duración'], [String(d.series), 'Series'], vol ? [`${num(d.vol)} kg`, 'Volumen'] : [String(d.nEj), 'Ejercicios']];
+
+// Sin récord en la sesión: su mejor levantamiento (la serie más pesada; a igual peso, más reps).
+function mejorLevantamiento(w) {
+  let m = null;
+  for (const e of (w.ejercicios || []).filter((x) => !E.exCardio(x))) for (const s of E.trabajo(e.series)) {
+    for (const l of (e.uni ? E.ladosSerie(s) : [{ kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 }])) {
+      if (l.reps && (!m || l.kg > m.kg || (l.kg === m.kg && l.reps > m.reps))) m = { ejercicio: String(E.canon(e.n) || e.n || '').trim(), kg: l.kg, reps: l.reps, porLado: !e.uni && E.cargaDe(e) === 'por_lado', fecha: w.fecha, mejor: true };
+    }
+  }
+  return m;
+}
+
+/* ---------- récord personal (79) ---------- */
+// Una tarjeta por ejercicio: si en la sesión batió 1RM y peso máximo, manda el peso levantado de verdad.
+export function tarjetasPR(prs) {
+  const map = new Map();
+  for (const p of prs || []) { const k = `${p.ejercicio}|${p.porLado}`; if (!map.has(k) || p.tipo === 'Peso máximo') map.set(k, p); }
+  return [...map.values()];
+}
+// Con `tipo` viene de un entreno (récord batido); sin él, de Récords (la mejor serie de siempre); `mejor` = mejor levantamiento.
+export function textosPR(p) {
+  const orm = p.tipo === '1RM est.', lado = p.porLado && p.kg > 0 ? ' · por lado' : '';
+  const sub = `${orm ? '1RM estimado' : p.mejor ? 'Mejor serie de la sesión' : p.tipo === 'Peso máximo' ? 'Peso máximo' : 'Mejor serie'}${lado}`;
+  return {
+    etiqueta: p.mejor ? 'Mejor levantamiento' : 'Récord personal',
+    nombre: p.ejercicio,
+    cifra: orm ? `${kgTxt(p.valorNuevo)} KG` : p.kg > 0 ? `${kgTxt(p.kg)} KG × ${p.reps}` : `${p.reps} REPS`,
+    sub, mejora: p.tipo && p.mejoraAbs > 0 ? `+${kgTxt(p.mejoraAbs)} KG` : '',
+    serie: orm ? `Serie: ${p.serieTexto}` : '',
+    fecha: p.fecha ? fmtDate(p.fecha, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : '',
+  };
+}
 
 /* ---------- siluetas planas (solo mientras llega el cuerpo 3D, o si no hay WebGL). viewBox 200 × 420 ---------- */
 const BASE = [
@@ -140,8 +152,8 @@ function silueta(ctx, lado, x, y, s, d, t, K) {
   ctx.fillStyle = t.base;
   ctx.beginPath(); ctx.ellipse(100, 26, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
   pintar(BASE.map((b) => ({ d: [b.d], u: b.u })));
-  ctx.shadowColor = t.acento; ctx.shadowBlur = 20 * K;
-  for (const r of REGIONES[lado].filter((q) => d.inten[q.k])) { ctx.fillStyle = rgba(t.acento, (0.45 + 0.55 * d.inten[r.k]).toFixed(3)); pintar([r]); }
+  ctx.shadowColor = AMARILLO; ctx.shadowBlur = 20 * K;
+  for (const r of REGIONES[lado].filter((q) => d.inten[q.k])) { ctx.fillStyle = rgba(AMARILLO, (0.45 + 0.55 * d.inten[r.k]).toFixed(3)); pintar([r]); }
   ctx.restore();
 }
 
@@ -160,350 +172,264 @@ function fig3D(sexo, inten, lado) {
   }
   return { listo: figsOk.has(k), im: figsOk.get(k), p: figs.get(k) };
 }
+const figuras3D = (d, o) => [fig3D(o.sexo, d.inten, 'front'), fig3D(o.sexo, d.inten, 'back')];
 
-/* ---------- pincel: texto, cajas y cápsulas (coordenadas en el espacio de 1080 px) ---------- */
+/* ---------- pincel ---------- */
 function pincel(ctx, t, K) {
   const sombra = (on) => { if (on && t.sombra) { ctx.shadowColor = t.sombra.c; ctx.shadowBlur = t.sombra.b * K; ctx.shadowOffsetY = 2 * K; } else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; } };
-  const ancho = (q, peso, px, e = 0) => { ctx.font = fnt(peso, px); return ctx.measureText(q).width + e * px * Math.max(0, [...q].length - 1); };
-  // e = espaciado entre letras en em
-  const texto = (q, x, y, { peso = 700, px = 30, color = t.ink, align = 'left', e = 0 } = {}) => {
-    const w = ancho(q, peso, px, e); let x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; sombra(true);
-    if (!e) ctx.fillText(q, x0, y); else for (const ch of q) { ctx.fillText(ch, x0, y); x0 += ctx.measureText(ch).width + e * px; }
+  // tab = cifras tabulares: el canvas 2D no admite font-variant-numeric, así que cada dígito ocupa el ancho del «0»
+  const anchos = (q, px, e, tab) => { const w0 = tab ? ctx.measureText('0').width : 0; return [...q].map((ch) => (tab && /\d/.test(ch) ? w0 : ctx.measureText(ch).width) + e * px); };
+  const ancho = (q, peso, px, { e = 0, tab = false, an = '' } = {}) => { ctx.font = fnt(peso, px, an); return e || tab ? anchos(q, px, e, tab).reduce((a, b) => a + b, 0) - e * px : ctx.measureText(q).width; };
+  const texto = (q, x, y, { peso = 700, px = 30, color = t.ink, align = 'left', e = 0, tab = false, an = '', sin = false } = {}) => {
+    const w = ancho(q, peso, px, { e, tab, an }); let x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; sombra(!sin);
+    if (!e && !tab) ctx.fillText(q, x0, y);
+    else { const as = anchos(q, px, e, tab); [...q].forEach((ch, i) => { ctx.fillText(ch, x0 + (tab && /\d/.test(ch) ? (as[i] - e * px - ctx.measureText(ch).width) / 2 : 0), y); x0 += as[i]; }); }
     sombra(false);
     return w;
   };
-  // Líneas por palabras; nunca recorta (una palabra más ancha que max va sola y ajustar() la encoge).
-  const envolver = (q, peso, px, max) => {
-    ctx.font = fnt(peso, px); const out = []; let cur = '';
+  const envolver = (q, peso, px, max, an) => {
+    ctx.font = fnt(peso, px, an); const out = []; let cur = '';
     for (const p of String(q).split(/\s+/).filter(Boolean)) { const prueba = cur ? `${cur} ${p}` : p; if (!cur || ctx.measureText(prueba).width <= max) cur = prueba; else { out.push(cur); cur = p; } }
     if (cur) out.push(cur);
     return out;
   };
-  // Mayor tamaño (desde px) con el que cabe en maxLin líneas. Por debajo de pxMin deja más líneas antes que encoger; nunca «…».
-  const ajustar = (q, peso, px, max, maxLin, pxMin = 22) => {
-    for (let p = px; ; p *= 0.94) {
-      const ls = envolver(q, peso, p, max); ctx.font = fnt(peso, p);
+  // Mayor tamaño (desde px) con el que cabe en maxLin líneas de ancho max. Por debajo de pxMin deja más líneas; nunca «…».
+  const ajustar = (q, peso, px, max, maxLin, pxMin = 22, an = '') => {
+    for (let p = px; ; p *= 0.95) {
+      const ls = envolver(q, peso, p, max, an); ctx.font = fnt(peso, p, an);
       const cabe = ls.every((l) => ctx.measureText(l).width <= max);
-      if ((cabe && (ls.length <= maxLin || p <= pxMin)) || p < 6) return { px: p, ls, peso };
+      if ((cabe && (ls.length <= maxLin || p <= pxMin)) || p < 6) return { px: p, ls, peso, an };
     }
   };
-  const alto = (r, lh = 1.06) => (r.ls.length ? r.px + (r.ls.length - 1) * r.px * lh : 0);
-  const parrafo = (r, x, y, { color = t.ink, align = 'left', lh = 1.06 } = {}) => r.ls.forEach((l, i) => texto(l, x, y + r.px * 0.78 + i * r.px * lh, { peso: r.peso, px: r.px, color, align }));
-  const camino = (x, y, w, h, r) => { r = Math.min(r, h / 2, w / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  // Titular: en una línea si cabe sin bajar del 70 %; si no, hasta 2 líneas al mayor tamaño posible
+  const titular = (q, peso, px, max, pxMin, an) => { const r = ajustar(q, peso, px, max, 1, px * 0.7, an); return r.ls.length === 1 ? r : ajustar(q, peso, px, max, 2, pxMin, an); };
+  const alto = (r, lh = 1.04) => (r.ls.length ? r.px * 0.76 + (r.ls.length - 1) * r.px * lh : 0); // de la altura de mayúsculas a la última línea
+  const parrafo = (r, x, y, { color = t.ink, align = 'left', lh = 1.04, tab = false } = {}) => r.ls.forEach((l, i) => texto(l, x, y + r.px * 0.76 + i * r.px * lh, { peso: r.peso, px: r.px, an: r.an, color, align, tab }));
   const caja = (x, y, w, h, r, relleno, borde, grosor = 2) => {
-    camino(x, y, w, h, r);
+    r = Math.min(r, h / 2, w / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
-    if (borde) { sombra(!relleno); ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); sombra(false); }
+    if (borde) { ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); }
   };
-  const tarjeta = (x, y, w, h) => caja(x, y, w, h, 14, t.card, t.borde, 2);
-  // Cápsulas que saltan de línea (como flex-wrap). items = [{ s, on }]. Devuelve el alto; con dibujar = false solo mide.
-  const capsulas = (items, x, y, max, px, dibujar) => {
-    const h = px * 2.2, pad = px * 0.95, gap = px * 0.5; let cx = x, cy = y;
-    for (const it of items) {
-      const w = ancho(it.s, 700, px) + pad * 2;
-      if (cx > x && cx + w > x + max) { cx = x; cy += h + gap; }
-      if (dibujar) {
-        caja(cx, cy, w, h, 10, it.on ? t.acento : t.card, it.on ? null : t.borde, 2);
-        texto(it.s, cx + w / 2, cy + h / 2 + px * 0.36, { peso: 700, px, color: it.on ? t.sobreAcento : t.ink, align: 'center' });
-      }
-      cx += w + gap;
-    }
-    return items.length ? cy - y + h : 0;
-  };
-  // Cifra grande con unidad pequeña: partes = [['1','H'],['12','MIN']]. Se encoge solo hasta caber en max.
-  const valor = (partes, x, y, px, { align = 'left', max = 9999, color = t.ink } = {}) => {
-    const medir = (p) => partes.reduce((w, [n, u], i) => w + ancho(n, 800, p) + (u ? p * 0.1 + ancho(u, 700, p * 0.38) : 0) + (i < partes.length - 1 ? p * 0.26 : 0), 0);
-    let p = px; while (medir(p) > max && p > 20) p *= 0.94;
-    let cx = align === 'center' ? x - medir(p) / 2 : align === 'right' ? x - medir(p) : x;
-    partes.forEach(([n, u], i) => {
-      cx += texto(n, cx, y, { peso: 800, px: p, color });
-      if (u) { cx += p * 0.1; cx += texto(u, cx, y, { peso: 700, px: p * 0.38, color: t.mute }); }
-      if (i < partes.length - 1) cx += p * 0.26;
-    });
-    return p;
-  };
-  return { sombra, ancho, texto, envolver, ajustar, alto, parrafo, caja, tarjeta, capsulas, valor, camino };
+  return { sombra, ancho, texto, envolver, ajustar, titular, alto, parrafo, caja, ctx };
 }
 
-/* ---------- marca: isotipo [C] + ADENCIA, igual que el splash (index.html .boot-word) ---------- */
+/* ---------- marca: isotipo C (cuadro amarillo, C negra, igual que el splash) + CADENCIA ---------- */
 const C_PATH = 'M12 8H56V22H28V42H56V56H12Z';
-function logo(ctx, P, t, x, y, h) {
-  const sticker = t.modo === 'sticker';
-  P.sombra(true); P.caja(x, y, h, h, h * 0.2, sticker ? t.ink : AMARILLO); P.sombra(false);
+function isotipo(P, x, y, h) {
+  const ctx = P.ctx;
+  P.sombra(true); P.caja(x, y, h, h, h * 0.2, AMARILLO); P.sombra(false);
   ctx.save();
   ctx.translate(x, y); ctx.scale(h / 512, h / 512); ctx.translate(76, 76); ctx.scale(5.5, 5.5); ctx.translate(6.8, 0); ctx.transform(1, 0, Math.tan(-12 * Math.PI / 180), 1, 0, 0);
-  if (sticker) ctx.globalCompositeOperation = 'destination-out'; // en el sticker la C queda calada (transparente)
   ctx.fillStyle = '#000000'; ctx.fill(trazo(C_PATH));
   ctx.restore();
-  ctx.font = fnt(800, h); const asc = ctx.measureText('ADENCIA').actualBoundingBoxAscent || h * 0.72;
-  return h * 1.2 + P.texto('ADENCIA', x + h * 1.2, y + h / 2 + asc / 2, { peso: 800, px: h, color: t.ink, e: -0.035 });
+}
+const capH = (P, s, peso, px, an) => { P.ctx.font = fnt(peso, px, an); return P.ctx.measureText(s).actualBoundingBoxAscent || px * 0.72; };
+// Cierre de los stickers: [C] CADENCIA grande y centrado, debajo cadenciafit.app (· @usuario). Devuelve el alto.
+function sello(P, t, cx, y, h, usuario) {
+  const px = h * 0.9, gap = h * 0.24, w = h + gap + P.ancho('CADENCIA', 800, px, { an: 'condensed' }), x = cx - w / 2;
+  isotipo(P, x, y, h);
+  P.texto('CADENCIA', x + h + gap, y + h / 2 + capH(P, 'CADENCIA', 800, px, 'condensed') / 2, { peso: 800, px, an: 'condensed', color: t.ink });
+  const sub = `cadenciafit.app${usuario ? `  ·  ${usuario}` : ''}`, ps = h * 0.34;
+  P.texto(sub, cx, y + h + ps * 1.45, { peso: 500, px: ps, color: t.mute, align: 'center' });
+  return h + ps * 1.45 + ps * 0.3;
 }
 
-// Cabecera (logo grande + dato a la derecha) y sello inferior (cadenciafit.app + @usuario). Devuelve la caja libre del contenido.
-function marco(ctx, P, t, F, { derecha, usuario }) {
-  const [mt, mx, mb] = F.m, k = F.k, L = Math.round(80 * k);
-  const wLogo = logo(ctx, P, t, mx, mt, L);
-  if (derecha) { let px = 24 * k; while (P.ancho(derecha, 700, px, 0.14) > W - 2 * mx - wLogo - 30 && px > 14) px *= 0.94; P.texto(derecha, W - mx, mt + L / 2 + px * 0.36, { peso: 700, px, color: t.mute, align: 'right', e: 0.14 }); }
-  const yb = F.h - mb, hs = 64 * k;
-  P.sombra(true); ctx.fillStyle = t.linea; ctx.fillRect(mx, yb - hs, W - 2 * mx, 2); P.sombra(false);
-  const by = yb - 6 * k, q = 14 * k;
-  ctx.fillStyle = t.acento; ctx.fillRect(mx, by - q - 4 * k, q, q);
-  const wUrl = P.texto('cadenciafit.app', mx + q * 1.9, by, { peso: 800, px: 30 * k, color: t.ink, e: 0.02 });
-  if (usuario) { let px = 28 * k; const max = W - 2 * mx - q * 1.9 - wUrl - 30; while (P.ancho(usuario, 700, px) > max && px > 12) px *= 0.94; P.texto(usuario, W - mx, by, { peso: 700, px, color: t.mute, align: 'right' }); }
-  return { x: mx, w: W - 2 * mx, top: mt + L + F.g, bottom: yb - hs - F.g };
-}
-
-// Apila los bloques en la caja: reparte el aire sobrante (sin zonas muertas) y, si no cabe, escala el conjunto entero.
-function colocar(ctx, bloques, box, G) {
-  bloques = bloques.filter((b) => b && b.h > 0);
-  const n = bloques.length, suma = bloques.reduce((a, b) => a + b.h, 0), disp = box.bottom - box.top;
-  let g = G, y = box.top, s = 1;
-  if (suma + G * (n - 1) > disp) s = disp / (suma + G * (n - 1));
-  else { g = Math.min(G * 2, n > 1 ? (disp - suma) / (n - 1) : G); y = box.top + (disp - suma - g * (n - 1)) / 2; }
-  ctx.save();
-  if (s < 1) { ctx.translate(W / 2 * (1 - s), box.top * (1 - s)); ctx.scale(s, s); }
-  for (const b of bloques) { b.draw(y); y += b.h + g; }
-  ctx.restore();
-}
-
-/* ---------- fondos ---------- */
-let foto = null, fotoN = 0; // { c: canvas reducido } y contador (para la caché)
-function cubrir(ctx, im, H) { const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s; ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh); }
-function pintarFondo(ctx, t, H) {
-  const brillo = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(AMARILLO, a)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
-  if (t.modo === 'obsidian') {
-    ctx.fillStyle = OBSIDIAN; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(255,255,255,.026)'; // malla técnica
-    for (let x = 0; x <= W; x += 60) ctx.fillRect(x, 0, 1, H);
-    for (let y = 0; y <= H; y += 60) ctx.fillRect(0, y, W, 1);
-    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; // grano con semilla fija: la misma imagen cada vez
-    for (const c of ['rgba(255,255,255,.035)', 'rgba(0,0,0,.35)']) { ctx.fillStyle = c; for (let i = 0; i < 4500; i++) ctx.fillRect(rnd() * W, rnd() * H, 2, 2); }
-    brillo(W * 0.95, H * 0.02, W * 1.0, 0.17); brillo(0, H, W * 0.85, 0.07);
-  } else if (t.modo === 'foto' && foto) {
-    cubrir(ctx, foto.c, H);
-    const g = ctx.createLinearGradient(0, 0, 0, H); // degradado cinematográfico: arriba y abajo oscuros, el centro respira
-    [[0, 0.72], [0.22, 0.38], [0.5, 0.3], [0.72, 0.6], [1, 0.92]].forEach(([p, a]) => g.addColorStop(p, `rgba(9,9,11,${a})`));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    brillo(W, 0, W * 0.9, 0.1);
-  }
-}
-
-/* ---------- plantillas: cada una devuelve bloques { h, draw(y) } ---------- */
-const kicker = (P, t, box, s, k, { align = 'left', color } = {}) => { const px = 26 * k, x = align === 'center' ? box.x + box.w / 2 : box.x, q = MAY(s); let p = px; while (P.ancho(q, 800, p, 0.18) > box.w && p > 12) p *= 0.94; return { h: p, draw: (y) => P.texto(q, x, y + p * 0.8, { peso: 800, px: p, color: color || t.acento, align, e: 0.18 }) }; };
-const tituloB = (P, t, box, s, px, maxLin, { align = 'left', mayus = true, color, peso = 800, lh = 1.02 } = {}) => {
-  const r = P.ajustar(mayus ? MAY(s) : T(s), peso, px, box.w, maxLin, px * 0.45);
-  return { h: P.alto(r, lh), draw: (y) => P.parrafo(r, align === 'center' ? box.x + box.w / 2 : box.x, y, { color: color || t.ink, align, lh }) };
-};
-const celdasDe = (d, o) => {
-  const a = [['Duración', d.durPartes], ['Series', [[String(d.series)]]], ['Ejercicios', [[String(d.nEj)]]]];
-  if (o.vol) a.push(['Volumen', [[nf(d.vol), 'KG']]]);
-  if (o.coach && d.ai) a.push(['Coach AI', [[nf(d.ai.nota, 1), '/10']], true]);
-  return a;
-};
-// Rejilla de tarjetas 2 columnas (la última ocupa todo el ancho si son impares)
-function rejilla(P, t, box, celdas, k, alto = 200) {
-  const gap = 20 * k, h = alto * k, filas = Math.ceil(celdas.length / 2);
-  return { h: filas * h + (filas - 1) * gap, draw: (y) => celdas.forEach(([l, partes, ai], i) => {
-    const ancha = i === celdas.length - 1 && celdas.length % 2, cw = ancha ? box.w : (box.w - gap) / 2;
-    const x = box.x + (ancha ? 0 : (i % 2) * (cw + gap)), yy = y + Math.floor(i / 2) * (h + gap), pad = 30 * k;
-    P.tarjeta(x, yy, cw, h);
-    P.texto(MAY(l), x + pad, yy + pad + 20 * k, { peso: 700, px: 22 * k, color: ai ? t.acento : t.mute, e: 0.14 });
-    P.valor(partes, x + pad, yy + h - pad, 96 * k, { max: cw - pad * 2, color: ai ? t.acento : t.ink });
-  }) };
-}
-const chipsB = (P, t, box, d, k, max = 8) => {
-  const items = d.musculos.slice(0, max).map((m, i) => ({ s: T(m.n), on: i < 3 }));
-  const px = 26 * k, h = P.capsulas(items, box.x, 0, box.w, px, false);
-  return items.length ? { h, draw: (y) => P.capsulas(items, box.x, y, box.w, px, true) } : null;
-};
-const lineaStats = (d, o) => [d.durTxt, `${d.series} ${d.series === 1 ? T('serie') : T('series')}`, ...(o.vol ? [`${nf(d.vol)} kg`] : [`${d.nEj} ${d.nEj === 1 ? T('ejercicio') : T('ejercicios')}`])].join('  ·  ');
-
+/* ---------- plantillas: dibujan y devuelven dónde acaban (los stickers se recortan a ese alto) ---------- */
 const PLANT = {
-  resumen(P, d, t, F, box, o) {
-    const k = F.k;
-    const lab = { h: 28 * k, draw: (y) => P.texto(MAY('Músculos trabajados'), box.x, y + 22 * k, { peso: 700, px: 22 * k, color: t.mute, e: 0.14 }) };
-    const chips = chipsB(P, t, box, d, k);
-    return [
-      kicker(P, t, box, 'Entreno completado', k),
-      tituloB(P, t, box, d.nombre, 116 * k, F.id === 'story' ? 3 : 2),
-      rejilla(P, t, box, celdasDe(d, o), k),
-      chips && { h: lab.h + 18 * k + chips.h, draw: (y) => { lab.draw(y); chips.draw(y + lab.h + 18 * k); } },
-    ];
-  },
-
-  mapa(P, d, t, F, box, o, ctx, K) {
-    const k = F.k, Hf = Math.round(780 * k * k), Wf = Hf / 2, gap = 40 * k, x0 = box.x + (box.w - Wf * 2 - gap) / 2;
-    const figura = (lado, x, y) => {
-      if (t.modo !== 'sticker') { const g = ctx.createRadialGradient(x + Wf / 2, y + Hf * 0.4, 0, x + Wf / 2, y + Hf * 0.4, Wf * 0.9); g.addColorStop(0, rgba(AMARILLO, 0.13)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(x - Wf * 0.4, y, Wf * 1.8, Hf); }
-      const f = fig3D(o.sexo, d.inten, lado);
-      if (f.im) { P.sombra(true); ctx.drawImage(f.im, x, y, Wf, Hf); P.sombra(false); }
-      else { const s = Hf / 420; silueta(ctx, lado, x + (Wf - 200 * s) / 2, y, s, d, t, K); }
-    };
-    const cuerpo = { h: Hf + 48 * k, draw: (y) => {
-      figura('front', x0, y); figura('back', x0 + Wf + gap, y);
-      P.texto(MAY('Frente'), x0 + Wf / 2, y + Hf + 40 * k, { peso: 700, px: 22 * k, color: t.mute, align: 'center', e: 0.16 });
-      P.texto(MAY('Espalda'), x0 + Wf * 1.5 + gap, y + Hf + 40 * k, { peso: 700, px: 22 * k, color: t.mute, align: 'center', e: 0.16 });
-    } };
-    const leyenda = { h: 26 * k, draw: (y) => {
-      const wl = P.texto(MAY('Intensidad'), box.x, y + 20 * k, { peso: 700, px: 20 * k, color: t.mute, e: 0.14 }), bx = box.x + wl + 20 * k, bw = Math.min(320 * k, box.w - wl - 20 * k);
-      const g = ctx.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, rgba(t.acento, 0.25)); g.addColorStop(1, t.acento);
-      P.caja(bx, y + 6 * k, bw, 12 * k, 6 * k, g);
-    } };
-    return [
-      kicker(P, t, box, 'Mapa muscular', k),
-      tituloB(P, t, box, d.nombre, 84 * k, 2),
-      cuerpo,
-      d.musculos.length ? leyenda : { h: 34 * k, draw: (y) => P.texto(T('Sin datos de músculos'), box.x, y + 30 * k, { px: 30 * k, color: t.mute }) },
-      chipsB(P, t, box, d, k, 10),
-      tituloB(P, t, box, lineaStats(d, o), 30 * k, 2, { mayus: false, color: t.mute, peso: 700 }),
-    ];
-  },
-
-  lista(P, d, t, F, box, o) {
-    const k = F.k, MAX = { story: 9, post: 7, cuadrado: 5 }[F.id], lista = d.ejercicios.slice(0, MAX), resto = d.ejercicios.length - lista.length;
-    const filas = lista.map((e, i) => {
-      const pxN = 30 * k, pxS = 38 * k, num = String(i + 1).padStart(2, '0'), wN = P.ancho('00', 800, pxN) + 26 * k, wS = P.ancho(e.set, 800, pxS);
-      const wPR = e.pr ? P.ancho('PR', 800, 22 * k) + 28 * k : 0;
-      const r = P.ajustar(T(e.n), 700, 38 * k, box.w - wN - wS - 28 * k - (wPR ? wPR + 16 * k : 0), 2, 24 * k);
-      const h = Math.max(P.alto(r, 1.1), pxS) + 34 * k;
-      return { h, draw: (y) => {
-        const mid = y + h / 2;
-        P.texto(num, box.x, y + 17 * k + r.px * 0.78, { peso: 800, px: pxN, color: t.acento });
-        P.parrafo(r, box.x + wN, y + 17 * k, { lh: 1.1 });
-        P.texto(e.set, box.x + box.w, mid + pxS * 0.36, { peso: 800, px: pxS, align: 'right' });
-        if (wPR) { const px = box.x + box.w - wS - 16 * k - wPR; P.caja(px, mid - 19 * k, wPR, 38 * k, 6, t.acento); P.texto('PR', px + wPR / 2, mid + 8 * k, { peso: 800, px: 22 * k, color: t.sobreAcento, align: 'center' }); }
-        P.caja(box.x, y + h - 1.5, box.w, 1.5, 0, t.linea);
-      } };
+  // Referencia 1: barra amarilla, título, métricas a la izquierda y cuerpo a la derecha, marca grande abajo
+  sticker(P, t, d, o, K) {
+    const cx = W / 2; let y = 56;
+    P.sombra(true); P.caja(cx - 95, y, 190, 26, 3, AMARILLO); P.sombra(false); y += 26 + 70;
+    const tit = P.titular(MAY(d.nombre), 800, 156, 960, 70, 'condensed');
+    P.parrafo(tit, cx, y, { align: 'center', lh: 0.98 }); y += P.alto(tit, 0.98) + 100;
+    // columna de métricas (x 90 … 520)
+    const xL = 90, wL = 430, filas = metricas(d, o.vol).map(([v, l]) => ({ v, l, r: P.ajustar(v, 800, 150, wL, 1, 40, 'condensed') }));
+    const hFila = (f) => 40 + 18 + f.r.px * 0.74, gapF = 58;
+    const hCol = filas.reduce((a, f) => a + hFila(f), 0) + gapF * (filas.length - 1);
+    // columna del cuerpo (x 536 … 1020)
+    const Wf = 232, Hf = Wf * 2, gapX = 22, x0 = 1020 - Wf * 2 - gapX, hFig = Hf + 58;
+    const H = Math.max(hCol, hFig);
+    let yy = y + (H - hCol) / 2;
+    for (const f of filas) {
+      P.texto(MAY(f.l), xL, yy + 34, { peso: 600, px: 40, color: t.mute, e: 0.02 });
+      P.parrafo(f.r, xL, yy + 34 + 18, { color: t.ink, tab: true });
+      yy += hFila(f) + gapF;
+    }
+    const yf = y + (H - hFig) / 2;
+    [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
+      const x = x0 + i * (Wf + gapX), f = fig3D(o.sexo, d.inten, lado);
+      if (f.im) { P.sombra(true); P.ctx.drawImage(f.im, x, yf, Wf, Hf); P.sombra(false); } else { const s = Hf / 420; silueta(P.ctx, lado, x + (Wf - 200 * s) / 2, yf, s, d, t, K); }
+      P.texto(MAY(n), x + Wf / 2, yf + Hf + 46, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
     });
-    const bloque = { h: filas.reduce((a, f) => a + f.h, 0) + (resto > 0 ? 54 * k : 0) || 60 * k, draw: (y) => {
-      if (!filas.length) return P.texto(T('Sin ejercicios de fuerza en esta sesión'), box.x, y + 40 * k, { px: 32 * k, color: t.mute });
-      for (const f of filas) { f.draw(y); y += f.h; }
-      if (resto > 0) P.texto(`+${resto} ${resto === 1 ? T('ejercicio más') : T('ejercicios más')}`, box.x, y + 42 * k, { px: 28 * k, color: t.mute });
-    } };
-    return [
-      kicker(P, t, box, 'Entreno completado', k),
-      tituloB(P, t, box, d.nombre, 92 * k, F.id === 'story' ? 3 : 2),
-      tituloB(P, t, box, lineaStats(d, o), 30 * k, 2, { mayus: false, color: t.mute, peso: 700 }),
-      bloque,
-    ];
+    y += H + 110;
+    return y + sello(P, t, cx, y, 132, o.usuario) + 56;
   },
 
-  coach(P, d, t, F, box, o, ctx) {
-    const k = F.k, a = d.ai || { nota: 0, titulo: '', resumen: '' }, R = 150 * k, cx = box.x + box.w / 2;
-    const anillo = o.coach ? { h: R * 2, draw: (y) => {
-      const cy = y + R, lw = 20 * k;
-      ctx.lineCap = 'round'; ctx.lineWidth = lw;
-      ctx.beginPath(); ctx.arc(cx, cy, R - lw / 2, 0, Math.PI * 2); ctx.strokeStyle = t.modo === 'sticker' ? rgba(t.ink, 0.25) : 'rgba(255,255,255,.08)'; ctx.stroke();
-      P.sombra(t.modo === 'sticker'); ctx.beginPath(); ctx.arc(cx, cy, R - lw / 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, Math.min(1, a.nota / 10))); ctx.strokeStyle = t.acento; ctx.stroke(); P.sombra(false);
-      ctx.lineCap = 'butt';
-      P.texto(nf(a.nota, 1), cx, cy + 34 * k, { peso: 800, px: 104 * k, align: 'center' });
-      P.texto('/10', cx, cy + 82 * k, { peso: 700, px: 28 * k, color: t.mute, align: 'center' });
-    } } : null;
-    // Resumen: frases enteras hasta ~230 caracteres (sin cortar a mitad de frase)
-    let res = ''; for (const f of String(a.resumen || '').match(/[^.!?]+[.!?]*/g) || []) { if (res && (res + f).length > 230) break; res += f; }
-    return [
-      kicker(P, t, box, 'Análisis del Coach AI', k, { align: 'center' }),
-      tituloB(P, t, box, d.nombre, 30 * k, 2, { align: 'center', color: t.mute, peso: 700 }),
-      anillo,
-      a.titulo && tituloB(P, t, box, a.titulo, 64 * k, 3, { align: 'center', mayus: false, lh: 1.08 }),
-      res.trim() && tituloB(P, t, box, res.trim(), 32 * k, 6, { align: 'center', mayus: false, color: t.mute, peso: 500, lh: 1.3 }),
-      tituloB(P, t, box, lineaStats(d, o), 28 * k, 2, { align: 'center', mayus: false, color: t.ink, peso: 700 }),
-    ];
+  // Referencia 2: píldora amarilla, ejercicio, marca gigante en amarillo, comparativa y marca
+  pr(P, t, p, o) {
+    const cx = W / 2, x = textosPR(p); let y = 56;
+    const et = MAY(x.etiqueta); let pxP = 56; while (P.ancho(et, 800, pxP, { e: 0.04 }) > 820 && pxP > 24) pxP *= 0.95;
+    const wP = P.ancho(et, 800, pxP, { e: 0.04 }) + pxP * 2.1, hP = pxP * 2.1;
+    P.sombra(true); P.caja(cx - wP / 2, y, wP, hP, hP / 2, AMARILLO); P.sombra(false);
+    P.texto(et, cx, y + hP / 2 + capH(P, et, 800, pxP) / 2, { peso: 800, px: pxP, color: '#000000', align: 'center', e: 0.04, sin: true });
+    y += hP + 84;
+    const nom = P.titular(MAY(x.nombre), 800, 196, 980, 80, 'condensed');
+    P.parrafo(nom, cx, y, { align: 'center', lh: 0.98 }); y += P.alto(nom, 0.98) + 48;
+    const cif = P.ajustar(x.cifra, 800, 290, 1000, 1, 60, 'condensed');
+    P.parrafo(cif, cx, y, { align: 'center', color: AMARILLO, tab: true }); y += P.alto(cif) + 64;
+    const comp = P.ajustar(MAY(x.sub) + (x.mejora ? `  ·  ${x.mejora}` : ''), 800, 66, 980, 2, 30);
+    P.parrafo(comp, cx, y, { align: 'center', lh: 1.15, tab: true }); y += P.alto(comp, 1.15);
+    if (x.serie) { const s = P.ajustar(T(x.serie), 600, 44, 980, 2, 24); y += 34; P.parrafo(s, cx, y, { align: 'center', color: t.mute }); y += P.alto(s); }
+    y += 100;
+    return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
-  pr(P, p, t, F, box) {
-    const k = F.k, x = textosPR(p);
-    const cifra = { r: P.ajustar(x.cifra, 800, 210 * k, box.w, 1, 40) };
-    return [
-      kicker(P, t, box, x.etiqueta, k * 1.15, { align: 'center' }),
-      tituloB(P, t, box, x.nombre, 96 * k, 3, { align: 'center' }),
-      { h: P.alto(cifra.r), draw: (y) => P.parrafo(cifra.r, box.x + box.w / 2, y, { color: t.acento, align: 'center' }) },
-      kicker(P, t, box, x.sub, k * 1.4, { align: 'center', color: t.ink }),
-      x.serie && tituloB(P, t, box, x.serie, 32 * k, 2, { align: 'center', mayus: false, color: t.mute, peso: 700 }),
-      insigniaOro(P, box, T(x.insignia), 34 * k),
-    ];
+  // Referencia 3: tarjeta 9:16 con cabecera de marca, métricas, cuerpo con la nota del Coach AI y top ejercicios
+  tarjeta(P, t, d, o, K) {
+    const ctx = P.ctx, cx = W / 2, X = 80, BW = W - 160;
+    // cabecera: [C] CADENCIA con la URL debajo de la palabra
+    { const h = 132, px = 96, gap = 34, wW = P.ancho('CADENCIA', 800, px), ps = 38, x = cx - (h + gap + wW) / 2, y = 120;
+      isotipo(P, x, y, h);
+      P.texto('CADENCIA', x + h + gap, y + 4 + capH(P, 'CADENCIA', 800, px), { peso: 800, px });
+      P.texto(`cadenciafit.app${o.usuario ? `  ·  ${o.usuario}` : ''}`, x + h + gap + 2, y + h - 12, { peso: 500, px: ps, color: t.mute }); }
+    const bloques = [];
+    // título
+    const tit = P.titular(MAY(d.nombre), 800, 108, BW, 50);
+    bloques.push({ h: 34 + 44 + P.alto(tit, 1.02) + 46 + 8, draw: (y) => {
+      P.texto(MAY('Entreno completado'), cx, y + 26, { peso: 600, px: 34, color: t.mute, align: 'center', e: 0.08 });
+      P.parrafo(tit, cx, y + 34 + 44, { align: 'center', lh: 1.02 });
+      P.caja(cx - 90, y + 34 + 44 + P.alto(tit, 1.02) + 46, 180, 8, 2, AMARILLO);
+    } });
+    // métricas en una tarjeta de 3 columnas
+    const ms = metricas(d, o.vol), cw = BW / ms.length;
+    bloques.push({ h: 200, draw: (y) => {
+      P.caja(X, y, BW, 200, 28, t.card, t.borde, 2);
+      ms.forEach(([v, l], i) => {
+        const xc = X + cw * (i + 0.5), kg = v.endsWith(' kg'), n = kg ? v.slice(0, -3) : v;
+        let px = 84; const anchoV = (q) => P.ancho(n, 800, q, { tab: true }) + (kg ? P.ancho(' kg', 600, q * 0.5) : 0); while (anchoV(px) > cw - 36 && px > 30) px *= 0.95;
+        const x0 = xc - anchoV(px) / 2, w = P.texto(n, x0, y + 104, { peso: 800, px, tab: true });
+        if (kg) P.texto(' kg', x0 + w, y + 104, { peso: 600, px: px * 0.5, color: t.mute });
+        P.texto(MAY(l), xc, y + 156, { peso: 600, px: 30, color: t.mute, align: 'center', e: 0.04 });
+        if (i) { ctx.fillStyle = t.linea; ctx.fillRect(X + cw * i, y + 40, 2, 120); }
+      });
+    } });
+    // cuerpo + insignia del Coach AI
+    const Hf = 560, Wf = Hf / 2, gapX = 60, x0 = cx - Wf - gapX / 2;
+    bloques.push({ h: Hf + 60, draw: (y) => {
+      [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
+        const x = x0 + i * (Wf + gapX), f = fig3D(o.sexo, d.inten, lado);
+        const g = ctx.createRadialGradient(x + Wf / 2, y + Hf * 0.32, 0, x + Wf / 2, y + Hf * 0.32, Wf * 0.85); g.addColorStop(0, rgba(AMARILLO, 0.12)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(x - Wf * 0.4, y, Wf * 1.8, Hf);
+        if (f.im) ctx.drawImage(f.im, x, y, Wf, Hf); else { const s = Hf / 420; silueta(ctx, lado, x + (Wf - 200 * s) / 2, y, s, d, t, K); }
+        P.texto(MAY(n), x + Wf / 2, y + Hf + 50, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
+      });
+      if (d.ai) {
+        const nota = `${num(d.ai.nota, 1)}/10`, wN = P.ancho(nota, 800, 44, { tab: true }), wL = P.ancho('COACH AI', 600, 30, { e: 0.04 });
+        const h = 84, w = 46 + 14 + wL + 22 + wN + 36, x = Math.min(X + BW - w, x0 + Wf + gapX + Wf * 0.3), yy = y + Hf * 0.52;
+        P.caja(x, yy, w, h, h / 2, 'rgba(14,14,17,.88)', rgba(AMARILLO, 0.75), 3);
+        ctx.fillStyle = AMARILLO; ctx.beginPath(); ctx.arc(x + 40, yy + h / 2, 8, 0, Math.PI * 2); ctx.fill();
+        P.texto('COACH AI', x + 60, yy + h / 2 + 11, { peso: 600, px: 30, color: 'rgba(255,255,255,.7)', e: 0.04 });
+        P.texto(nota, x + 60 + wL + 22, yy + h / 2 + 16, { peso: 800, px: 44, color: AMARILLO, tab: true });
+      }
+    } });
+    // top ejercicios: primero los PR, máximo 3
+    const top = [...d.ejercicios.filter((e) => e.pr), ...d.ejercicios.filter((e) => !e.pr)].slice(0, 3);
+    if (top.length) {
+      const pad = 44, filas = top.map((e) => {
+        const wS = P.ancho(e.set, 800, 46, { tab: true }), wPR = e.pr ? P.ancho('PR', 800, 30) + 32 : 0;
+        const r = P.ajustar(T(e.n), 500, 46, BW - pad * 2 - wS - 36 - (wPR ? wPR + 18 : 0), 2, 30);
+        return { e, r, wS, wPR, h: P.alto(r, 1.15) + 76 };
+      });
+      const hL = filas.reduce((a, f) => a + f.h, 0) + 16;
+      bloques.push({ h: hL, draw: (y) => {
+        P.caja(X, y, BW, hL, 28, t.card, t.borde, 2);
+        let yy = y + 8;
+        filas.forEach((f, i) => {
+          const top0 = yy + 38; P.parrafo(f.r, X + pad, top0, { lh: 1.15 });
+          if (f.wPR) { ctx.font = fnt(500, f.r.px); const xl = X + pad + ctx.measureText(f.r.ls[f.r.ls.length - 1]).width + 18, yb = top0 + f.r.px * 0.76 + (f.r.ls.length - 1) * f.r.px * 1.15; P.caja(xl, yb - 44, f.wPR, 56, 12, null, AMARILLO, 3); P.texto('PR', xl + f.wPR / 2, yb - 4, { peso: 800, px: 30, color: AMARILLO, align: 'center' }); }
+          P.texto(f.e.set, X + BW - pad, yy + f.h / 2 + 16, { peso: 800, px: 46, align: 'right', tab: true });
+          if (i < filas.length - 1) { ctx.fillStyle = t.linea; ctx.fillRect(X + pad, yy + f.h, BW - pad * 2, 2); }
+          yy += f.h;
+        });
+      } });
+    }
+    // pie de marca
+    P.texto('CADENCIA', cx, H_TARJETA - 132, { peso: 800, px: 42, color: t.mute, align: 'center', e: 0.06 });
+    P.texto('cadenciafit.app', cx, H_TARJETA - 86, { peso: 500, px: 34, color: t.mute, align: 'center' });
+    // reparte el alto libre entre los bloques (sin zonas muertas); si no caben, se escala el conjunto
+    const top0 = 120 + 132 + 70, fin = H_TARJETA - 190, suma = bloques.reduce((a, b) => a + b.h, 0), n = bloques.length, disp = fin - top0;
+    let s = 1, g = 40, y = top0;
+    if (suma + g * (n - 1) > disp) s = disp / (suma + g * (n - 1)); else { g = Math.min(110, (disp - suma) / Math.max(1, n - 1)); y = top0 + (disp - suma - g * (n - 1)) / 2; }
+    ctx.save(); if (s < 1) { ctx.translate(cx * (1 - s), top0 * (1 - s)); ctx.scale(s, s); }
+    for (const b of bloques) { b.draw(y); y += b.h + g; }
+    ctx.restore();
+    return H_TARJETA;
   },
 };
 
-// Insignia metálica: dorado #F2C116 sobre #18181B, borde y texto con degradado de metal.
-function insigniaOro(P, box, s, px) {
-  const ico = px * 0.9, h = px * 2.4, w = Math.min(box.w, P.ancho(s, 800, px) + ico + px * 2.6), cx = box.x + box.w / 2;
-  return { h, draw: (y) => {
-    const x = cx - w / 2, ctx = P.ctx;
-    const g = ctx.createLinearGradient(x, y, x + w, y + h);
-    [[0, '#A67C00'], [0.3, AMARILLO], [0.5, '#FFE98A'], [0.7, AMARILLO], [1, '#A67C00']].forEach(([p, c]) => g.addColorStop(p, c));
-    P.caja(x, y, w, h, 10, ZINC, g, 3);
-    const ix = x + px * 1.2, iy = y + h / 2; // triángulo de «sube»
-    ctx.beginPath(); ctx.moveTo(ix, iy + ico * 0.4); ctx.lineTo(ix + ico / 2, iy - ico * 0.45); ctx.lineTo(ix + ico, iy + ico * 0.4); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
-    let q = px; while (P.ancho(s, 800, q) > w - ico - px * 2.6 && q > 12) q *= 0.94;
-    P.texto(s, ix + ico + px * 0.5, iy + q * 0.36, { peso: 800, px: q, color: g });
-  } };
+/* ---------- fondos de la tarjeta ---------- */
+let foto = null, fotoN = 0; // { c: canvas reducido, url: para la vista previa } y contador (para la caché)
+function fondoTarjeta(ctx, conFoto) {
+  const H = H_TARJETA, brillo = (x, y, r, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(AMARILLO, a)); g.addColorStop(1, rgba(AMARILLO, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  if (conFoto) {
+    const im = foto.c, s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s;
+    ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    const g = ctx.createLinearGradient(0, 0, 0, H); // degradado oscuro automático: arriba y abajo más cerrados
+    [[0, 0.78], [0.25, 0.5], [0.5, 0.45], [0.75, 0.62], [1, 0.9]].forEach(([p, a]) => g.addColorStop(p, `rgba(14,14,17,${a})`));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    return;
+  }
+  ctx.fillStyle = CARBON; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.035)'; // rejilla técnica
+  for (let x = 0; x <= W; x += 108) ctx.fillRect(x, 0, 1.5, H);
+  for (let y = 0; y <= H; y += 108) ctx.fillRect(0, y, W, 1.5);
+  ctx.fillStyle = 'rgba(255,255,255,.07)'; // puntos de rejilla en dos esquinas
+  for (const [x0, y0] of [[54, 54], [810, 1620]]) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) ctx.fillRect(x0 + i * 54, y0 + j * 54, 5, 5);
+  brillo(W, 0, W * 1.05, 0.2); brillo(0, H, W * 0.9, 0.12);
 }
 
 /* ---------- dibujo ---------- */
-// pl = id de plantilla ('resumen' | 'mapa' | 'lista' | 'coach' | 'pr'); dat = datosDe() o un récord (tarjetasPR).
-export function dibujar(pl, dat, { fmt = 'story', fondo = 'oscuro', tinta = 'blanco', vol = true, coach = true, escala = 1, sexo = '', usuario = '' } = {}) {
-  const F = fmtDe(fmt), c = document.createElement('canvas');
-  c.width = Math.round(W * escala); c.height = Math.round(F.h * escala);
+// pl = 'sticker' | 'pr' | 'tarjeta'; dat = datosDe() o un récord. Los stickers salen recortados al alto de su contenido.
+export function dibujar(pl, dat, { tinta = 'blanco', fondo = 'oscuro', vol = true, escala = 1, sexo = '', usuario = '' } = {}) {
+  const tarjeta = pl === 'tarjeta', H0 = tarjeta ? H_TARJETA : 2600, c = document.createElement('canvas');
+  c.width = Math.round(W * escala); c.height = Math.round(H0 * escala);
   const ctx = c.getContext('2d', { alpha: true });
   ctx.scale(escala, escala);
-  const t = tema(fondo === 'foto' && !foto ? 'oscuro' : fondo, tinta);
-  pintarFondo(ctx, t, F.h);
-  const P = { ...pincel(ctx, t, escala), ctx };
-  const box = marco(ctx, P, t, F, { derecha: pl === 'pr' ? textosPR(dat).fecha : dat.fechaTxt, usuario: usuario || dat.usuario });
-  colocar(ctx, (PLANT[pl] || PLANT.resumen)(P, dat, t, F, box, { vol, coach, sexo }, ctx, escala), box, F.g);
-  return c;
+  const conFoto = tarjeta && fondo === 'foto' && !!foto, t = tema(pl, tinta, conFoto);
+  if (tarjeta) fondoTarjeta(ctx, conFoto);
+  const fin = (PLANT[pl] || PLANT.sticker)(pincel(ctx, t, escala), t, dat, { vol, sexo, usuario: usuario || dat.usuario || '' }, escala);
+  if (tarjeta) return c;
+  const out = document.createElement('canvas');
+  out.width = c.width; out.height = Math.ceil(fin * escala);
+  out.getContext('2d').drawImage(c, 0, 0);
+  return out;
 }
-const escalaExport = (F) => Math.min(ESCALA_EXPORT, Math.sqrt(16e6 / (W * F.h))); // iOS Safari no dibuja canvas de más de ~16,7 M px
 
-// Fuentes: hay que esperar a Archivo antes de dibujar o el canvas usa la de repuesto (en iOS pasa a menudo).
+// Fuentes: hay que esperar a Archivo (también la estrecha) antes de dibujar o el canvas usa la de repuesto (en iOS pasa a menudo).
 let fuentes = null, fuentesOk = false;
 export function cargarFuentes() {
   if (fuentes) return fuentes;
-  const fs = typeof document !== 'undefined' && document.fonts, muestra = 'ÁÉÍÓÚÑáéíóúñ0123456789ADENCIA';
-  fuentes = (fs && fs.load ? Promise.all([800, 700, 500].map((p) => fs.load(fnt(p, 40), muestra))) : Promise.resolve()).catch(() => {}).then(() => { fuentesOk = true; });
+  const fs = typeof document !== 'undefined' && document.fonts, muestra = 'ÁÉÍÓÚÑáéíóúñ0123456789CADENCIA';
+  fuentes = (fs && fs.load ? Promise.all([fnt(800, 40), fnt(600, 40), fnt(500, 40), fnt(800, 40, 'condensed')].map((f) => fs.load(f, muestra))).then(() => fs.ready) : Promise.resolve()).catch(() => {}).then(() => { fuentesOk = true; });
   return fuentes;
 }
 
-/* ---------- récord personal (79) ---------- */
-const kgTxt = (v) => { const r = Math.round(v * 10) / 10; return nf(r, Number.isInteger(r) ? 0 : 1); };
-// Una tarjeta por ejercicio: si en la sesión batió 1RM y peso máximo, manda el peso levantado de verdad.
-export function tarjetasPR(prs) {
-  const map = new Map();
-  for (const p of prs || []) { const k = `${p.ejercicio}|${p.porLado}`; if (!map.has(k) || p.tipo === 'Peso máximo') map.set(k, p); }
-  return [...map.values()];
-}
-// Textos de la tarjeta. Con `tipo` viene de un entreno recién terminado; sin él, de Récords (la mejor serie de siempre).
-export function textosPR(p) {
-  const lado = p.porLado && p.kg > 0 ? ' · por lado' : '', orm = p.tipo === '1RM est.';
-  return {
-    etiqueta: p.tipo ? 'Nuevo récord personal' : 'Récord personal',
-    nombre: p.ejercicio,
-    cifra: orm ? `${kgTxt(p.valorNuevo)} KG` : p.kg > 0 ? `${kgTxt(p.kg)} KG × ${p.reps}` : `${p.reps} REPS`,
-    sub: `${orm ? '1RM estimado' : p.tipo ? 'Peso máximo' : 'Mejor serie'}${lado}`,
-    serie: orm ? `Serie: ${p.serieTexto}` : '',
-    insignia: !p.tipo ? 'Récord histórico' : p.mejoraAbs > 0 ? `+${kgTxt(p.mejoraAbs)} kg vs. récord anterior` : 'Nuevo récord histórico',
-    fecha: p.fecha ? fmtDate(p.fecha, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : '',
-  };
-}
-
-/* ---------- controlador: st.compartir = { id, i, fmt, fondo, tinta, vol, coach, modo?, prs?, pr? } ---------- */
+/* ---------- controlador: st.compartir = { id, modo, tinta, vista, fondo, vol, prs?, pr } ---------- */
 const ICO = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONOS = {
   copiar: ICO('<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>'),
   guardar: ICO('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>'),
 };
+const AR_INI = { sticker: 0.86, pr: 1.05, tarjeta: W / H_TARJETA }; // proporción hasta que se dibuja la vista previa
 
 export function crearCompartir(ctx) {
   const { st, root } = ctx;
   const render = () => ctx.render();
-  const cache = new Map();
+  const cache = new Map(), ar = {};
   let memo = null, inputFoto = null;
 
-  // Rellena lo que falte (la hoja también se abre desde entreno-ui.js con solo { id, i, fondo })
-  const cfg = () => { const c = st.compartir; if (!c) return c; c.fmt = fmtDe(c.fmt).id; if (!FONDOS.some(([k]) => k === c.fondo)) c.fondo = 'oscuro'; if (!TINTAS.some(([k]) => k === c.tinta)) c.tinta = 'blanco'; if (c.vol == null) c.vol = true; if (c.coach == null) c.coach = true; return c; };
-  const workout = () => st.compartir && (st.workouts || []).find((x) => x.id === st.compartir.id);
+  const workout = () => st.compartir && st.compartir.id && (st.workouts || []).find((x) => x.id === st.compartir.id);
   const datos = () => {
     const w = workout(); if (!w) return null;
     const ai = ctx.aiDe ? ctx.aiDe(w) : null, ws = st.workouts;
@@ -512,118 +438,106 @@ export function crearCompartir(ctx) {
     memo = { w, ws, p: st.profile, ai: ai ? ai.nota : null, d };
     return d;
   };
-  const lista = () => plantillasDe(datos());
-  const opciones = (escala) => { const c = cfg(); return { fmt: c.fmt, fondo: c.fondo, tinta: c.tinta, vol: c.vol, coach: c.coach, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
+  // Récords de la pieza «Sticker PR»: los que trae la hoja; si no, los que batió este entreno; si no hubo, su mejor levantamiento.
+  const prsDe = (c) => {
+    if (!c.prs || !c.prs.length) {
+      const w = workout();
+      if (w) { const prev = (st.workouts || []).filter((x) => x.fecha <= w.fecha); const r = tarjetasPR(E.detectarNuevosPR(w, prev)); const m = r.length ? null : mejorLevantamiento(w); c.prs = r.length ? r : m ? [m] : []; }
+    }
+    return c.prs || [];
+  };
+  // Rellena lo que falte (entreno-ui.js también abre la hoja con { id, i, fondo, modo: 'pr', prs })
+  const cfg = () => {
+    const c = st.compartir; if (!c) return c;
+    if (!PLANTILLAS.some((p) => p.id === c.modo)) c.modo = workout() ? 'sticker' : 'pr';
+    if (!TINTAS.some(([k]) => k === c.tinta)) c.tinta = 'blanco';
+    if (c.fondo !== 'foto') c.fondo = 'oscuro';
+    if (c.vista !== 'foto') c.vista = 'cuadros';
+    if (c.vol == null) c.vol = true;
+    if (c.modo === 'pr' && !prsDe(c).length) c.modo = 'sticker';
+    c.pr = Math.min(c.pr || 0, Math.max(0, (c.prs || []).length - 1));
+    return c;
+  };
+  const tarjeta = () => st.compartir.prs[st.compartir.pr] || st.compartir.prs[0];
+  const opciones = (escala) => { const c = st.compartir; return { tinta: c.tinta, fondo: c.fondo, vol: c.vol, escala, sexo: (st.profile && st.profile.sexo) || '', usuario: usuarioDe(st.profile) }; };
+  const pieza = () => { const c = cfg(); return c.modo === 'pr' ? ['pr', tarjeta()] : [c.modo, datos()]; };
 
-  function abrir(id, i = 0) { st.compartir = { id, i: Math.max(0, i), fondo: 'oscuro' }; cfg(); render(); }
+  function abrir(id, i = 0) { st.compartir = { id, modo: (PLANTILLAS[i] || PLANTILLAS[0]).id }; cfg(); render(); }
   const cerrar = () => { st.compartir = null; render(); };
   function abrirPR(prs, id = null) {
     const cards = tarjetasPR(prs);
     if (!cards.length) return;
-    st.compartir = { id, i: 0, fondo: 'oscuro', modo: 'pr', prs: cards, pr: 0 }; cfg(); render();
+    st.compartir = { id, modo: 'pr', prs: cards, pr: 0 }; cfg(); render();
   }
-  const enPR = () => !!(st.compartir && st.compartir.modo === 'pr');
-  const tarjeta = () => st.compartir.prs[st.compartir.pr] || st.compartir.prs[0];
 
-  const seg = (act, ops, actual, label) => `<div class="opc-fila cp-seg" role="group" aria-label="${label}">${ops.map(([k, n, sub]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${actual === k}">${n}${sub ? ` <small>${sub}</small>` : ''}</button>`).join('')}</div>`;
-  const tgl = (k, n, on) => `<button type="button" class="cp-tgl" role="switch" aria-checked="${on}" data-act="cp-tgl" data-v="${k}"><span>${n}</span><span class="switch" aria-checked="${on}" aria-hidden="true"><i></i></span></button>`;
-  const tabsHTML = (c) => (c.prs && c.prs.length && workout() ? seg('cp-modo', [['entreno', 'Entreno'], ['pr', 'Récord (PR)']], c.modo === 'pr' ? 'pr' : 'entreno', 'Qué compartir').replace('cp-seg', 'cp-modos') : '');
-  const frame = (attrs, F, c) => `<div class="cp-frame${c.fondo === 'transparente' ? ` cp-trans cp-t-${c.tinta}` : ''}" style="aspect-ratio:${W} / ${F.h};--ar:${(W / F.h).toFixed(4)}"><canvas ${attrs}></canvas></div>`;
+  const seg = (act, ops, actual, label, cls = 'cp-seg') => `<div class="opc-fila ${cls}" role="group" aria-label="${label}">${ops.map(([k, n]) => `<button type="button" data-act="${act}" data-v="${k}" aria-pressed="${actual === k}">${n}</button>`).join('')}</div>`;
 
   function sheetHTML() {
     const c = cfg(); if (!c) return '';
-    const pr = c.modo === 'pr', d = pr ? null : datos();
-    if (!pr && !d) return '';
-    const F = fmtDe(c.fmt);
-    let vista;
-    if (pr) {
-      const p = tarjeta(), x = textosPR(p);
-      const varios = c.prs.length > 1 ? `<div class="cp-prs" role="group" aria-label="Ejercicios con récord">${c.prs.map((q, i) => `<button type="button" data-act="cp-pr" data-v="${i}" aria-pressed="${i === c.pr}">${esc(q.ejercicio)}</button>`).join('')}</div>` : '';
-      vista = `${varios}<div class="cp-car"><div class="cp-slide">${frame(`data-cp-pr role="img" aria-label="${esc([x.etiqueta, x.nombre, x.cifra, x.sub, x.insignia].join('. '))}"`, F, c)}</div></div>`;
-    } else {
-      const pls = lista(); c.i = Math.min(c.i, pls.length - 1);
-      vista = `<div class="cp-car" data-cpcar>${pls.map((P, i) => `<div class="cp-slide">${frame(`data-cp="${P.id}" role="img" aria-label="Plantilla ${i + 1} de ${pls.length}: ${esc(P.n)}"`, F, c)}</div>`).join('')}</div>
-        <div class="cp-dots" role="group" aria-label="Plantillas">${pls.map((P, i) => `<button type="button" class="cp-dot${i === c.i ? ' on' : ''}" data-act="cp-dot" data-v="${i}" aria-label="${esc(P.n)} (${i + 1} de ${pls.length})"></button>`).join('')}</div>`;
-    }
-    const toggles = pr ? '' : `<div class="cp-tgls">${tgl('vol', 'Volumen', c.vol)}${d.ai ? tgl('coach', 'Nota Coach AI', c.coach) : ''}</div>`;
+    const w = workout(), pr = c.modo === 'pr';
+    if (!pr && !datos()) return '';
+    const modos = w ? seg('cp-modo', PLANTILLAS.filter((p) => p.id !== 'pr' || prsDe(c).length).map((p) => [p.id, p.n]), c.modo, 'Qué compartir', 'cp-seg cp-modos') : '';
+    const varios = pr && c.prs.length > 1 ? `<div class="cp-prs" role="group" aria-label="Ejercicios con récord">${c.prs.map((q, i) => `<button type="button" data-act="cp-pr" data-v="${i}" aria-pressed="${i === c.pr}">${esc(q.ejercicio)}</button>`).join('')}</div>` : '';
+    const stk = c.modo !== 'tarjeta', sobreFoto = stk && c.vista === 'foto' && foto, a = (ar[c.modo] || AR_INI[c.modo]).toFixed(4);
+    const marco = `<div class="cp-frame${stk ? ` cp-stk cp-t-${c.tinta}${sobreFoto ? ' cp-sobre' : ''}` : ''}" style="--ar:${a};aspect-ratio:${a}${sobreFoto ? `;background-image:url('${foto.url}')` : ''}"><canvas data-cp="${c.modo}"${pr ? ' data-cp-pr' : ''} role="img" aria-label="${esc(pr ? (({ etiqueta, nombre, cifra, sub, mejora }) => [etiqueta, nombre, cifra, sub + (mejora ? ` · ${mejora}` : '')].join('. '))(textosPR(tarjeta())) : (PLANTILLAS.find((p) => p.id === c.modo) || {}).n || '')}"></canvas></div>`;
+    const opts = stk
+      ? `<span class="cp-lab">Tinta</span>${seg('cp-tinta', TINTAS.map(([k, n]) => [k, n]), c.tinta, 'Color del texto y del logo')}
+         <span class="cp-lab">Ver sobre</span>${seg('cp-vista', [['cuadros', 'Cuadros'], ['foto', 'Tu foto']], c.vista, 'Fondo de la vista previa')}`
+      : `<span class="cp-lab">Fondo</span>${seg('cp-bg', [['oscuro', 'Obsidian'], ['foto', 'Tu foto']], c.fondo, 'Fondo de la tarjeta')}`;
+    const tgl = pr ? '' : `<button type="button" class="cp-tgl" role="switch" aria-checked="${c.vol}" data-act="cp-tgl" data-v="vol"><span>Mostrar volumen (kg)</span><span class="switch" aria-checked="${c.vol}" aria-hidden="true"><i></i></span></button>`;
     return `<div class="sheet-back" data-act="cp-close"></div>
-    <div class="sheet short cp-sheet${pr ? ' cp-pr' : ''} cp-f-${F.id}" role="dialog" aria-modal="true" aria-label="${pr && !c.id ? 'Compartir récord' : 'Compartir entreno'}">
+    <div class="sheet short cp-sheet${pr ? ' cp-pr' : ''}" role="dialog" aria-modal="true" aria-label="${w ? 'Compartir entreno' : 'Compartir récord'}">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><span style="width:44px"></span><h2>${pr && !c.id ? 'Compartir récord' : 'Compartir Entreno'}</h2><button type="button" class="iconbtn" data-act="cp-close" aria-label="Cerrar">${I.back}</button></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>${w ? 'Compartir Entreno' : 'Compartir récord'}</h2><button type="button" class="iconbtn" data-act="cp-close" aria-label="Cerrar">${I.back}</button></div>
       <div class="cp-body">
-        ${tabsHTML(c)}
-        ${vista}
-        <div class="cp-opts">
-          <span class="cp-lab">Formato</span>${seg('cp-fmt', FORMATOS.map((f) => [f.id, f.n, f.r]), c.fmt, 'Formato de la imagen')}
-          <span class="cp-lab">Fondo</span>${seg('cp-bg', FONDOS, c.fondo, 'Fondo de la tarjeta')}
-          ${c.fondo === 'transparente' ? `<span class="cp-lab">Color</span>${seg('cp-tinta', TINTAS, c.tinta, 'Color del texto y del logo')}` : ''}
-        </div>
-        ${toggles}
-        <p class="cp-tag">${esc(TEXTO_ETIQUETA)}</p>
+        ${modos}${varios}
+        <div class="cp-prev">${marco}</div>
+        <div class="cp-opts">${opts}</div>
+        ${tgl}
       </div>
       <div class="cp-foot">
-        <button type="button" class="btn block" data-act="cp-compartir">${I.share}<span class="cp-lbl">Compartir ahora</span></button>
+        <button type="button" class="btn block" data-act="cp-compartir">${I.share}<span class="cp-lbl">Compartir</span></button>
         <div class="cp-foot2">
           <button type="button" class="btn quiet" data-act="cp-copiar">${ICONOS.copiar}<span class="cp-lbl">Copiar sticker</span></button>
-          <button type="button" class="btn quiet" data-act="cp-guardar">${ICONOS.guardar}<span class="cp-lbl">Guardar imagen</span></button>
+          <button type="button" class="btn quiet" data-act="cp-guardar">${ICONOS.guardar}<span class="cp-lbl">Guardar</span></button>
         </div>
       </div>
     </div>`;
   }
 
-  const clave = (pl, o, dat) => JSON.stringify([pl, o, pl === 'pr' ? dat : [dat.id, dat.ai && dat.ai.nota, dat.ejercicios.length, dat.nombre]]) + fotoN + fuentesOk;
-  // Si el mapa muscular aún no tiene el cuerpo 3D, se pinta con la silueta plana y se repinta al llegar.
-  const esperar3D = (dat, o) => [fig3D(o.sexo, dat.inten, 'front'), fig3D(o.sexo, dat.inten, 'back')];
-  function previa(cv, pl, dat) {
-    const o = opciones(ESCALA_PREVIA), k = clave(pl, o, dat);
+  // Vista previa: se dibuja tras cada render() (el DOM se reconstruye). Si el cuerpo 3D aún no está, silueta plana y repinta al llegar.
+  function pintar() {
+    const c = cfg(); if (!c) return;
+    if (!fuentesOk) cargarFuentes().then(() => { cache.clear(); if (st.compartir) pintar(); });
+    const cv = root.querySelector('canvas[data-cp]'); if (!cv) return;
+    const [pl, dat] = pieza(); if (!dat) return;
+    const o = opciones(ESCALA_PREVIA), k = JSON.stringify([pl, o, pl === 'pr' ? dat : [dat.id, dat.ai && dat.ai.nota, dat.ejercicios.length, dat.nombre]]) + fotoN + fuentesOk;
     let src = cache.get(k);
     if (!src) {
       src = dibujar(pl, dat, o);
-      const f3 = pl === 'mapa' ? esperar3D(dat, o) : [];
+      const f3 = pl === 'pr' ? [] : figuras3D(dat, o);
       if (f3.every((f) => f.listo)) { if (cache.size > 24) cache.clear(); cache.set(k, src); }
       else Promise.all(f3.map((f) => f.p)).then(() => { if (st.compartir) pintar(); });
     }
     cv.width = src.width; cv.height = src.height;
     cv.getContext('2d').drawImage(src, 0, 0);
+    const a = src.width / src.height, fr = cv.parentElement; ar[pl] = a;
+    fr.style.aspectRatio = a.toFixed(4); fr.style.setProperty('--ar', a.toFixed(4));
+    const fila = root.querySelector('.cp-prs'), on = fila && fila.querySelector('[aria-pressed="true"]');
+    if (on) fila.scrollLeft = on.offsetLeft - fila.offsetLeft - (fila.clientWidth - on.offsetWidth) / 2;
   }
 
-  // Vistas previas: se dibujan tras cada render() (el DOM se reconstruye).
-  function pintar() {
-    const c = cfg(); if (!c) return;
-    if (!fuentesOk) cargarFuentes().then(() => { cache.clear(); if (st.compartir) pintar(); });
-    if (c.modo === 'pr') {
-      const cv = root.querySelector('canvas[data-cp-pr]'); if (cv) previa(cv, 'pr', tarjeta());
-      const fila = root.querySelector('.cp-prs'), on = fila && fila.querySelector('[aria-pressed="true"]');
-      if (on) fila.scrollLeft = on.offsetLeft - fila.offsetLeft - (fila.clientWidth - on.offsetWidth) / 2;
-      return;
-    }
-    const d = datos(); if (!d) return;
-    root.querySelectorAll('canvas[data-cp]').forEach((cv) => previa(cv, cv.dataset.cp, d));
-    const car = root.querySelector('[data-cpcar]');
-    if (car && c.i) { car.style.scrollBehavior = 'auto'; car.scrollLeft = c.i * car.clientWidth; car.style.scrollBehavior = ''; }
-  }
-
-  // Punto del carrusel según el desplazamiento (sin render(): solo se tocan las clases)
-  root.addEventListener('scroll', (e) => {
-    const car = e.target; if (!st.compartir || !car.matches || !car.matches('[data-cpcar]') || !car.clientWidth) return;
-    const i = Math.max(0, Math.min(lista().length - 1, Math.round(car.scrollLeft / car.clientWidth)));
-    if (i === st.compartir.i) return;
-    st.compartir.i = i;
-    root.querySelectorAll('.cp-dot').forEach((b, k) => b.classList.toggle('on', k === i));
-  }, true);
-
-  /* ---- imagen final (Retina: 2160 px de ancho) ---- */
+  /* ---- imagen final (2160 px de ancho, PNG con alfa) ---- */
   async function blobActual() {
-    const c = cfg(); if (!c) return null;
-    const pr = c.modo === 'pr', dat = pr ? tarjeta() : datos();
-    if (!dat) return null;
-    const pl = pr ? 'pr' : (lista()[c.i] || PLANTILLAS[0]).id, o = opciones(escalaExport(fmtDe(c.fmt)));
+    if (!cfg()) return null;
+    const [pl, dat] = pieza(); if (!dat) return null;
+    const o = opciones(ESCALA_EXPORT);
     await cargarFuentes();
-    if (pl === 'mapa') await Promise.all(esperar3D(dat, o).map((f) => f.p));
+    if (pl !== 'pr') await Promise.all(figuras3D(dat, o).map((f) => f.p));
     const cv = dibujar(pl, dat, o);
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
   }
-  const nombreArchivo = () => (enPR() ? `cadencia-record-${tarjeta().fecha || 'hoy'}.png` : `cadencia-entreno-${(workout() || {}).fecha || 'hoy'}-${(lista()[st.compartir.i] || PLANTILLAS[0]).id}.png`);
+  const nombreArchivo = () => `cadencia-${st.compartir.modo}-${(st.compartir.modo === 'pr' ? tarjeta().fecha : (workout() || {}).fecha) || 'hoy'}.png`;
   const flash = (act, txt) => { // cambia un momento la etiqueta del botón (sin render())
     const l = root.querySelector(`[data-act="${act}"] .cp-lbl`); if (!l) return;
     const ant = l.textContent; l.textContent = txt;
@@ -636,12 +550,12 @@ export function crearCompartir(ctx) {
   }
 
   async function copiar() {
-    if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { toast('Tu navegador no permite copiar imágenes. Usa Guardar imagen.'); return; }
+    if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { toast('Tu navegador no permite copiar imágenes. Usa Guardar.'); return; }
     try {
-      // La promesa va DENTRO del ClipboardItem: Safari exige crearlo dentro del gesto del toque y rellenarlo después.
+      // La promesa del Blob va DENTRO del ClipboardItem, creado en el mismo toque: es lo que exige Safari iOS.
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobActual().then((b) => { if (!b) throw new Error('sin imagen'); return b; }) })]);
-      toast('¡Copiado! Pégalo en tu Story'); flash('cp-copiar', '¡Copiado!');
-    } catch (e) { toast('No se ha podido copiar la imagen. Prueba con Guardar imagen.'); }
+      toast('¡Sticker copiado! Abre Instagram Stories y pulsa Pegar'); flash('cp-copiar', '¡Copiado!');
+    } catch (e) { toast('No se ha podido copiar la imagen. Prueba con Guardar.'); }
   }
   async function guardar() {
     const b = await blobActual(); if (!b) return toast('No se ha podido crear la imagen.');
@@ -649,14 +563,14 @@ export function crearCompartir(ctx) {
   }
   async function compartirNativo() {
     const b = await blobActual(); if (!b) return toast('No se ha podido crear la imagen.');
-    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = enPR() ? 'Mi récord en Cadencia' : 'Mi entreno en Cadencia';
+    const nombre = nombreArchivo(), file = new File([b], nombre, { type: 'image/png' }), title = st.compartir.modo === 'pr' ? 'Mi récord en Cadencia' : 'Mi entreno en Cadencia';
     try {
       if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; /* cerró el menú: nada */ }
     descargar(b, nombre); toast('Tu navegador no puede compartir archivos: se ha descargado la imagen');
   }
 
-  /* ---- foto de la galería ---- */
+  /* ---- foto del carrete: fondo de la tarjeta, o vista previa del sticker encima ---- */
   function elegirFoto() {
     if (!inputFoto) {
       inputFoto = document.createElement('input');
@@ -672,9 +586,10 @@ export function crearCompartir(ctx) {
           const r = Math.min(1, FOTO_MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(im.naturalWidth * r)); c.height = Math.max(1, Math.round(im.naturalHeight * r));
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); // el navegador ya corrige la orientación EXIF
-          foto = { c }; fotoN++; cache.clear();
-          if (st.compartir) { st.compartir.fondo = 'foto'; render(); }
-        } catch (e) { toast('No se ha podido abrir esa foto. Prueba con otra (JPG o PNG).'); } finally { URL.revokeObjectURL(url); }
+          if (foto) URL.revokeObjectURL(foto.url);
+          foto = { c, url }; fotoN++; cache.clear();
+          if (st.compartir) { if (st.compartir.modo === 'tarjeta') st.compartir.fondo = 'foto'; else st.compartir.vista = 'foto'; render(); }
+        } catch (e) { URL.revokeObjectURL(url); toast('No se ha podido abrir esa foto. Prueba con otra (JPG o PNG).'); }
       });
       document.body.appendChild(inputFoto);
     }
@@ -686,14 +601,13 @@ export function crearCompartir(ctx) {
     const c = cfg(), v = b.dataset.v;
     if (act === 'cp-close') return cerrar();
     if (!c) return;
-    if (act === 'cp-dot') { const i = Number(v), car = root.querySelector('[data-cpcar]'); c.i = i; if (car) car.scrollTo({ left: i * car.clientWidth, behavior: 'smooth' }); root.querySelectorAll('.cp-dot').forEach((x, k) => x.classList.toggle('on', k === i)); return; }
-    if (act === 'cp-bg') { if (v === 'foto' && (!foto || c.fondo === 'foto')) return elegirFoto(); c.fondo = v; return render(); } // «Tu foto» otra vez = cambiar de foto
-    if (act === 'cp-foto') return elegirFoto();
-    if (act === 'cp-fmt') { c.fmt = v; return render(); }
-    if (act === 'cp-tinta') { c.tinta = v; return render(); }
-    if (act === 'cp-tgl') { c[v] = !c[v]; return render(); }
-    if (act === 'cp-modo') { c.modo = v === 'pr' ? 'pr' : 'entreno'; return render(); }
+    if (act === 'cp-modo') { c.modo = v; return render(); }
     if (act === 'cp-pr') { c.pr = Number(v) || 0; return render(); }
+    if (act === 'cp-tinta') { c.tinta = v; return render(); }
+    // «Tu foto» sin foto, o tocada otra vez = elegir foto del carrete
+    if (act === 'cp-vista') { if (v === 'foto' && (!foto || c.vista === 'foto')) return elegirFoto(); c.vista = v; return render(); }
+    if (act === 'cp-bg') { if (v === 'foto' && (!foto || c.fondo === 'foto')) return elegirFoto(); c.fondo = v; return render(); }
+    if (act === 'cp-tgl') { c.vol = !c.vol; return render(); }
     if (act === 'cp-copiar') return void copiar();
     if (act === 'cp-guardar') return void guardar();
     if (act === 'cp-compartir') return void compartirNativo();

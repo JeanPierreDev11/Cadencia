@@ -1965,26 +1965,21 @@ body[data-view="onboarding"] .ib, body[data-view="onboarding"] .tabbar, body[dat
    ============================================================ */
 .sheet.cp-sheet { overflow: hidden; display: flex; flex-direction: column; }
 .cp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; display: grid; gap: 6px; align-content: start; padding: 0 16px 4px; }
-.cp-car { --cp-h: clamp(200px, calc(88dvh - 490px), 50vh); min-height: calc(var(--cp-h) + 4px); display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -16px; touch-action: pan-x pan-y; }
-.cp-car::-webkit-scrollbar { display: none; }
-.cp-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding: 2px 0; }
-/* La tarjeta SIEMPRE entera: ancho = lo menor entre el hueco y (alto disponible × proporción); el alto sale de aspect-ratio (inline) y nunca pasa de --cp-h. */
-.cp-frame { width: min(calc(100% - 40px), calc(var(--cp-h) * var(--ar, 1))); height: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #09090B; }
+/* Vista previa SIEMPRE entera: ancho = lo menor entre el hueco y (alto disponible × proporción del canvas). */
+.cp-prev { --cp-h: clamp(210px, calc(88dvh - 470px), 54vh); min-height: calc(var(--cp-h) + 4px); display: grid; place-items: center; padding: 2px 0; }
+.cp-sheet:has(.cp-prs) .cp-prev { --cp-h: clamp(190px, calc(88dvh - 520px), 50vh); }
+.cp-frame { width: min(calc(100% - 40px), calc(var(--cp-h) * var(--ar, 1))); height: auto; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: #0E0E11; }
+/* Stickers: tablero ajedrezado sutil (claro con tinta negra) o tu foto; el PNG final no lo lleva */
+.cp-frame.cp-stk { background: repeating-conic-gradient(#1b1b1f 0 25%, #26262b 0 50%) 0 0 / 22px 22px; }
+.cp-frame.cp-stk.cp-t-negro { background: repeating-conic-gradient(#ececef 0 25%, #f8f8fa 0 50%) 0 0 / 22px 22px; }
+.cp-frame.cp-stk.cp-sobre { background-size: cover; background-position: center; }
 .cp-frame canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
-/* Transparente: cuadrícula de previsualización detrás de la tarjeta (el PNG final no la lleva) */
-.cp-frame.cp-trans { background-color: #5d5d5d; background-image: linear-gradient(45deg, #7a7a7a 25%, transparent 25%, transparent 75%, #7a7a7a 75%), linear-gradient(45deg, #7a7a7a 25%, transparent 25%, transparent 75%, #7a7a7a 75%); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
-.cp-dots { display: flex; justify-content: center; gap: 4px; }
-.cp-dot { width: 36px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
-.cp-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: width .2s, background .2s; }
-.cp-dot.on::after { width: 22px; border-radius: 4px; background: var(--accent); }
-.cp-tag { margin: 0; text-align: center; color: var(--muted); font-size: 12.5px; }
 .cp-foot { flex: none; padding: 8px 16px calc(10px + var(--safe-b, 0px)); display: grid; gap: 8px; border-top: 1px solid var(--bd); }
 /* Compartir 2.17: formato, fondo y color en filas «etiqueta + segmentos»; toggles; tres acciones fijas abajo (fuera del scroll) */
 .cp-opts { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 4px; }
 .cp-lab { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cp-seg button { line-height: 1.15; }
 .cp-seg button small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
-.cp-tgls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
 .cp-tgl { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-align: left; }
 .cp-tgl .switch { pointer-events: none; }
 .cp-tgl:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
@@ -2943,14 +2938,8 @@ body:has(.mes-sheet) .ib { visibility: hidden; }
 .sum-pro:has(> .sum-pr) .btn:not(.ghost), .sum-pro:has(> .sum-pr) .ai-btn { background: transparent; color: var(--ink); border: 1px solid var(--muted); }
 .cp-modos { margin: 0; }
 .cp-prs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: none; }
-.cp-prs button { flex: none; min-height: 44px; max-width: 70%; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-prs button { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .cp-prs button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface2); color: var(--ink); }
-.cp-pr .cp-body { grid-template-columns: minmax(0, 1fr); }
-.cp-pr { --cp-tabs: 0px; --cp-sel: 0px; }
-.cp-pr:has(.cp-modos) { --cp-tabs: 50px; }
-.cp-pr:has(.cp-prs) { --cp-sel: 50px; }
-.cp-pr .cp-car { --cp-h: clamp(170px, calc(88dvh - 440px - var(--cp-tabs) - var(--cp-sel)), 52vh); }
-.cp-pr .cp-frame:not(.cp-trans) { background: #000000; }
 .cp-sheet .sheet-head .iconbtn { width: 44px; height: 44px; }
 .rec-share:focus-visible, .sum-pr button:focus-visible, .cp-prs button:focus-visible, .cp-sheet .opc-fila button:focus-visible { outline: 2px solid var(--brand-yellow); outline-offset: 2px; }
 

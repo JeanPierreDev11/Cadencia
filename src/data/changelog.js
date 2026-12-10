@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.20', fecha: '2026-12-10',
+    es: ['Compartir, estilo sticker: «Sticker entreno» y «Sticker PR» salen sin fondo para pegarlos encima de tu Story (tinta blanca, negra o amarilla), y la «Tarjeta 9:16» trae tu cuerpo trabajado, la nota del Coach AI y tus mejores ejercicios. Míralos sobre tu foto antes de compartir, oculta los kilos si quieres y pulsa «Copiar sticker» para pegarlo directo en Instagram.'],
+    fr: ["Partage façon sticker : « Sticker séance » et « Sticker PR » sortent sans fond pour les coller sur ta Story (encre blanche, noire ou jaune), et la « Carte 9:16 » montre ton corps travaillé, la note du Coach AI et tes meilleurs exercices. Vois-les sur ta photo avant de partager, masque les kilos si tu veux et appuie sur « Copier le sticker » pour le coller directement sur Instagram."],
+  },
+  {
     v: '2.19', fecha: '2026-12-09',
     es: ['Nuevas imágenes para compartir tu entreno: logo de Cadencia en grande, mapa muscular con el cuerpo 3D iluminado según lo que trabajaste, plantilla del Coach AI e insignia dorada en tus récords. Elige formato (Story, Post o Cuadrado), fondo (Obsidian, tu foto o sticker transparente en blanco, negro o amarillo) y oculta el volumen o la nota del Coach. Comparte, copia el sticker o guarda la imagen en alta resolución.'],
     fr: ["Nouvelles images pour partager ta séance : grand logo Cadencia, carte musculaire avec le corps 3D éclairé selon ce que tu as travaillé, modèle Coach AI et badge doré pour tes records. Choisis le format (Story, Post ou Carré), le fond (Obsidian, ta photo ou sticker transparent en blanc, noir ou jaune) et masque le volume ou la note du Coach. Partage, copie le sticker ou enregistre l'image en haute résolution."],
