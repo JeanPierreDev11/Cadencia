@@ -47,6 +47,18 @@ service cloud.firestore {
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000;
     }
 
+    // Errores de la app sin capturar (js/app.js → erroresDiscord avisa en Discord). Solo crear, con tu uid y fecha del servidor; nadie los lee desde la app.
+    match /errores/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid', 'mensaje', 'pila', 'fuente', 'url', 'ua', 'fecha'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.mensaje is string && request.resource.data.mensaje.size() <= 500
+        && request.resource.data.pila is string && request.resource.data.pila.size() <= 2000
+        && request.resource.data.fuente is string && request.resource.data.fuente.size() <= 300
+        && request.resource.data.url is string && request.resource.data.url.size() <= 200
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.fecha == request.time;
+    }
+
     // Feedback: mensaje libre (Perfil) y cuestionario opcional post-entreno de la beta. Solo crear con sesión y con tu propio uid;
     // nadie lo lee, cambia ni borra desde la app (se ve en la consola de Firebase). La fecha la pone siempre el servidor.
     //  (a) Mensaje libre (sin «tipo»): texto de 1 a 1000 caracteres y nota opcional de 1 a 5.

@@ -204,6 +204,8 @@ async function firebaseBackend(config) {
     },
     async addFeatureRequest(uid, email, texto) { await F.addDoc(F.collection(db, 'feature_requests'), { uid, email: email || '', texto, creado: F.serverTimestamp() }); },
     // Sugerencia o fallo (colección «feedback»: solo se crea desde la app; se lee en la consola de Firebase). puntuacion = 1-5 o null.
+    // Error sin capturar → colección «errores» (la function erroresDiscord avisa en Discord). Sin sesión no se guarda.
+    async reportarError({ mensaje, pila, fuente }) { const u = auth.currentUser; if (!u) return; await F.addDoc(F.collection(db, 'errores'), { uid: u.uid, mensaje, pila, fuente, url: location.pathname.slice(0, 200), ua: navigator.userAgent.slice(0, 300), fecha: F.serverTimestamp() }); },
     async enviarFeedback(uid, email, mensaje, puntuacion) { await F.addDoc(F.collection(db, 'feedback'), { uid, email: email || '', mensaje, puntuacion: puntuacion || null, fecha: F.serverTimestamp() }); },
     // Cuestionario post-entreno de la beta (misma colección «feedback», tipo 'post_entreno'): respuestas = {interfaz, comodidad, ia, registro, volver} con true/false/null; explicaciones = solo las escritas (≤ 200 caracteres).
     async enviarPostEntreno(uid, respuestas, explicaciones) { await F.addDoc(F.collection(db, 'feedback'), { tipo: 'post_entreno', uid, respuestas, explicaciones, fecha: F.serverTimestamp() }); },
@@ -393,6 +395,7 @@ function localBackend() {
       return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(err('local/foto')); r.readAsDataURL(blob); });
     },
     async addFeatureRequest(uid, email, texto) { const s = read(); (s.requests = s.requests || []).push({ uid, email, texto, creado: Date.now() }); write(s); },
+    async reportarError() {},
     async enviarFeedback(uid, email, mensaje, puntuacion) { const s = read(); (s.feedback = s.feedback || []).push({ uid, email: email || '', mensaje, puntuacion: puntuacion || null, fecha: Date.now() }); write(s); },
     async enviarPostEntreno(uid, respuestas, explicaciones) { const s = read(); (s.feedback = s.feedback || []).push({ tipo: 'post_entreno', uid, respuestas, explicaciones, fecha: Date.now() }); write(s); },
     async shareRutina(uid, rut) {

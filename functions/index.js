@@ -374,7 +374,7 @@ exports.ia = onCall({ secrets: [CLAVE, GEMINI_CLAVE], timeoutSeconds: 90, memory
     const devuelta = await devolverCupo(uid, dia, 'n', campoG, libre ? { plato: FieldValue.increment(-1) } : null);
     if (devuelta && libre) await miRef.set({ ultimoEscaneo: FieldValue.delete() }, { merge: true }).catch(() => {});
     if (e instanceof HttpsError) throw e;
-    console.error('IA', modo, e && e.status, e && e.message);
+    console.error('IA', modo, e && e.status, e && e.message); await registrarError(`ia ${modo}`, e, uid);
     throw new HttpsError('unavailable', 'La IA no ha respondido. Prueba otra vez en un momento.');
   }
 });
@@ -649,7 +649,7 @@ exports.coach = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory: '2
     } catch (e) {
       await devolverCupo(uid, dia, 'coach', 'coach'); // si falla, la consulta no cuenta (con tope diario de devoluciones)
       if (e instanceof HttpsError) throw e;
-      console.error('Coach AI', e && e.status, e && e.message, e && e.stack);
+      console.error('Coach AI', e && e.status, e && e.message, e && e.stack); await registrarError('coach', e, uid);
       // details = qué ha pasado de verdad (HTTP de Google o motivo); la app lo enseña como código discreto y lo imprime en consola.
       const st = e && e.status, http = Number.isInteger(st) ? st : null, motivo = typeof st === 'string' ? st : (http ? null : 'interno');
       const msg = [429, 500, 502, 503, 504].includes(http) ? 'El Coach AI está saturado ahora mismo. Prueba otra vez en un minuto.'
@@ -972,7 +972,7 @@ exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory
   } catch (e) {
     await devolverCupo(uid, dia, 'chat', 'chat');
     if (e instanceof HttpsError) throw e;
-    console.error('Coach chat', e && e.status, e && e.message);
+    console.error('Coach chat', e && e.status, e && e.message); await registrarError('coachChat', e, uid);
     const st = e && e.status, http = Number.isInteger(st) ? st : null, motivo = typeof st === 'string' ? st : (http ? null : 'interno');
     throw new HttpsError('unavailable', [429, 500, 502, 503, 504].includes(http) ? 'Cadencia Coach está saturado ahora mismo. Prueba otra vez en un minuto (este mensaje no se ha descontado).' : 'Cadencia Coach no ha respondido. Prueba otra vez (este mensaje no se ha descontado).', { codigo: 'chat-fallo', http, motivo });
   }
@@ -1464,6 +1464,45 @@ exports.feedbackDiscord = onDocumentCreated({ document: 'feedback/{id}', secrets
     else console.error(`[discord] feedback ${id}: no se pudo enviar (${r.motivo}); el feedback sigue guardado en Firestore`);
   } catch (e) {
     console.error(`[discord] feedback ${id}: error inesperado (${String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[url]')}); el feedback sigue guardado en Firestore`);
+  }
+});
+
+// Errores → canal privado de Discord. Llegan a `errores` desde la app (errores sin capturar, js/app.js) y desde aquí (fallos de IA, registrarError).
+// Anti-spam: el mismo mensaje avisa una vez al día (el resto solo suma en erroresDia/{hash}) y como mucho LIMITE_ERRORES_DIA avisos distintos al día.
+const DISCORD_ERRORES = defineSecret('DISCORD_ERRORES_WEBHOOK_URL');
+const LIMITE_ERRORES_DIA = 50;
+async function registrarError(origen, e, uid) {
+  try { await db.collection('errores').add({ origen, uid: uid || null, mensaje: String((e && e.message) || e).slice(0, 500), http: (e && e.status) || null, fecha: FieldValue.serverTimestamp() }); }
+  catch (x) { console.warn('[errores] no se pudo guardar', x && x.message); }
+}
+exports.erroresDiscord = onDocumentCreated({ document: 'errores/{id}', secrets: [DISCORD_ERRORES], memory: '256MiB', timeoutSeconds: 60, retry: false }, async (event) => {
+  try {
+    const d = (event.data && event.data.data()) || {};
+    const dia = hoyMadrid(), origen = d.origen || 'app';
+    const ref = db.doc(`erroresDia/${require('crypto').createHash('sha1').update(`${dia}|${origen}|${d.mensaje}`).digest('hex')}`), totRef = db.doc(`erroresDia/total_${dia}`);
+    const avisar = await db.runTransaction(async (tx) => {
+      const [s, t] = await Promise.all([tx.get(ref), tx.get(totRef)]);
+      const tot = (t.exists && t.data().n) || 0;
+      tx.set(ref, { dia, n: FieldValue.increment(1) }, { merge: true });
+      if (s.exists || tot >= LIMITE_ERRORES_DIA) return false;
+      tx.set(totRef, { dia, n: tot + 1 }, { merge: true });
+      return true;
+    });
+    if (!avisar) return;
+    const cod = (s, n) => '```\n' + String(s || '—').replace(/```/g, "'''").slice(0, n) + '\n```';
+    const fields = [
+      { name: 'Origen', value: origen, inline: true },
+      { name: 'Usuario', value: d.uid ? String(d.uid).slice(0, 8) : '—', inline: true },
+      ...(d.http ? [{ name: 'HTTP', value: String(d.http), inline: true }] : []),
+      ...(d.url ? [{ name: 'Página', value: String(d.url).slice(0, 200), inline: true }] : []),
+      ...(d.fuente ? [{ name: 'Dónde', value: String(d.fuente).slice(0, 300) }] : []),
+      ...(d.pila ? [{ name: 'Pila', value: cod(String(d.pila).split('\n').slice(0, 6).join('\n'), 900) }] : []),
+      ...(d.ua ? [{ name: 'Navegador', value: String(d.ua).slice(0, 300) }] : []),
+    ];
+    const r = await DISCORD.enviar(DISCORD_ERRORES.value(), { allowed_mentions: { parse: [] }, embeds: [{ title: '🔴 Error en Cadencia', color: 0xEF4444, description: cod(d.mensaje, 1500), fields, timestamp: new Date().toISOString() }] });
+    if (!r.ok) console.warn(`[errores] ${event.params.id}: no se envió a Discord (${r.motivo})`);
+  } catch (e) {
+    console.error('[errores] fallo inesperado', e && e.message);
   }
 });
 

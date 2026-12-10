@@ -2131,6 +2131,16 @@ root.addEventListener('submit', async (e) => {
     root.innerHTML = `<div class="screen" style="justify-content:center;gap:16px"><h1 class="ob-title">Sin conexión</h1><p class="ob-sub">Hace falta internet la primera vez que abres la app.</p><button class="btn block" onclick="location.reload()">Volver a intentar</button></div>`;
     return;
   }
+  // Errores sin capturar → Discord (vía «errores»). Cada mensaje una vez por sesión y como mucho 10 por sesión.
+  const errVistos = new Set();
+  const reportar = (mensaje, pila, fuente) => {
+    const m = String(mensaje || 'Error').slice(0, 500);
+    if (/^Script error\.?$|ResizeObserver loop/.test(m) || errVistos.has(m) || errVistos.size >= 10) return; // ruido de extensiones y del navegador
+    errVistos.add(m);
+    api.reportarError({ mensaje: m, pila: String(pila || '').slice(0, 2000), fuente: String(fuente || '').slice(0, 300) }).catch(() => {});
+  };
+  addEventListener('error', (e) => reportar(e.message, e.error && e.error.stack, `${e.filename || ''}:${e.lineno || 0}:${e.colno || 0}`));
+  addEventListener('unhandledrejection', (e) => { const r = e.reason; reportar((r && r.message) || String(r), r && r.stack, 'promesa sin capturar'); });
   st.view = 'auth';
   // Vuelta de «Continuar con Google» por redirección (iOS / PWA): se resuelve ANTES de escuchar la sesión, para no enseñar el acceso.
   const pend = lsGet(GOOGLE_PEND);
