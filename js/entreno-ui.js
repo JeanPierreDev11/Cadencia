@@ -248,7 +248,8 @@ function homeTraining() {
 /* ---------- pestaña Entreno ---------- */
 function viewEntreno() {
   if (!rutinaOf()) {
-    return `<header class="hello">${ctx.avatarHTML()}<div><h1>Entreno</h1></div></header>${ctx.stravaBtn ? ctx.stravaBtn() : ''}<div class="wk-empty"><button type="button" class="addbig" data-act="rw-start"><span class="addbig-c">${I.plusBig}</span><span>Añadir rutina</span></button><button type="button" class="btn ghost" data-act="rut-imp">Importar rutina con un código</button></div>`;
+    const hist = st.workouts.length ? `<div class="hello-ico"><button type="button" class="iconbtn hist-btn" data-act="wk-hist" aria-label="Historial de entrenos">${I.clock}</button>${ctx.gearHTML()}</div>` : ''; // sin rutina también se puede ver y borrar lo guardado
+    return `<header class="hello${hist ? ' hello-gear' : ''}">${ctx.avatarHTML()}<div><h1>Entreno</h1></div>${hist}</header>${ctx.stravaBtn ? ctx.stravaBtn() : ''}<div class="wk-empty"><button type="button" class="addbig" data-act="rw-start"><span class="addbig-c">${I.plusBig}</span><span>Añadir rutina</span></button><button type="button" class="btn ghost" data-act="rut-imp">Importar rutina con un código</button></div>`;
   }
   const sub = ['semana', 'rutina', 'objetivos', 'records'].includes(st.wkTab) ? st.wkTab : 'semana';
   const mon = sub === 'semana' ? semVista() : E.mondayOf(todayISO()), sun = E.addDays(mon, 6);
@@ -674,7 +675,7 @@ function wkHistSheetHTML() {
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Historial de entrenos">
       <div class="sheet-grab"></div>
       <div class="sheet-head"><button type="button" class="iconbtn" data-act="wk-hist-close" aria-label="Cerrar">${I.back}</button><h2>Historial de entrenos</h2>
-        ${ws.length ? `<button type="button" class="link" data-act="wk-mod">${mod ? 'Listo' : 'Modificar'}</button>` : '<span style="width:36px"></span>'}</div>
+        ${ws.length ? `<button type="button" class="link" data-act="wk-mod">${mod ? 'Listo' : 'Editar o borrar'}</button>` : '<span style="width:36px"></span>'}</div>
       <div class="sheet-list">${body}</div>
     </div>`;
 }
@@ -2381,6 +2382,7 @@ function viewLive() {
     <button type="button" class="btn block" data-act="live-lib">${I.plus} Añadir ejercicios</button>
     ${L.msg ? `<div class="msg" role="alert" id="live-msg">${esc(L.msg)}</div>` : ''}
     <button type="button" class="link center" data-act="live-discard">${L.edit ? 'Cancelar edición' : 'Descartar entrenamiento'}</button>
+    ${L.edit ? `<button type="button" class="link center bad" data-act="wk-del-ask" data-v="${esc(L.edit)}">Eliminar entrenamiento</button>` : ''}
     ${plano ? '' : restHTML()}
     ${kp}
   </div>${otraHoja() ? '' : tipoSheetHTML() + menuSheetHTML() + coachSheetHTML()}`;
@@ -2738,21 +2740,27 @@ async function rutNuevosAplicar() {
   } catch (e) { R.busy = false; R.msg = `No se ha podido guardar en tu rutina: ${errorText(e)}`; render(); }
 }
 
+// Candado síncrono (no se guarda en localStorage): un doble toque o un reintento con la petición aún en curso no envía otra.
+let liveGuardando = false;
+const nuevoIdEntreno = () => 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 async function liveFinish() {
   const L = st.live, f = st.liveFin, r = liveRecoger();
-  if (!r || !f) return;
+  if (!r || !f || liveGuardando) return;
   const { ejs, nSets } = r;
   const fail = (m) => { st.liveFin = null; L.msg = m; render(); toast(m); };
   const hh = String(f.h).trim() === '' ? 0 : Number(f.h), mm = String(f.m).trim() === '' ? 0 : Number(f.m);
   const min = Math.round(hh * 60 + mm);
   if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || mm < 0 || mm > 59 || !(min >= 1 && min <= 600)) { f.msg = 'Escribe una duración entre 1 minuto y 10 horas (minutos de 0 a 59).'; return render(); }
   st.liveFin = null;
+  // Id fijo de la sesión, guardado con el borrador: si la red falla y se reintenta, se sobrescribe el mismo documento y nunca hay duplicados.
+  if (!L.edit && !L.sid) { L.sid = nuevoIdEntreno(); liveSave(); }
   // Al editar se sobrescribe el mismo documento (mismo id) conservando el resto de sus datos.
-  const o = { ...(L.edit ? L.orig : {}), id: L.edit || 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: L.fecha, tipo: 'gym', nombre: L.nombre.trim().slice(0, 60), min, esf: L.edit ? L.orig.esf || 2 : 2, ejercicios: ejs };
+  const o = { ...(L.edit ? L.orig : {}), id: L.edit || L.sid, fecha: L.fecha, tipo: 'gym', nombre: L.nombre.trim().slice(0, 60), min, esf: L.edit ? L.orig.esf || 2 : 2, ejercicios: ejs };
   o.kcal = E.estimateKcal(o, currentKg());
   if (L.plan && !L.edit) o.ses = { rid: L.plan.rid || null, d: L.plan.d }; // (88) qué sesión de la rutina era: decide la siguiente
   if (L.edit) AI_CAMPOS.forEach((k) => delete o[k]); // si cambian las series, el análisis guardado ya no vale
   toast('Guardando…');
+  liveGuardando = true;
   try {
     const resto = L.edit ? st.workouts.filter((w) => w.id !== L.edit) : st.workouts;
     const before = E.records(resto), after = E.records([...resto, o]);
@@ -2779,6 +2787,7 @@ async function liveFinish() {
     render(); window.scrollTo(0, 0);
     toast(editado ? 'Entreno actualizado' : record || prs.length ? '¡Nuevo récord personal!' : nSets ? `Entrenamiento guardado · ${nSets} ${nSets === 1 ? 'serie' : 'series'}` : 'Entrenamiento guardado');
   } catch (e) { fail(`No se ha podido guardar: ${errorText(e)}`); }
+  finally { liveGuardando = false; }
 }
 
 /* ---------- registro de bici, cardio y otros ---------- */
@@ -2857,11 +2866,13 @@ function viewWkForm() {
 
 async function wkSave() {
   const w = st.wk;
+  if (!w || w.saving) return; // doble toque
   const fail = (m) => { w.msg = m; render(); };
   const min = num(w.min);
   if (!(min >= 5 && min <= 1440)) return fail('Escribe la duración en minutos, entre 5 y 1440.');
   if (!w.fecha || w.fecha > todayISO()) return fail('Elige una fecha de hoy o anterior.');
-  const o = { ...(w.orig || {}), id: w.id || 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: w.fecha, tipo: w.tipo, min: Math.round(min), esf: w.esf };
+  if (!w.id && !w.nid) w.nid = nuevoIdEntreno(); // mismo id en cada reintento
+  const o = { ...(w.orig || {}), id: w.id || w.nid, fecha: w.fecha, tipo: w.tipo, min: Math.round(min), esf: w.esf };
   if (!w.nombre.trim()) delete o.nombre;
   if (w.nombre.trim()) o.nombre = w.nombre.trim().slice(0, 60);
   if (w.ses && !w.id) o.ses = w.ses;
@@ -3234,7 +3245,7 @@ root.addEventListener('click', async (e) => {
       return render();
     }
     if (act === 'live-uni') { Lv.ex[Number(v)].uni = b.dataset.u === '1'; st.kp = null; liveSave(); return render(); }
-    if (act === 'live-fin') { st.rest = null; st.notaEd = st.descSel = st.kp = null; return liveAbrirFin(); }
+    if (act === 'live-fin') { if (liveGuardando) return; st.rest = null; st.notaEd = st.descSel = st.kp = null; return liveAbrirFin(); }
     if (act === 'live-discard') {
       if (!window.confirm(Lv.edit ? '¿Salir sin guardar los cambios?' : '¿Descartar este entrenamiento? Se perderán las series apuntadas.')) return;
       st.live = null; st.liveMin = false; st.rest = null; st.notaEd = st.descSel = null; liveSave(); render(); toast(Lv.edit ? 'Edición cancelada' : 'Entrenamiento descartado'); return;
@@ -3338,6 +3349,7 @@ root.addEventListener('click', async (e) => {
   else if (act === 'wk-del-no') { st.wkDel = null; render(); }
   else if (act === 'wk-del-yes') {
     const id = st.wkDel; st.wkDel = null;
+    if (st.live && st.live.edit === id) { st.live = null; st.liveMin = false; liveSave(); } // se borraba desde su edición
     try { await api.deleteWorkout(st.user.uid, id); st.workouts = await api.listWorkouts(st.user.uid); if (!st.workouts.length) st.wkMod = false; render(); toast('Entreno borrado'); } catch (err) { toast(errorText(err)); }
   }
   else if (act === 'wk-tipo' && w) {

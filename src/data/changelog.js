@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.19', fecha: '2026-12-10',
+    es: ['Arreglado: con mala cobertura o al tocar varias veces «Guardar entreno» ya no se crean entrenos duplicados.', 'Para borrar un entreno: Historial (reloj de Entreno, ahora también sin rutina) → «Editar o borrar», o «Eliminar entrenamiento» al editarlo. Récords y racha se recalculan solos.'],
+    fr: ["Corrigé : avec une mauvaise couverture ou en appuyant plusieurs fois sur « Enregistrer la séance », plus aucune séance en double.", "Pour supprimer une séance : Historique (horloge de Séance, désormais aussi sans programme) → « Modifier ou supprimer », ou « Supprimer la séance » en la modifiant. Records et série se recalculent tout seuls."],
+  },
+  {
     v: '2.21', fecha: '2026-12-10',
     es: ['Compartir entreno, más rápido: desliza entre 5 estilos (resumen con mapa muscular, récord, tarjeta 9:16, lista de ejercicios y nota del Coach AI) o toca las bolitas. Elige el color del texto y pulsa «Compartir» para mandarlo a Instagram, WhatsApp, TikTok o cualquier app, «Copiar sticker» para pegarlo en tu Story o «Guardar en carrete».'],
     fr: ["Partage de séance plus rapide : fais défiler 5 styles (résumé avec carte musculaire, record, carte 9:16, liste d'exercices et note du Coach AI) ou touche les points. Choisis la couleur du texte et appuie sur « Partager » pour l'envoyer sur Instagram, WhatsApp, TikTok ou n'importe quelle app, « Copier le sticker » pour le coller dans ta Story ou « Enregistrer dans la pellicule »."],

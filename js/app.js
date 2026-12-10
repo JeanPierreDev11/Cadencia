@@ -868,7 +868,7 @@ function viewMain() {
   const tab = M.tabActual(), tabs = M.tabs();
   const body = tab === 'perfil' ? viewPerfil() : tab === 'entreno' ? viewEntreno() : tab === 'inicio' ? viewInicio() : M.view(tab);
   // El engranaje va DENTRO de la cabecera (junto al reloj del historial) en Inicio, Forma física y Entreno con rutina; en el resto, flotante.
-  const gearEnCabecera = tab === 'inicio' || tab === 'progreso' || (tab === 'entreno' && !!rutinaOf());
+  const gearEnCabecera = tab === 'inicio' || tab === 'progreso' || (tab === 'entreno' && (!!rutinaOf() || st.workouts.length > 0)); // sin rutina pero con entrenos, la cabecera de Entreno lleva reloj + engranaje
   return `${gearEnCabecera ? '' : gearHTML()}<main class="main ${st.live ? 'has-live' : ''}">${body}</main>${st.live ? liveBarHTML() : ''}${sheet}
   ${tab === 'perfil' ? '' : `<div class="tabbar"><nav aria-label="Secciones" class="n${tabs.length + 1} con-plus"><i class="tab-ind" aria-hidden="true"></i>${tabBtns(tabs, tab)}</nav></div>`}`; // (90) Perfil sin barra inferior
 }

@@ -3417,3 +3417,5 @@ body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 /* Avisos periódicos (js/avisos.js): insignia sutil del aviso de Ko-fi */
 .aviso-sheet .pw { padding: 8px 16px 16px; } /* .pw deja 4 px a los lados; el safe-area ya lo pone .sheet */
 .aviso-ic { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 8px; border: 1px solid var(--brand-yellow); border-radius: var(--r-sm); color: var(--brand-yellow); }
+.link.center.bad { color: var(--bad); min-height: 44px; } /* «Eliminar entrenamiento» al editar un entreno guardado */
+.wrow .iconbtn { width: 44px; height: 44px; flex: none; } /* editar / borrar en el historial: zona táctil de iOS */
