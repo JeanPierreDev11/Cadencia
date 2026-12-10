@@ -846,7 +846,7 @@ const W = crearEntreno({ st, root, get api() { return api; }, render, get M() { 
 const { exViewHTML, progSheetHTML, rutinaOf, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, regSheetHTML, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, dia7SheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, resumenSheetHTML, compartirSheetHTML, pintarCompartir, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, finSheetHTML, cicloSheetHTML, plusSheetHTML, coachSheetHTML } = W;
 const M = crearSecciones({
   st, get api() { return api; }, render, toast, esc, num, nf, todayISO, fmtDate, lsGet, lsSet, I, E, errorText,
-  currentKg: () => currentKg(), rutinaOf: () => rutinaOf(), viewPeso: (sub) => viewPeso(sub), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML(),
+  currentKg: () => currentKg(), rutinaOf: () => rutinaOf(), viewPeso: (sub) => viewPeso(sub), cuerpoRangoHTML: (R) => W.cuerpoRangoHTML(R), gearHTML: () => gearHTML(), avatarHTML: () => avatarBtnHTML(),
 });
 
 const S = crearStrava({ st, get api() { return api; }, render, toast, esc, E, currentKg: () => currentKg(), todayISO, fmtDate, lsGet, lsSet, errorText });

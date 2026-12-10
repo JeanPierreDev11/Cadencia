@@ -1,94 +1,136 @@
-// Rangos y simetría muscular: fuerza relativa (1RM estimado / peso corporal) por grupo muscular, nota de 0 a 100,
-// rango global (7 niveles) y % de simetría. Solo cálculos: sin pantalla. Prueba: node scripts/prueba-rangos.mjs
+// Rangos y simetría muscular. Solo cálculos: sin pantalla. Prueba: node scripts/prueba-rangos.mjs
+// Fuerza relativa con escalado alométrico (1RM / peso^0,67): así un ligero y un pesado compiten en igualdad.
+// Cada grupo tiene un levantamiento de referencia con sus marcas (kg de 1RM) para un hombre de 80 kg en cada frontera de rango;
+// la nota (0-100) se interpola entre ellas. Mujeres: mismas notas con menos kilos (coeficiente por tren superior/inferior).
 import { ejercicio, trabajo, ladosSerie, cargaDe, exCardio } from '../../js/entreno.js';
 
-// elite = 1RM / peso corporal que vale 100 puntos (hombre, levantamiento libre de referencia de cada grupo).
+const PESO_REF = 80, ALOMETRIA = 0.67;
+// Notas de cada frontera: 0 · Bronce 15 · Plata 30 · Oro 45 · Platino 60 · Diamante 75 · Apex 90 · techo 100
+const NOTAS = [0, 15, 30, 45, 60, 75, 90, 100];
 export const GRUPOS = [
-  { id: 'pecho', n: 'Pecho', m: ['pecho'], elite: 1.8 },
-  { id: 'espalda', n: 'Espalda', m: ['espalda'], elite: 1.7 },
-  { id: 'hombros', n: 'Hombros', m: ['hombro'], elite: 1.15 },
-  { id: 'brazos', n: 'Brazos', m: ['biceps', 'triceps'], elite: 1.0 },
-  { id: 'cuadriceps', n: 'Cuádriceps', m: ['cuadriceps'], elite: 2.5 },
-  { id: 'femoral', n: 'Femoral/Glúteo', m: ['femoral', 'gluteo'], elite: 2.9 },
+  // Press banca 80 kg: 70 Plata · 100 Oro · 130 Platino · 155 Diamante · 180 Apex
+  { id: 'pecho', n: 'Pecho', m: ['pecho'], ref: 'Press banca', kg: [0, 45, 70, 100, 130, 155, 180, 200], mujer: 0.6, mus: ['ch'] },
+  { id: 'espalda', n: 'Espalda', m: ['espalda'], ref: 'Remo con barra', kg: [0, 40, 62, 88, 115, 138, 160, 178], mujer: 0.62, mus: ['la', 'mb', 'lb', 'tp'] },
+  { id: 'hombros', n: 'Hombros', m: ['hombro'], ref: 'Press militar', kg: [0, 28, 43, 62, 80, 96, 112, 124], mujer: 0.6, mus: ['sh'] },
+  { id: 'brazos', n: 'Brazos', m: ['biceps', 'triceps'], ref: 'Curl con barra', kg: [0, 22, 35, 50, 65, 78, 90, 100], mujer: 0.6, mus: ['bi', 'tr', 'fo'] },
+  { id: 'cuadriceps', n: 'Cuádriceps', m: ['cuadriceps'], ref: 'Sentadilla con barra', kg: [0, 60, 90, 130, 170, 200, 235, 260], mujer: 0.72, mus: ['qu', 'ad'] },
+  { id: 'femoral', n: 'Femoral/Glúteo', m: ['femoral', 'gluteo'], ref: 'Peso muerto convencional', kg: [0, 70, 105, 150, 195, 230, 270, 300], mujer: 0.72, mus: ['ha', 'gl'] },
 ];
-// Mujeres: la misma nota con menos fuerza relativa (más diferencia en tren superior).
-const MUJER = { pecho: 0.62, espalda: 0.66, hombros: 0.62, brazos: 0.62, cuadriceps: 0.75, femoral: 0.78 };
 
 export const RANGOS = [
-  { id: 'hierro', n: 'Hierro', min: 0, color: '#8A8F98' },
-  { id: 'bronce', n: 'Bronce', min: 15, color: '#C27C4E' },
-  { id: 'plata', n: 'Plata', min: 30, color: '#C9CED6' },
-  { id: 'oro', n: 'Oro', min: 45, color: '#D9A441' },
-  { id: 'platino', n: 'Platino', min: 60, color: '#7FD1C7' },
-  { id: 'diamante', n: 'Diamante', min: 75, color: '#8AB4FF' },
-  { id: 'apex', n: 'Cadencia Apex', min: 90, color: '#F2C116' },
+  { id: 'hierro', n: 'Hierro', min: 0, color: '#52525B' },
+  { id: 'bronce', n: 'Bronce', min: 15, color: '#CD7F32' },
+  { id: 'plata', n: 'Plata', min: 30, color: '#CBD5E1' },
+  { id: 'oro', n: 'Oro', min: 45, color: '#F2C116' },
+  { id: 'platino', n: 'Platino', min: 60, color: '#E2E8F0' },
+  { id: 'diamante', n: 'Diamante', min: 75, color: '#38BDF8' },
+  { id: 'apex', n: 'Cadencia Apex', min: 90, color: '#FF3B30', halo: '#F2C116' },
 ];
 export const rangoDe = (score) => { let i = 0; while (i + 1 < RANGOS.length && score >= RANGOS[i + 1].min) i++; return i; };
+const DIV = ['III', 'II', 'I'], ANCHO_DIV = 5;
+// Rango con división (III → II → I dentro de cada rango; Apex es único) y progreso hacia el siguiente escalón.
+export function nivelDe(score) {
+  const i = rangoDe(score), r = RANGOS[i];
+  if (r.id === 'apex') return { rango: r, div: '', nombre: r.n, pct: 100, sig: null, faltan: 0 };
+  const d = Math.min(2, Math.floor((score - r.min) / ANCHO_DIV)), desde = r.min + d * ANCHO_DIV, hasta = desde + ANCHO_DIV;
+  const sig = d < 2 ? `${r.n} ${DIV[d + 1]}` : RANGOS[i + 1].id === 'apex' ? RANGOS[i + 1].n : `${RANGOS[i + 1].n} III`;
+  return { rango: r, div: DIV[d], nombre: `${r.n} ${DIV[d]}`, pct: Math.max(0, Math.min(100, Math.round((100 * (score - desde)) / ANCHO_DIV))), sig, sigMin: hasta, faltan: Math.max(0.1, Math.round((hasta - score) * 10) / 10) };
+}
 
-// Lo que pesa una máquina o una polea no equivale a un peso libre; la prensa y el hip thrust mueven mucho más que una sentadilla o un peso muerto.
+// Conversión de cada ejercicio a su levantamiento de referencia. Libres compuestos 1,0; máquinas y poleas 0,75 y aislamiento 0,6,
+// y esos dos con techo de nota (TECHO) para que una máquina no lleve a Diamante.
+const COMPUESTOS = new Set(['empuje_h', 'empuje_v', 'tiron_h', 'tiron_v', 'rodilla', 'unilateral', 'bisagra', 'gluteo', 'biceps', 'triceps']);
 const FACTOR_EQ = { barra: 1, barraz: 1, multipower: 0.9, mancuernas: 1.15, kettlebell: 1.15, maquina: 0.75, polea: 0.75, otro: 0.8 };
-const AJUSTE = [[/prensa/i, 0.45], [/hip thrust|puente de gl/i, 0.7], [/b[uú]lgara|zancada|split|a una pierna|step/i, 1.5]];
-// Peso corporal: parte del cuerpo que se levanta (dominadas y fondos ~90 %; flexiones ~65 %).
-const fraccionCuerpo = (n) => (/dominad|fondos|chin|muscle/i.test(n) ? 0.9 : 0.65);
+const AJUSTE = [[/prensa/i, 0.45], [/hip thrust|puente de gl/i, 0.72], [/b[uú]lgara|zancada|split|a una pierna|step/i, 1.5], [/rumano/i, 1.1],
+  [/dominad|chin/i, 0.72], [/fondos en paralelas/i, 0.78], [/flexiones/i, 0.7], [/fondos en banco/i, 0.55], [/frontal/i, 1.2]];
+export const TECHO = 74;
+const fraccionCuerpo = (n) => (/flexiones|fondos en banco/i.test(n) ? 0.65 : 1); // dominadas y fondos: todo el cuerpo
+export const e1rm = (kg, reps) => (kg > 0 && reps >= 1 ? kg * (1 + Math.min(reps, 20) / 30) : 0); // Epley, hasta 20 reps (calistenia)
 
-// 1RM estimado (Epley). Admite hasta 20 reps para que cuenten las series de calistenia.
-export const e1rm = (kg, reps) => (kg > 0 && reps >= 1 ? kg * (1 + Math.min(reps, 20) / 30) : 0);
+// Nota (0-100) de un 1RM equivalente en kg del levantamiento de referencia, ya escalado a 80 kg y a hombre.
+function notaDe(kgRef, g) {
+  const a = g.kg;
+  if (kgRef >= a[a.length - 1]) return 100;
+  let i = 1; while (kgRef > a[i]) i++;
+  return NOTAS[i - 1] + ((NOTAS[i] - NOTAS[i - 1]) * (kgRef - a[i - 1])) / (a[i] - a[i - 1]);
+}
+const kgDeNota = (nota, g) => { let i = 1; while (nota > NOTAS[i]) i++; return g.kg[i - 1] + ((g.kg[i] - g.kg[i - 1]) * (nota - NOTAS[i - 1])) / (NOTAS[i] - NOTAS[i - 1]); };
 
-// Mejor 1RM relativo de cada grupo. info = resolutor de ejercicios (por defecto el de la app).
-export function mejoresPorGrupo(ws, pesoKg, info = ejercicio) {
-  const out = {};
+// Mejor serie de cada grupo en cada entreno: [{ g, nota, fecha, ... }].
+function marcas(ws, pesoKg, mujer, info) {
+  const out = [];
   for (const w of ws || []) {
     if (w.tipo !== 'gym') continue;
+    const mejor = {};
     for (const e of w.ejercicios || []) {
       if (exCardio(e)) continue;
       const x = info(e.n); if (!x) continue;
       const g = GRUPOS.find((q) => q.m.includes(x.m)); if (!g || x.eq === 'banda') continue;
       const corporal = x.eq === 'corporal', fc = fraccionCuerpo(x.n);
-      const mult = (corporal ? 1 : FACTOR_EQ[x.eq] ?? 0.8) * (AJUSTE.find(([re]) => re.test(x.n)) || [0, 1])[1];
+      const libre = !['maquina', 'polea'].includes(x.eq), compuesto = COMPUESTOS.has(x.p);
+      const mult = (corporal ? 1 : FACTOR_EQ[x.eq] ?? 0.8) * (AJUSTE.find(([re]) => re.test(x.n)) || [0, 1])[1] * (compuesto ? 1 : 0.6);
+      const escala = Math.pow(pesoKg / PESO_REF, ALOMETRIA) * (mujer ? g.mujer : 1); // kg de referencia de esta persona = kg a 80 kg × escala
+      const dos = !corporal && (e.uni || cargaDe(e) === 'por_lado');
       for (const s of trabajo(e.series)) {
         const [I] = ladosSerie(s), reps = I.reps;
-        const carga = corporal ? pesoKg * fc + I.kg : I.kg * (e.uni || cargaDe(e) === 'por_lado' ? 2 : 1);
-        const v = e1rm(carga, reps) * mult / pesoKg;
-        if (v > 0 && (!out[g.id] || v > out[g.id].ratio)) out[g.id] = { ratio: v, ej: x.n, kg: I.kg, reps, fecha: w.fecha, mult, corporal, fc, porLado: !corporal && (e.uni || cargaDe(e) === 'por_lado') };
+        const carga = corporal ? pesoKg * fc + I.kg : I.kg * (dos ? 2 : 1);
+        const v = e1rm(carga, reps); if (!(v > 0)) continue;
+        let nota = notaDe((v * mult) / escala, g);
+        if (!libre || !compuesto) nota = Math.min(nota, TECHO);
+        if (!mejor[g.id] || nota > mejor[g.id].nota) mejor[g.id] = { g, nota, fecha: w.fecha, ej: x.n, kg: I.kg, reps, mult, escala, corporal, fc, dos, mancuerna: dos && !e.uni && ['mancuernas', 'kettlebell'].includes(x.eq), techo: !libre || !compuesto };
       }
     }
+    out.push(...Object.values(mejor));
   }
   return out;
 }
 
-// Qué hay que levantar a 5 reps (o cuántas reps con tu peso) para llegar a `ratio` con el mismo ejercicio.
-function objetivo(m, ratio, pesoKg) {
-  const e = (ratio * pesoKg) / m.mult; // 1RM necesario, en la carga «real» del ejercicio
+// Qué hay que levantar con ese ejercicio para llegar a la nota `meta`: kg a 5 reps (o reps con tu peso).
+function objetivo(m, meta, pesoKg) {
+  if (m.techo && meta > TECHO) return { libre: true };
+  const e = (kgDeNota(meta, m.g) * m.escala) / m.mult; // 1RM necesario en la carga real del ejercicio
   if (m.corporal) {
     const cuerpo = pesoKg * m.fc, lastre = e / (1 + 5 / 30) - cuerpo;
-    if (lastre <= 0) { const reps = Math.ceil(30 * (e / cuerpo - 1)); return { reps: Math.max(1, reps), kg: 0, corporal: true, alcanzable: reps <= 20 }; }
+    if (lastre <= 0) { const reps = Math.max(1, Math.ceil(30 * (e / cuerpo - 1))); return { reps, kg: 0, corporal: true, alcanzable: reps <= 20 }; }
     return { reps: 5, kg: Math.ceil(lastre / 2.5) * 2.5, corporal: true, alcanzable: true };
   }
-  const kg = e / (1 + 5 / 30) / (m.porLado ? 2 : 1);
-  return { reps: 5, kg: Math.ceil(kg / 2.5) * 2.5, porLado: m.porLado, alcanzable: true };
+  const kg = e / (1 + 5 / 30) / (m.dos ? 2 : 1);
+  return { reps: 5, kg: Math.ceil(kg / (m.dos ? 1 : 2.5)) * (m.dos ? 1 : 2.5), dos: m.dos, mancuerna: m.mancuerna, alcanzable: true };
 }
 
-const siguienteDe = (score) => {
-  const i = rangoDe(score), sig = RANGOS[i + 1];
-  if (!sig) return { rango: null, pct: 100, faltan: 0 };
-  return { rango: sig, pct: Math.round((100 * (score - RANGOS[i].min)) / (sig.min - RANGOS[i].min)), faltan: sig.min - score };
-};
+// Nota de un grupo: media ponderada (3-2-1) de sus 3 mejores sesiones de los últimos 60 días, con suelo del 85 % del récord.
+const VENTANA = 60, SUELO = 0.85;
+function notaGrupo(ms, hoy) {
+  if (!ms.length) return { nota: 0, mejor: null };
+  const desde = new Date(new Date(`${hoy}T12:00:00`) - VENTANA * 864e5).toISOString().slice(0, 10);
+  const todo = ms.reduce((a, b) => (b.nota > a.nota ? b : a));
+  const rec = ms.filter((m) => m.fecha >= desde).sort((a, b) => b.nota - a.nota).slice(0, 3), pesos = [3, 2, 1];
+  const media = rec.length ? rec.reduce((a, m, i) => a + m.nota * pesos[i], 0) / pesos.slice(0, rec.length).reduce((a, b) => a + b, 0) : 0;
+  const nota = Math.max(media, SUELO * todo.nota);
+  return { nota: Math.round(nota * 10) / 10, mejor: rec[0] || todo };
+}
 
 // perfil = { pesoKg, sexo }. Devuelve null si falta el peso corporal.
-export function calcularRango(ws, { pesoKg, sexo } = {}, info = ejercicio) {
+export function calcularRango(ws, { pesoKg, sexo } = {}, info = ejercicio, hoy = new Date().toISOString().slice(0, 10)) {
   pesoKg = Number(pesoKg);
   if (!(pesoKg > 0)) return null;
-  const mej = mejoresPorGrupo(ws, pesoKg, info), mujer = sexo === 'mujer';
+  const ms = marcas(ws, pesoKg, sexo === 'mujer', info);
   const grupos = GRUPOS.map((g) => {
-    const ref = g.elite * (mujer ? MUJER[g.id] : 1), m = mej[g.id] || null;
-    const score = m ? Math.min(100, Math.round((100 * m.ratio) / ref)) : 0;
-    const sig = siguienteDe(score);
-    return { id: g.id, n: g.n, score, rango: RANGOS[rangoDe(score)], mejor: m, siguiente: sig, meta: m && sig.rango ? objetivo(m, (sig.rango.min / 100) * ref, pesoKg) : null };
+    const { nota, mejor } = notaGrupo(ms.filter((m) => m.g === g), hoy), nv = nivelDe(nota);
+    return { id: g.id, n: g.n, mus: g.mus, score: nota, rango: nv.rango, nivel: nv, mejor, meta: mejor && nv.sig ? objetivo(mejor, nv.sigMin, pesoKg) : null };
   });
   const sc = grupos.map((g) => g.score), media = sc.reduce((a, b) => a + b, 0) / sc.length;
-  const global = Math.round(media);
+  const global = Math.round(media * 10) / 10, nv = nivelDe(global);
   const sd = Math.sqrt(sc.reduce((a, b) => a + (b - media) ** 2, 0) / sc.length);
   const simetria = media > 0 ? Math.round(100 * Math.max(0, 1 - sd / media)) : 0;
   const debil = media > 0 ? grupos.reduce((a, b) => (b.score < a.score ? b : a)) : null;
-  return { ok: grupos.some((g) => g.mejor), global, rango: RANGOS[rangoDe(global)], siguiente: siguienteDe(global), simetria, debil, grupos };
+  return { ok: grupos.some((g) => g.mejor), global, rango: nv.rango, nivel: nv, simetria, debil, grupos };
 }
+
+// Color de cada músculo del maniquí según el rango de su grupo: { clave: [color, opacidad] } (sin datos: hierro tenue).
+export function coloresRango(R) {
+  const o = {};
+  for (const g of (R && R.grupos) || []) for (const k of g.mus) o[k] = [g.rango.color, g.mejor ? 0.95 : 0.35];
+  return o;
+}
+export const grupoDeMusculo = (R, k) => ((R && R.grupos) || []).find((g) => g.mus.includes(k)) || null;

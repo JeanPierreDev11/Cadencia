@@ -10,6 +10,7 @@
 // Nunca se recorta con «…»: los textos largos bajan de tamaño o pasan a 2 líneas.
 import { esc, fmtDate, toast, I } from './util.js';
 import * as E from './entreno.js';
+import { coloresRango } from '../src/utils/strengthRanking.js';
 import { tr, locale } from '../src/i18n/index.js';
 
 /* ---------- constantes fáciles de editar ---------- */
@@ -161,6 +162,10 @@ function silueta(ctx, lado, x, y, s, d, t, K) {
 const figs = new Map(), figsOk = new Map(); // clave → Promise<Image|null> / Image|null ya resuelto
 function fig3D(sexo, inten, lado) {
   const cols = {}; for (const k of Object.keys(inten)) cols[k] = [AMARILLO, +inten[k].toFixed(2)];
+  return figCols(sexo, cols, lado);
+}
+// Cuerpo con colores por músculo ya hechos ({ clave: [color, opacidad] }): el del «Sticker rango» usa el color del rango de cada grupo.
+function figCols(sexo, cols, lado) {
   const k = `${sexo}|${lado}|${JSON.stringify(cols)}`;
   if (!figs.has(k)) {
     if (figs.size > 12) { figs.clear(); figsOk.clear(); }
@@ -173,6 +178,7 @@ function fig3D(sexo, inten, lado) {
   return { listo: figsOk.has(k), im: figsOk.get(k), p: figs.get(k) };
 }
 const figuras3D = (d, o) => [fig3D(o.sexo, d.inten, 'front'), fig3D(o.sexo, d.inten, 'back')];
+const figurasDe = (pl, dat, o) => (pl === 'sticker' || pl === 'tarjeta' ? figuras3D(dat, o) : pl === 'rango' ? ['front', 'back'].map((l) => figCols(o.sexo, coloresRango(dat), l)) : []);
 
 /* ---------- pincel ---------- */
 function pincel(ctx, t, K) {
@@ -266,7 +272,8 @@ function emblema(P, r, x, y, h) {
   const ctx = P.ctx, k = h / 64, i = ['hierro', 'bronce', 'plata', 'oro', 'platino', 'diamante', 'apex'].indexOf(r.id);
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   P.sombra(true); ctx.fillStyle = r.color; ctx.fill(trazo('M32 4l24 12v24L32 60 8 40V16z')); P.sombra(false);
-  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  if (r.halo) { ctx.strokeStyle = r.halo; ctx.lineWidth = 3.5; ctx.stroke(trazo('M32 4l24 12v24L32 60 8 40V16z')); }
+  ctx.fillStyle = r.halo || '#000'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
   if (r.id === 'apex') ctx.fill(trazo('M32 20l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L32 38.1l-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z'));
   else for (let m = 0; m <= i; m++) ctx.stroke(trazo(`M22 ${42 - m * 4}l10-5 10 5`));
   ctx.restore();
@@ -319,26 +326,23 @@ const PLANT = {
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
-  // Rango y simetría: emblema, rango, nota global, % de simetría y las 6 barras por grupo. R = calcularRango()
+  // Rango y simetría: emblema y rango con división, nota global, cuerpo de frente y espalda coloreado por el rango de cada grupo y % de simetría.
   rango(P, t, R, o) {
     const cx = W / 2; let y = 56;
-    y += pildora(P, 'Mi rango', cx, y) + 70;
-    emblema(P, R.rango, cx - 150, y, 300); y += 300 + 60;
-    const nom = P.titular(MAY(R.rango.n), 800, 180, 980, 80, 'condensed');
-    P.parrafo(nom, cx, y, { align: 'center', lh: 0.98, color: R.rango.id === 'apex' ? AMARILLO : t.ink }); y += P.alto(nom, 0.98) + 46;
-    P.texto(MAY(`Nota global ${R.global} / 100`), cx, y + 40, { peso: 700, px: 52, color: t.mute, align: 'center', e: 0.03, tab: true }); y += 40 + 90;
-    const sim = `${R.simetria} %`;
-    P.texto(sim, cx, y + 150 * 0.74, { peso: 800, px: 150, an: 'condensed', color: AMARILLO, align: 'center', tab: true }); y += 150 * 0.74 + 30;
-    P.texto(MAY('Simetría muscular'), cx, y + 40, { peso: 700, px: 44, color: t.mute, align: 'center', e: 0.04 }); y += 40 + 80;
-    const X = 110, BW = W - 220;
-    for (const g of R.grupos) {
-      P.texto(MAY(g.n), X, y + 40, { peso: 700, px: 40 });
-      P.texto(MAY(g.rango.n), X + BW, y + 40, { peso: 800, px: 40, color: g.rango.id === 'apex' ? AMARILLO : t.ink, align: 'right' });
-      y += 40 + 20;
-      P.caja(X, y, BW, 18, 9, t.base); if (g.score > 0) { P.sombra(true); P.caja(X, y, Math.max(18, BW * g.score / 100), 18, 9, AMARILLO); P.sombra(false); }
-      y += 18 + 46;
-    }
-    y += 50;
+    y += pildora(P, 'Mi rango', cx, y) + 64;
+    emblema(P, R.rango, cx - 110, y, 220); y += 220 + 50;
+    const nom = P.titular(MAY(R.nivel.nombre), 800, 170, 980, 76, 'condensed');
+    P.parrafo(nom, cx, y, { align: 'center', lh: 0.98, color: R.rango.id === 'oro' || R.rango.id === 'apex' ? R.rango.color : t.ink }); y += P.alto(nom, 0.98) + 44;
+    P.texto(MAY(`Nota global ${String(R.global).replace('.', ',')} / 100`), cx, y + 40, { peso: 700, px: 48, color: t.mute, align: 'center', e: 0.03, tab: true }); y += 40 + 70;
+    const Wf = 300, Hf = Wf * 2, gap = 40, x0 = cx - Wf - gap / 2;
+    [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
+      const x = x0 + i * (Wf + gap), f = figCols(o.sexo, coloresRango(R), lado);
+      if (f.im) { P.sombra(true); P.ctx.drawImage(f.im, x, y, Wf, Hf); P.sombra(false); }
+      P.texto(MAY(n), x + Wf / 2, y + Hf + 44, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
+    });
+    y += Hf + 44 + 70;
+    P.texto(`${R.simetria} %`, cx, y + 150 * 0.74, { peso: 800, px: 150, an: 'condensed', color: AMARILLO, align: 'center', tab: true }); y += 150 * 0.74 + 30;
+    P.texto(MAY('Simetría muscular'), cx, y + 40, { peso: 700, px: 44, color: t.mute, align: 'center', e: 0.04 }); y += 40 + 100;
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
@@ -606,7 +610,7 @@ export function crearCompartir(ctx) {
     let src = cache.get(k);
     if (!src) {
       src = dibujar(pl, dat, o);
-      const f3 = pl === 'sticker' || pl === 'tarjeta' ? figuras3D(dat, o) : [];
+      const f3 = figurasDe(pl, dat, o);
       if (f3.every((f) => f.listo)) { if (cache.size > 30) cache.clear(); cache.set(k, src); }
       else Promise.all(f3.map((f) => f.p)).then(() => { if (st.compartir) pintar(); });
     }
@@ -639,7 +643,7 @@ export function crearCompartir(ctx) {
     const pl = c.modo, dat = pieza(pl); if (!dat) return null;
     const o = opciones(ESCALA_EXPORT);
     await cargarFuentes();
-    if (pl === 'sticker' || pl === 'tarjeta') await Promise.all(figuras3D(dat, o).map((f) => f.p));
+    await Promise.all(figurasDe(pl, dat, o).map((f) => f.p));
     const cv = dibujar(pl, dat, o);
     return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
   }

@@ -1028,7 +1028,7 @@ export function crearSecciones(ctx) {
     if (sub === 'rango') {
       const d = datosRango(st.workouts, P(), currentKg(), rutinaOf()), nuevos = logrosPorGuardar(d.logros, P().logros);
       if (nuevos.length) { const hoy = todayISO(); setTimeout(() => saveProfile({ logros: { ...(P().logros || {}), ...Object.fromEntries(nuevos.map((l) => [l.id, hoy])) } })); } // lo conseguido queda guardado aunque luego baje
-      return h + rangoHTML(d, st.rkF);
+      return h + rangoHTML(d, st.rkF, d.R ? ctx.cuerpoRangoHTML(d.R) : '');
     }
     return h + viewPeso(true);
   }

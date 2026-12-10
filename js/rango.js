@@ -1,58 +1,78 @@
-// Rango, simetría y logros (Forma física → Rango): datos de la persona y HTML del panel, de la vitrina y del aviso de logro.
+// Rango, simetría y logros (Forma física → Rango): datos de la persona y HTML del panel, del mapa corporal, de la vitrina y del aviso de logro.
 import { esc, nf, todayISO } from './util.js';
 import { getExerciseName } from '../src/i18n/index.js';
 import * as E from './entreno.js';
-import { calcularRango } from '../src/utils/strengthRanking.js';
+import { calcularRango, coloresRango, grupoDeMusculo, RANGOS } from '../src/utils/strengthRanking.js';
 import { evaluarLogros, CATEGORIAS } from '../src/utils/achievements.js';
 
 // Rango y logros con el historial y perfil actuales. kg = peso actual; rutina = la activa (para el objetivo semanal de la racha).
 export function datosRango(ws, perfil, kg, rutina) {
-  const p = perfil || {}, R = calcularRango(ws, { pesoKg: kg, sexo: p.sexo });
+  const p = perfil || {}, R = calcularRango(ws, { pesoKg: kg, sexo: p.sexo }, undefined, todayISO());
   const racha = E.calcularRachaSemanal(ws, E.metaSemanal(p, rutina), todayISO(), { rescatadas: p.rescuedWeeks }).mejorRacha;
   return { R, logros: evaluarLogros(ws, { rango: R, racha, ya: p.logros || {} }) };
 }
 // Logros conseguidos que aún no están guardados en el perfil (`logros` = { id: fecha }).
 export const logrosPorGuardar = (logros, ya = {}) => logros.filter((l) => l.ok && !ya[l.id]);
 
-// Emblema: escudo hexagonal del color del rango con tantas marcas como su nivel (Apex: estrella).
+// Emblema: escudo hexagonal del color del rango con tantas marcas como su nivel (Apex: carmesí con halo dorado y estrella).
 export function emblemaSVG(r, px = 56) {
-  const i = ['hierro', 'bronce', 'plata', 'oro', 'platino', 'diamante', 'apex'].indexOf(r.id);
+  const i = RANGOS.findIndex((x) => x.id === r.id), hex = 'M32 4l24 12v24L32 60 8 40V16z';
   const marcas = r.id === 'apex'
-    ? '<path d="M32 20l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L32 38.1l-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z" fill="#000"/>'
+    ? '<path d="M32 20l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L32 38.1l-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z" fill="#F2C116"/>'
     : Array.from({ length: i + 1 }, (_, k) => `<path d="M22 ${42 - k * 4}l10-5 10 5" fill="none" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/>`).join('');
-  return `<svg class="rk-emb" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l24 12v24L32 60 8 40V16z" fill="${r.color}"/><path d="M32 4l24 12v24L32 60 8 40V16z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>${marcas}</svg>`;
+  return `<svg class="rk-emb" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><path d="${hex}" fill="${r.color}"/><path d="${hex}" fill="none" stroke="${r.halo || 'rgba(0,0,0,.35)'}" stroke-width="${r.halo ? 3.5 : 2}"/>${marcas}</svg>`;
 }
 const barra = (pct, color) => `<div class="rk-bar" role="presentation"><i style="width:${Math.max(0, Math.min(100, pct))}%;${color ? `background:${color}` : ''}"></i></div>`;
 const TROFEO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
+const kgTxt = (kg) => { const r = Math.round(kg * 10) / 10; return nf(r, Number.isInteger(r) ? 0 : 1); };
+const nota = (v) => nf(v, Number.isInteger(v) ? 0 : 1);
 
-// Qué levantar para el siguiente rango de un grupo (HTML: las partes variables van en etiquetas para que el francés encaje la frase).
-const kgTxt = (kg) => nf(kg, Number.isInteger(kg) ? 0 : 1);
+// Qué levantar para la siguiente división (HTML: lo variable va en etiquetas para que el francés encaje la frase).
 function metaHTML(g) {
   if (!g.mejor) return 'Registra un ejercicio de este grupo para calcular su rango.';
-  if (!g.siguiente.rango) return 'Rango máximo. ¡Mantenlo!';
-  const m = g.meta, sig = `<b>${esc(g.siguiente.rango.n)}</b>`, ej = `<span>${esc(getExerciseName(g.mejor.ej))}</span>`;
+  if (!g.nivel.sig) return 'Rango máximo. ¡Mantenlo!';
+  const m = g.meta, sig = `<b>${esc(g.nivel.sig)}</b>`, ej = `<span>${esc(getExerciseName(g.mejor.ej))}</span>`;
+  if (m.libre) return `Para ${sig}: pasa a un ejercicio libre (barra, mancuernas o peso corporal).`;
   if (m.corporal && !m.kg) return m.alcanzable ? `Para ${sig}: ${ej}, <span>${m.reps}</span> repeticiones con tu peso.` : `Para ${sig}: ${ej} con lastre.`;
-  return `Para ${sig}: ${ej}, <span>${m.corporal ? '+' : ''}${kgTxt(m.kg)} kg${m.porLado ? ' por lado' : ''}</span> × <span>${m.reps}</span>.`;
+  const kg = m.corporal ? `+${kgTxt(m.kg)} kg` : m.mancuerna ? `${kgTxt(m.kg)} kg por mancuerna` : m.dos ? `${kgTxt(m.kg)} kg por lado` : `${kgTxt(m.kg)} kg`;
+  return `Para ${sig}: ${ej}, <span>${kg}</span> × <span>${m.reps}</span>.`;
 }
-const mejorHTML = (g) => (g.mejor ? `<p class="small muted">Mejor serie: <span>${esc(getExerciseName(g.mejor.ej))}</span>, <span>${g.mejor.kg ? `${kgTxt(g.mejor.kg)} kg × ${g.mejor.reps}` : `${g.mejor.reps} reps`}</span>.</p>` : '');
+const serieTxt = (m) => (m.kg ? `${kgTxt(m.kg)} kg${m.mancuerna ? ' por mancuerna' : m.dos ? ' por lado' : ''} × ${m.reps}` : `${m.reps} reps`);
+const mejorHTML = (g, cls = 'small muted') => (g.mejor ? `<p class="${cls}">Ejercicio estrella: <span>${esc(getExerciseName(g.mejor.ej))}</span>, <span>${serieTxt(g.mejor)}</span>.</p>` : '');
+const leyendaHTML = () => `<div class="rcv-leg rk-leg">${RANGOS.map((r) => `<span><i style="background:${r.color}${r.halo ? `;box-shadow:0 0 0 2px ${r.halo}` : ''}"></i>${esc(r.n)}</span>`).join('')}</div>`;
 
-// Panel completo. filtro = 'todos' | 'mejorar'.
-export function rangoHTML({ R, logros }, filtro = 'todos') {
+// Datos del visor 3D en modo «rango»: colores por músculo, ficha del músculo tocado y leyenda.
+export function rangoCuerpo(R) {
+  return {
+    cols: coloresRango(R), leyenda: leyendaHTML(),
+    html: (k) => {
+      if (!k) return '<p class="c3-hint">Toca un músculo para ver su rango.</p>';
+      const g = grupoDeMusculo(R, k);
+      if (!g) return `<p class="c3-nom"><b>${esc(E.MUSC_DET[k] || k)}</b></p><p class="c3-det">No cuenta para el rango (solo los 6 grupos principales).</p>`;
+      return `<p class="c3-nom"><b>${esc(g.n)}</b><span><i style="background:${g.rango.color}"></i>${esc(g.nivel.nombre)}</span></p>${mejorHTML(g, 'c3-det')}<p class="c3-det">${metaHTML(g)}</p>`;
+    },
+  };
+}
+
+// Panel completo. filtro = 'todos' | 'mejorar'; cuerpo = HTML del mapa corporal (frente y espalda) o ''.
+export function rangoHTML({ R, logros }, filtro = 'todos', cuerpo = '') {
   if (!R) return `<section class="card rk-vacio"><h2>Tu rango</h2><p class="small muted">Registra tu peso corporal para calcular tu rango: la fuerza se mide en relación a tu peso.</p><button type="button" class="btn" data-act="p-sub" data-v="peso">Registrar peso</button></section>`;
-  const sig = R.siguiente;
+  const nv = R.nivel;
   const hero = `<section class="card rk-hero">
-      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div><span class="rk-lab">Tu rango actual</span><b class="rk-n" style="color:${R.rango.color}">${esc(R.rango.n)}</b><span class="small muted">Nota global <b class="num">${R.global}</b> / 100</span></div></div>
-      ${barra(sig.pct, R.rango.color)}
-      <p class="small muted">${sig.rango ? `${sig.faltan === 1 ? 'Te falta' : 'Te faltan'} <b>${sig.faltan}</b> ${sig.faltan === 1 ? 'punto' : 'puntos'} para <b>${esc(sig.rango.n)}</b>.` : 'Has llegado al rango más alto.'}</p>
+      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div><span class="rk-lab">Tu rango actual</span><b class="rk-n" style="color:${R.rango.color}">${esc(nv.nombre)}</b><span class="small muted">Nota global <b class="num">${nota(R.global)}</b> / 100</span></div></div>
+      ${barra(nv.pct, R.rango.color)}
+      <p class="small muted">${nv.sig ? `${nv.faltan === 1 ? 'Te falta' : 'Te faltan'} <b>${nota(nv.faltan)}</b> ${nv.faltan === 1 ? 'punto' : 'puntos'} para <b>${esc(nv.sig)}</b>.` : 'Has llegado al rango más alto.'}</p>
       ${R.ok ? `<button type="button" class="btn block" data-act="cp-rango">Compartir rango</button>` : '<p class="small muted">Guarda un entreno de fuerza para empezar a subir de rango.</p>'}
+      <p class="small muted">Cuentan tus mejores marcas de los últimos 60 días (nunca menos del 85 % de tu récord).</p>
     </section>`;
+  const mapa = cuerpo ? `<section class="card rk-mapa"><h2>Mapa de rangos</h2>${cuerpo}${leyendaHTML()}<button type="button" class="btn ghost block" data-act="c3-open" data-v="rango">Girar en 3D y tocar cada músculo</button></section>` : '';
   const sim = `<section class="card rk-sim"><div class="rk-simfila"><div><span class="rk-lab">Simetría muscular</span><b class="rk-pct num">${R.simetria} %</b></div>
       ${R.debil ? `<p class="small">Punto débil: <b>${esc(R.debil.n)}</b>. Subirlo equilibra tu físico y tu nota.</p>` : ''}</div>${barra(R.simetria)}</section>`;
   const grupos = (filtro === 'mejorar' ? R.grupos.filter((g) => g.score < R.global || g === R.debil) : R.grupos).sort((a, b) => (filtro === 'mejorar' ? a.score - b.score : 0));
   const lista = `<section class="card rk-grupos"><h2>Por grupo muscular</h2>
       <div class="seg" role="group" aria-label="Filtrar grupos">${[['todos', 'Todos'], ['mejorar', 'Por mejorar']].map(([v, l]) => `<button type="button" data-act="rk-f" data-v="${v}" aria-pressed="${filtro === v}">${l}</button>`).join('')}</div>
-      ${grupos.map((g) => `<details class="rk-g"><summary><span class="rk-gn">${esc(g.n)}</span><span class="rk-gr" style="color:${g.rango.color}">${esc(g.rango.n)}</span><b class="num">${g.score}</b></summary>
-        ${barra(g.score, g.rango.color)}
+      ${grupos.map((g) => `<details class="rk-g"><summary><span class="rk-gn">${esc(g.n)}</span><span class="rk-gr" style="color:${g.rango.color}">${esc(g.nivel.nombre)}</span><b class="num">${Math.round(g.score)}</b></summary>
+        ${barra(g.nivel.pct, g.rango.color)}
         <p class="small muted">${metaHTML(g)}</p>${mejorHTML(g)}</details>`).join('')}
     </section>`;
   const hechos = logros.filter((l) => l.ok).length;
@@ -61,7 +81,7 @@ export function rangoHTML({ R, logros }, filtro = 'todos') {
         ? `<button type="button" class="rk-lg on" data-act="cp-logro" data-v="${l.id}" aria-label="${esc(`Compartir logro: ${l.n}`)}">${TROFEO}<b>${esc(l.n)}</b><span>Conseguido · compartir</span></button>`
         : `<div class="rk-lg"><span aria-hidden="true">${TROFEO}</span><b>${esc(l.n)}</b><span>${esc(l.d)}</span>${barra(l.pct)}</div>`).join('')}</div>`).join('')}
     </section>`;
-  return hero + sim + lista + vitrina;
+  return hero + mapa + sim + lista + vitrina;
 }
 
 // Aviso discreto de logro nuevo (encima de la barra inferior).

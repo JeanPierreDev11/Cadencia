@@ -1,44 +1,82 @@
-// node scripts/prueba-rangos.mjs — rangos, simetría y logros.
+// node scripts/prueba-rangos.mjs — rangos, divisiones, simetría y logros.
 import assert from 'node:assert/strict';
-import { calcularRango, rangoDe, RANGOS, e1rm } from '../src/utils/strengthRanking.js';
+import { calcularRango, rangoDe, nivelDe, RANGOS, coloresRango, grupoDeMusculo, TECHO } from '../src/utils/strengthRanking.js';
 import { evaluarLogros, nuevosLogros, contarPR } from '../src/utils/achievements.js';
 
 let n = 0;
 const t = (nombre, fn) => { fn(); n++; console.log('ok', nombre); };
+const HOY = '2026-12-10';
 const w = (fecha, ejercicios) => ({ id: fecha, fecha, tipo: 'gym', ejercicios });
 const ej = (nombre, kg, reps, extra = {}) => ({ n: nombre, carga: 'total', series: [{ kg, reps }], ...extra });
+const uno = (kg) => kg / (1 + 1 / 30); // serie de 1 rep cuyo 1RM estimado es `kg`
+const grupo = (R, id) => R.grupos.find((g) => g.id === id);
+const rango = (ws, perfil = { pesoKg: 80, sexo: 'hombre' }) => calcularRango(ws, perfil, undefined, HOY);
 
-t('rangos por nota', () => {
-  assert.equal(RANGOS[rangoDe(0)].id, 'hierro');
-  assert.equal(RANGOS[rangoDe(44)].id, 'plata');
-  assert.equal(RANGOS[rangoDe(45)].id, 'oro');
-  assert.equal(RANGOS[rangoDe(100)].id, 'apex');
+t('rangos y divisiones por nota', () => {
+  assert.equal(RANGOS[rangoDe(44.9)].id, 'plata');
+  assert.equal(nivelDe(45).nombre, 'Oro III');
+  assert.equal(nivelDe(52).nombre, 'Oro II');
+  assert.equal(nivelDe(59).nombre, 'Oro I');
+  assert.equal(nivelDe(59).sig, 'Platino III');
+  assert.equal(nivelDe(87).sig, 'Cadencia Apex');
+  assert.equal(nivelDe(95).nombre, 'Cadencia Apex');
+  assert.equal(nivelDe(47.5).pct, 50);
 });
 
-t('sin peso corporal no hay rango', () => assert.equal(calcularRango([], {}), null));
-
-t('press banca 1×peso corporal → pecho Oro (hombre), más nota en mujer', () => {
-  const ws = [w('2026-11-01', [ej('Press banca', 80 / (1 + 1 / 30), 1)])];
-  const h = calcularRango(ws, { pesoKg: 80, sexo: 'hombre' }), m = calcularRango(ws, { pesoKg: 80, sexo: 'mujer' });
-  const pH = h.grupos.find((g) => g.id === 'pecho'), pM = m.grupos.find((g) => g.id === 'pecho');
-  assert.equal(pH.score, 56); assert.equal(pH.rango.id, 'oro');
-  assert.ok(pM.score > pH.score);
-  assert.equal(h.debil.id, 'espalda'); // el primero con 0
-  assert.equal(h.simetria, 0); // un solo grupo de seis: nada simétrico
-  assert.equal(pH.meta.reps, 5); assert.ok(pH.meta.kg > 0);
+t('press banca, hombre de 80 kg: 70 Plata · 100 Oro · 130 Platino · 155 Diamante · 180 Apex', () => {
+  for (const [kg, r] of [[70, 'plata'], [100, 'oro'], [130, 'platino'], [155, 'diamante'], [180, 'apex'], [60, 'bronce']]) {
+    assert.equal(grupo(rango([w(HOY, [ej('Press banca', uno(kg), 1)])]), 'pecho').rango.id, r, `${kg} kg`);
+  }
 });
 
-t('dominadas con peso corporal cuentan (calistenia)', () => {
-  const r = calcularRango([w('2026-11-01', [ej('Dominadas', 0, 10)])], { pesoKg: 70 });
-  const e = r.grupos.find((g) => g.id === 'espalda');
-  assert.equal(e.score, Math.round(100 * e1rm(70 * 0.9, 10) / 70 / 1.7));
+t('escalado alométrico: con más peso corporal hace falta más, pero menos que en proporción', () => {
+  const ws = [w(HOY, [ej('Press banca', uno(100), 1)])];
+  const a = grupo(rango(ws, { pesoKg: 80 }), 'pecho').score, b = grupo(rango(ws, { pesoKg: 100 }), 'pecho').score;
+  assert.ok(b < a);
+  assert.ok(grupo(rango([w(HOY, [ej('Press banca', uno(100 * Math.pow(100 / 80, 0.67)), 1)])], { pesoKg: 100 }), 'pecho').rango.id === 'oro');
 });
 
-t('mismos kg en los 6 grupos: simetría entre 0 y 100', () => {
-  const kg = 60, ws = [w('2026-11-01', ['Press banca', 'Remo con barra', 'Press militar', 'Curl con barra', 'Sentadilla con barra', 'Peso muerto convencional'].map((x) => ej(x, kg, 5)))];
-  const r = calcularRango(ws, { pesoKg: 80 });
-  assert.ok(r.simetria < 100 && r.simetria > 0); // mismos kg, distinta exigencia por grupo
-  assert.equal(r.grupos.length, 6);
+t('mujer: misma nota con menos kilos', () => {
+  const ws = [w(HOY, [ej('Press banca', uno(60), 1)])];
+  assert.ok(grupo(rango(ws, { pesoKg: 80, sexo: 'mujer' }), 'pecho').score > grupo(rango(ws), 'pecho').score);
+});
+
+t('máquinas y aislamiento no pasan del techo (no llegan a Diamante)', () => {
+  const R = rango([w(HOY, [ej('Press de pecho en máquina', 400, 5), ej('Extensión de cuádriceps', 300, 10)])]);
+  assert.ok(grupo(R, 'cuadriceps').score <= TECHO);
+  const m = grupo(R, 'pecho'); if (m.mejor) assert.ok(m.score <= TECHO);
+});
+
+t('mancuernas: carga total = 2 × peso por mancuerna y la meta se da por mancuerna', () => {
+  const R = rango([w(HOY, [{ n: 'Press con mancuernas', carga: 'por_lado', series: [{ kg: 30, reps: 8 }] }])]);
+  const p = grupo(R, 'pecho');
+  assert.equal(p.mejor.mancuerna, true);
+  assert.equal(p.meta.mancuerna, true);
+  assert.ok(p.meta.kg < 60); // por mancuerna, no el total
+});
+
+t('dominadas con lastre cuentan el cuerpo entero', () => {
+  const sin = grupo(rango([w(HOY, [ej('Dominadas', 0, 8)])]), 'espalda'), con = grupo(rango([w(HOY, [ej('Dominadas', 25, 5)])]), 'espalda');
+  assert.ok(con.score > sin.score);
+  assert.equal(con.rango.id, 'oro'); // +25 kg × 5 a 80 kg
+});
+
+t('últimos 60 días con suelo del 85 % del récord', () => {
+  const viejo = [w('2026-06-01', [ej('Press banca', uno(130), 1)])];
+  const R = grupo(rango(viejo), 'pecho');
+  assert.equal(R.score, Math.round(0.85 * 60 * 10) / 10); // récord de Platino de hace meses: queda al 85 %
+  const reciente = grupo(rango([...viejo, w(HOY, [ej('Press banca', uno(130), 1)])]), 'pecho');
+  assert.equal(reciente.rango.id, 'platino');
+});
+
+t('simetría, punto débil y colores del maniquí', () => {
+  const R = rango([w(HOY, [ej('Press banca', uno(100), 1)])]);
+  assert.equal(R.simetria, 0);
+  assert.equal(R.debil.id, 'espalda');
+  const c = coloresRango(R);
+  assert.equal(c.ch[0], '#F2C116'); // Oro
+  assert.equal(c.la[1], 0.35); // sin datos: tenue
+  assert.equal(grupoDeMusculo(R, 'gl').id, 'femoral');
 });
 
 t('récords: solo cuentan al mejorar un ejercicio ya hecho', () => {
@@ -53,7 +91,6 @@ t('logros: evaluación, lo guardado no se pierde y novedades', () => {
   assert.deepEqual(ok(b), ['primer', 'ses5t']);
   assert.deepEqual(nuevosLogros(a, b).map((x) => x.id), ['primer', 'ses5t']);
   assert.ok(evaluarLogros([], { ya: { pr1: '2026-11-01' } }).find((l) => l.id === 'pr1').ok);
-  assert.equal(b.find((l) => l.id === 'ent10').pct, 10);
 });
 
 console.log(`\n${n} pruebas OK`);

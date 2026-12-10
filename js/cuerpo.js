@@ -16,6 +16,7 @@ export const estadoFatiga = (f) => (f < 34 ? 'Listo' : f < 67 ? 'Descansando' : 
 export const datos = (ws, pro, hoy) => (pro ? E.analisisMusculos(ws, new Date(), hoy) : { rec: {}, sem: {}, info: {} });
 // Colores por músculo: { clave: [color, opacidad] }
 export function colores(modo, d) {
+  if (modo === 'rango') return d.cols; // Forma física → Rango: color del rango de cada grupo (js/rango.js, rangoCuerpo)
   const o = {};
   if (modo === 'rec') MUSCULOS.forEach((k) => { o[k] = [colFatiga(100 - (d.rec[k] ?? 100)), 0.95]; });
   else Object.entries(d.sem).forEach(([k, v]) => { o[k] = [AMARILLO, +(0.25 + 0.75 * v).toFixed(2)]; });
@@ -54,6 +55,7 @@ const host = document.createElement('div'); host.className = 'c3-host';
 const dias = (iso, hoy) => { const n = Math.round((new Date(`${hoy}T12:00:00`) - new Date(`${iso}T12:00:00`)) / 864e5); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `el ${fmtDate(iso)}`; };
 const n1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 function infoHTML(k, modo, d, hoy) {
+  if (modo === 'rango') return d.html(k);
   if (!k) return '<p class="c3-hint">Toca un músculo para ver cómo está.</p>';
   const nom = E.MUSC_DET[k] || k, i = d.info[k];
   if (modo === 'rec') {
@@ -68,15 +70,16 @@ function infoHTML(k, modo, d, hoy) {
 export function sheetHTML(est, sexo, d, hoy) {
   cur = { est, sexo, d, hoy };
   const b = (m, t) => `<button type="button" data-act="c3-modo" data-v="${m}" aria-pressed="${est.modo === m}">${t}</button>`;
-  const leyenda = est.modo === 'rec'
+  const rango = est.modo === 'rango';
+  const leyenda = rango ? d.leyenda : est.modo === 'rec'
     ? `<i style="background:${VERDE}"></i>Listo <i style="background:${AMBAR}"></i>Descansando <i style="background:${ROJO}"></i>Fatigado`
     : `<i style="background:${AMARILLO};opacity:.35"></i>Poco <i style="background:${AMARILLO}"></i>Mucho volumen e intensidad`;
   return `<div class="sheet-back" data-act="c3-close"></div>
-    <div class="sheet c3-sheet" role="dialog" aria-modal="true" aria-label="Tu cuerpo en 3D">
+    <div class="sheet c3-sheet" role="dialog" aria-modal="true" aria-label="${rango ? 'Tu rango en 3D' : 'Tu cuerpo en 3D'}">
       <div class="sheet-grab"></div>
-      <div class="sheet-head"><button type="button" class="iconbtn" data-act="c3-close" aria-label="Cerrar">${I.back}</button><h2>Tu cuerpo en 3D</h2><span style="width:36px"></span></div>
+      <div class="sheet-head"><button type="button" class="iconbtn" data-act="c3-close" aria-label="Cerrar">${I.back}</button><h2>${rango ? 'Tu rango en 3D' : 'Tu cuerpo en 3D'}</h2><span style="width:36px"></span></div>
       <div class="c3-body">
-        <div class="seg c3-seg">${b('rec', 'Recuperación')}${b('sem', 'Esta semana')}</div>
+        ${rango ? '' : `<div class="seg c3-seg">${b('rec', 'Recuperación')}${b('sem', 'Esta semana')}</div>`}
         <div id="c3-vivo" class="c3-vivo" aria-label="Cuerpo 3D: arrastra para girarlo"></div>
         <p class="c3-fallo" id="c3-fallo" hidden>No se pudo cargar el modelo 3D. Comprueba tu conexión e inténtalo de nuevo.</p>
         <div class="c3-lados"><button type="button" class="btn ghost" data-act="c3-lado" data-v="front">Frente</button><button type="button" class="btn ghost" data-act="c3-lado" data-v="back">Espalda</button></div>

@@ -3452,3 +3452,7 @@ body:has(.ib.on) .lp-foot { padding-bottom: calc(var(--safe-b) + 120px); }
 .lg-pop .lg-ico { color: var(--brand-yellow, #F2C116); display: grid; }
 .lg-pop .btn.small { min-height: 44px; }
 .lg-pop .iconbtn { width: 44px; height: 44px; color: #fff; font-size: 24px; }
+.rk-mapa .rk-body { width: 100%; }
+.rk-leg { gap: 6px 12px; }
+.rk-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.rk-leg i { margin-left: 0 !important; }

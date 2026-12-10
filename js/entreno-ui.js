@@ -11,7 +11,8 @@ import { analizarEntreno, diagnosticoCoach } from './coach.js';
 import * as C3 from './cuerpo.js';
 import { pautas } from './tecnica.js';
 import { crearCompartir, PLANTILLAS, tarjetasPR } from './compartir.js';
-import { datosRango, logrosPorGuardar } from './rango.js';
+import { datosRango, logrosPorGuardar, rangoCuerpo } from './rango.js';
+import { coloresRango } from '../src/utils/strengthRanking.js';
 import { nuevosLogros } from '../src/utils/achievements.js';
 import * as ROT from './rotacion.js';
 import * as AV from './avisos.js';
@@ -3270,7 +3271,7 @@ root.addEventListener('click', async (e) => {
   if (act === 'rest-saltar') { st.rest = null; restPaint(); return; }
 
   // modo de entreno de fuerza
-  if (act === 'c3-open') { if (!esPro()) return abrirSuscripcion(); st.cuerpo3d = { modo: v === 'sem' ? 'sem' : 'rec', sel: null }; return render(); }
+  if (act === 'c3-open') { if (v === 'rango') { st.cuerpo3d = { modo: 'rango', sel: null }; return render(); } if (!esPro()) return abrirSuscripcion(); st.cuerpo3d = { modo: v === 'sem' ? 'sem' : 'rec', sel: null }; return render(); }
   if (act === 'c3-close') { st.cuerpo3d = null; return render(); }
   if (act === 'c3-modo' && st.cuerpo3d) { st.cuerpo3d.modo = v === 'sem' ? 'sem' : 'rec'; st.cuerpo3d.sel = null; C3.elegir(null); return render(); }
   if (act === 'c3-lado') return C3.girarA(v);
@@ -3509,6 +3510,12 @@ function recuperacionHTML() {
   return `<section class="rcv"><h2>Recuperación muscular</h2><p class="rcv-sub">Toca el cuerpo para verlo en 3D y girarlo</p>
     ${esPro() ? `${betaProAvisoHTML(st.profile)}${cuerpo}` : muro}</section>`;
 }
-function cuerpoSheetHTML() { return C3.sheetHTML(st.cuerpo3d, sexoCuerpo(), datosCuerpo(), todayISO()); }
-  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
+function cuerpoSheetHTML() { return C3.sheetHTML(st.cuerpo3d, sexoCuerpo(), st.cuerpo3d.modo === 'rango' ? rangoCuerpo(datosRango(st.workouts, st.profile, currentKg(), rutinaOf()).R) : datosCuerpo(), todayISO()); }
+// Mapa corporal por rangos (Forma física → Rango): cada grupo con el color de su rango; al tocarlo se abre el 3D.
+function cuerpoRangoHTML(R) {
+  const cols = coloresRango(R), sexo = sexoCuerpo();
+  const lado = (l, n) => C3.fig(sexo, 'rango', l, cols, planoCuerpo(cols, l, n), `Mapa de rangos: ${n}`);
+  return `<button type="button" class="rcv-body rk-body" data-act="c3-open" data-v="rango" aria-label="Mapa de rangos: girar en 3D y tocar cada músculo">${lado('front', 'frente')}${lado('back', 'espalda')}<span class="rcv-3d">3D</span></button>`;
+}
+  return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, cuerpoRangoHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
 }
