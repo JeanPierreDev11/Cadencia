@@ -326,14 +326,18 @@ const PLANT = {
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 
-  // Rango y simetría: emblema y rango con división, nota global, cuerpo de frente y espalda coloreado por el rango de cada grupo y % de simetría.
+  // Rango y simetría: emblema y rango con división, barra de RP hacia el ascenso, cuerpo de frente y espalda coloreado por el rango de cada grupo y % de simetría.
   rango(P, t, R, o) {
     const cx = W / 2; let y = 56;
     y += pildora(P, 'Mi rango', cx, y) + 64;
     emblema(P, R.rango, cx - 110, y, 220); y += 220 + 50;
     const nom = P.titular(MAY(R.nivel.nombre), 800, 170, 980, 76, 'condensed');
     P.parrafo(nom, cx, y, { align: 'center', lh: 0.98, color: R.rango.id === 'oro' || R.rango.id === 'apex' ? R.rango.color : t.ink }); y += P.alto(nom, 0.98) + 44;
-    P.texto(MAY(`Nota global ${String(R.global).replace('.', ',')} / 100`), cx, y + 40, { peso: 700, px: 48, color: t.mute, align: 'center', e: 0.03, tab: true }); y += 40 + 70;
+    const nv = R.nivel, BW = 640, ctx = P.ctx;
+    ctx.fillStyle = t.linea; ctx.fillRect(cx - BW / 2, y, BW, 22);
+    ctx.fillStyle = AMARILLO; ctx.fillRect(cx - BW / 2, y, (BW * nv.pct) / 100, 22); y += 22 + 30;
+    const rp = !nv.sig ? 'Has llegado al rango más alto.' : nv.pct >= 85 ? `¡Ascenso inminente! ${nv.rp} RP para ${nv.sig}` : `${nv.rp} RP para ${nv.sig}`;
+    P.texto(MAY(rp), cx, y + 40, { peso: 700, px: 44, color: nv.pct >= 85 ? AMARILLO : t.mute, align: 'center', e: 0.03, tab: true }); y += 40 + 70;
     const Wf = 300, Hf = Wf * 2, gap = 40, x0 = cx - Wf - gap / 2;
     [['front', 'Frente'], ['back', 'Espalda']].forEach(([lado, n], i) => {
       const x = x0 + i * (Wf + gap), f = figCols(o.sexo, coloresRango(R), lado);
@@ -341,8 +345,10 @@ const PLANT = {
       P.texto(MAY(n), x + Wf / 2, y + Hf + 44, { peso: 600, px: 32, color: t.mute, align: 'center', e: 0.04 });
     });
     y += Hf + 44 + 70;
+    if (R.simetria != null) {
     P.texto(`${R.simetria} %`, cx, y + 150 * 0.74, { peso: 800, px: 150, an: 'condensed', color: AMARILLO, align: 'center', tab: true }); y += 150 * 0.74 + 30;
     P.texto(MAY('Simetría muscular'), cx, y + 40, { peso: 700, px: 44, color: t.mute, align: 'center', e: 0.04 }); y += 40 + 100;
+    }
     return y + sello(P, t, cx, y, 124, o.usuario) + 56;
   },
 

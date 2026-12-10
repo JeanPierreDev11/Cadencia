@@ -8,13 +8,13 @@ const PESO_REF = 80, ALOMETRIA = 0.67;
 // Notas de cada frontera: 0 · Bronce 15 · Plata 30 · Oro 45 · Platino 60 · Diamante 75 · Apex 90 · techo 100
 const NOTAS = [0, 15, 30, 45, 60, 75, 90, 100];
 export const GRUPOS = [
-  // Press banca 80 kg: 70 Plata · 100 Oro · 130 Platino · 155 Diamante · 180 Apex
-  { id: 'pecho', n: 'Pecho', m: ['pecho'], ref: 'Press banca', kg: [0, 45, 70, 100, 130, 155, 180, 200], mujer: 0.6, mus: ['ch'] },
-  { id: 'espalda', n: 'Espalda', m: ['espalda'], ref: 'Remo con barra', kg: [0, 40, 62, 88, 115, 138, 160, 178], mujer: 0.62, mus: ['la', 'mb', 'lb', 'tp'] },
-  { id: 'hombros', n: 'Hombros', m: ['hombro'], ref: 'Press militar', kg: [0, 28, 43, 62, 80, 96, 112, 124], mujer: 0.6, mus: ['sh'] },
-  { id: 'brazos', n: 'Brazos', m: ['biceps', 'triceps'], ref: 'Curl con barra', kg: [0, 22, 35, 50, 65, 78, 90, 100], mujer: 0.6, mus: ['bi', 'tr', 'fo'] },
-  { id: 'cuadriceps', n: 'Cuádriceps', m: ['cuadriceps'], ref: 'Sentadilla con barra', kg: [0, 60, 90, 130, 170, 200, 235, 260], mujer: 0.72, mus: ['qu', 'ad'] },
-  { id: 'femoral', n: 'Femoral/Glúteo', m: ['femoral', 'gluteo'], ref: 'Peso muerto convencional', kg: [0, 70, 105, 150, 195, 230, 270, 300], mujer: 0.72, mus: ['ha', 'gl'] },
+  // Press banca 80 kg: 65 Plata · 95 Oro · 130 Platino · 155 Diamante · 180 Apex (entrada algo más suave hasta Oro)
+  { id: 'pecho', n: 'Pecho', m: ['pecho'], ref: 'Press banca', kg: [0, 40, 65, 95, 130, 155, 180, 200], mujer: 0.6, mus: ['ch'] },
+  { id: 'espalda', n: 'Espalda', m: ['espalda'], ref: 'Remo con barra', kg: [0, 36, 58, 84, 115, 138, 160, 178], mujer: 0.62, mus: ['la', 'mb', 'lb', 'tp'] },
+  { id: 'hombros', n: 'Hombros', m: ['hombro'], ref: 'Press militar', kg: [0, 25, 40, 59, 80, 96, 112, 124], mujer: 0.6, mus: ['sh'] },
+  { id: 'brazos', n: 'Brazos', m: ['biceps', 'triceps'], ref: 'Curl con barra', kg: [0, 20, 33, 48, 65, 78, 90, 100], mujer: 0.6, mus: ['bi', 'tr', 'fo'] },
+  { id: 'cuadriceps', n: 'Cuádriceps', m: ['cuadriceps'], ref: 'Sentadilla con barra', kg: [0, 54, 84, 124, 170, 200, 235, 260], mujer: 0.72, mus: ['qu', 'ad'] },
+  { id: 'femoral', n: 'Femoral/Glúteo', m: ['femoral', 'gluteo'], ref: 'Peso muerto convencional', kg: [0, 63, 98, 142, 195, 230, 270, 300], mujer: 0.72, mus: ['ha', 'gl'] },
 ];
 
 export const RANGOS = [
@@ -27,15 +27,18 @@ export const RANGOS = [
   { id: 'diamante', n: 'Diamante', min: 75, color: '#38BDF8', pbr: { r: 0.2, m: 0.8, e: '#0284C7', ei: 0.25 } },
   { id: 'apex', n: 'Cadencia Apex', min: 90, color: '#FF3B30', halo: '#F2C116', pbr: { r: 0.22, m: 0.85, e: '#F2C116', ei: 0.2 } },
 ];
+export const SIN_DATOS = { id: 'sin', n: 'Sin datos', color: '#71717A' };
 export const rangoDe = (score) => { let i = 0; while (i + 1 < RANGOS.length && score >= RANGOS[i + 1].min) i++; return i; };
 const DIV = ['III', 'II', 'I'], ANCHO_DIV = 5;
-// Rango con división (III → II → I dentro de cada rango; Apex es único) y progreso hacia el siguiente escalón.
+// Rango con división (III → II → I dentro de cada rango; Apex es único) y progreso hacia el siguiente escalón:
+// pct = RP de la división (0-100, sube al acercarte al ascenso) y rp = los que faltan.
 export function nivelDe(score) {
   const i = rangoDe(score), r = RANGOS[i];
-  if (r.id === 'apex') return { rango: r, div: '', nombre: r.n, pct: 100, sig: null, faltan: 0 };
+  if (r.id === 'apex') return { rango: r, div: '', nombre: r.n, pct: 100, sig: null, rp: 0 };
   const d = Math.min(2, Math.floor((score - r.min) / ANCHO_DIV)), desde = r.min + d * ANCHO_DIV, hasta = desde + ANCHO_DIV;
+  const pct = Math.max(0, Math.min(99, Math.floor((100 * (score - desde)) / ANCHO_DIV)));
   const sig = d < 2 ? `${r.n} ${DIV[d + 1]}` : RANGOS[i + 1].id === 'apex' ? RANGOS[i + 1].n : `${RANGOS[i + 1].n} III`;
-  return { rango: r, div: DIV[d], nombre: `${r.n} ${DIV[d]}`, pct: Math.max(0, Math.min(100, Math.round((100 * (score - desde)) / ANCHO_DIV))), sig, sigMin: hasta, faltan: Math.max(0.1, Math.round((hasta - score) * 10) / 10) };
+  return { rango: r, div: DIV[d], nombre: `${r.n} ${DIV[d]}`, pct, sig, sigMin: hasta, rp: Math.max(1, 100 - pct) };
 }
 
 // Conversión de cada ejercicio a su levantamiento de referencia. Libres compuestos 1,0; máquinas y poleas 0,75 y aislamiento 0,6,
@@ -117,15 +120,21 @@ export function calcularRango(ws, { pesoKg, sexo } = {}, info = ejercicio, hoy =
   if (!(pesoKg > 0)) return null;
   const ms = marcas(ws, pesoKg, sexo === 'mujer', info);
   const grupos = GRUPOS.map((g) => {
-    const { nota, mejor } = notaGrupo(ms.filter((m) => m.g === g), hoy), nv = nivelDe(nota);
-    return { id: g.id, n: g.n, mus: g.mus, score: nota, rango: nv.rango, nivel: nv, mejor, meta: mejor && nv.sig ? objetivo(mejor, nv.sigMin, pesoKg) : null };
+    const { nota, mejor } = notaGrupo(ms.filter((m) => m.g === g), hoy);
+    if (!mejor) return { id: g.id, n: g.n, mus: g.mus, score: 0, sinDatos: true, rango: SIN_DATOS, nivel: { nombre: SIN_DATOS.n, pct: 0, sig: null, rp: 0 }, mejor: null, meta: null };
+    const nv = nivelDe(nota);
+    return { id: g.id, n: g.n, mus: g.mus, score: nota, rango: nv.rango, nivel: nv, mejor, meta: nv.sig ? objetivo(mejor, nv.sigMin, pesoKg) : null };
   });
-  const sc = grupos.map((g) => g.score), media = sc.reduce((a, b) => a + b, 0) / sc.length;
-  const global = Math.round(media * 10) / 10, nv = nivelDe(global);
-  const sd = Math.sqrt(sc.reduce((a, b) => a + (b - media) ** 2, 0) / sc.length);
-  const simetria = media > 0 ? Math.round(100 * Math.max(0, 1 - sd / media)) : 0;
-  const debil = media > 0 ? grupos.reduce((a, b) => (b.score < a.score ? b : a)) : null;
-  return { ok: grupos.some((g) => g.mejor), global, rango: nv.rango, nivel: nv, simetria, debil, grupos };
+  // Global: media ponderada (4-3-2-1) de los 4 mejores grupos entrenados; los que no tienen datos no cuentan como 0.
+  const act = grupos.filter((g) => !g.sinDatos), top = act.map((g) => g.score).sort((a, b) => b - a).slice(0, 4), pesos = [4, 3, 2, 1];
+  const global = top.length ? Math.round((top.reduce((a, v, i) => a + v * pesos[i], 0) / pesos.slice(0, top.length).reduce((a, b) => a + b, 0)) * 10) / 10 : 0;
+  const nv = nivelDe(global);
+  // Simetría: solo con 4 grupos o más entrenados (con menos no dice nada); el punto débil, el peor de los entrenados.
+  const sc = act.map((g) => g.score), media = sc.reduce((a, b) => a + b, 0) / (sc.length || 1);
+  const sd = Math.sqrt(sc.reduce((a, b) => a + (b - media) ** 2, 0) / (sc.length || 1));
+  const simetria = sc.length >= 4 && media > 0 ? Math.round(100 * Math.max(0, 1 - sd / media)) : null;
+  const debil = act.length ? act.reduce((a, b) => (b.score < a.score ? b : a)) : null;
+  return { ok: act.length > 0, global, rango: nv.rango, nivel: nv, simetria, debil, grupos };
 }
 
 // Color y acabado de cada músculo del maniquí según el rango de su grupo: { clave: [color, 1, pbr] } sobre piel carbón mate (_base).

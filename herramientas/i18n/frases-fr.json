@@ -3780,5 +3780,14 @@
  "Ejercicio estrella: *, *.": "Exercice phare : *, *.",
  "Toca un músculo para ver su rango.": "Touche un muscle pour voir son rang.",
  "No cuenta para el rango (solo los 6 grupos principales).": "Ne compte pas pour le rang (seulement les 6 groupes principaux).",
- "Tu rango en 3D": "Ton rang en 3D"
+ "Tu rango en 3D": "Ton rang en 3D",
+ "¡Ascenso inminente!": "Promotion imminente !",
+ "* * para *.": "* * pour *.",
+ "* para *.": "* pour *.",
+ "* RP para *": "* RP pour *",
+ "¡Ascenso inminente! * RP para *": "Promotion imminente ! * RP pour *",
+ "Entrena al menos 4 grupos musculares para calcular tu simetría.": "Entraîne au moins 4 groupes musculaires pour calculer ta symétrie.",
+ "Punto débil: *. Subirlo equilibra tu físico y tu rango.": "Point faible : *. Le renforcer équilibre ton physique et ton rang.",
+ "Llega al rango global Oro.": "Atteins le rang global Or.",
+ "Sin datos": "Pas de données"
 }

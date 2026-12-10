@@ -18,7 +18,7 @@ export const LOGROS = [
   { id: 'pr1', cat: 'Fuerza', n: 'Primer récord', d: 'Bate tu primer récord personal.', meta: 1, val: (c) => c.prs },
   { id: 'pr5', cat: 'Fuerza', n: '5 récords personales', d: 'Bate 5 récords personales.', meta: 5, val: (c) => c.prs },
   { id: 'pr25', cat: 'Fuerza', n: '25 récords personales', d: 'Bate 25 récords personales.', meta: 25, val: (c) => c.prs },
-  { id: 'oro', cat: 'Fuerza', n: 'Rango Oro', d: 'Llega a una nota global de 45.', meta: 45, val: (c) => c.global },
+  { id: 'oro', cat: 'Fuerza', n: 'Rango Oro', d: 'Llega al rango global Oro.', meta: 45, val: (c) => c.global },
   { id: 'sim70', cat: 'Simetría', n: 'Simetría 70 %', d: 'Llega al 70 % de simetría muscular.', meta: 70, val: (c) => c.simetria },
   { id: 'sim85', cat: 'Simetría', n: 'Simetría 85 %', d: 'Llega al 85 % de simetría muscular.', meta: 85, val: (c) => c.simetria },
   { id: 'equilibrio', cat: 'Simetría', n: 'Equilibrio total', d: 'Rango Plata o más en los 6 grupos musculares.', meta: 30, val: (c) => c.minGrupo },
@@ -47,7 +47,7 @@ export function evaluarLogros(ws, { rango = null, racha = 0, ya = {} } = {}) {
   const c = {
     entrenos: gym.length, racha, prs: contarPR(gym),
     maxSesion: Math.max(0, ...vols), volTotal: vols.reduce((a, b) => a + b, 0),
-    global: rango ? rango.global : 0, simetria: rango && rango.ok ? rango.simetria : 0,
+    global: rango ? rango.global : 0, simetria: (rango && rango.simetria) || 0,
     minGrupo: rango ? Math.min(...rango.grupos.map((g) => g.score)) : 0,
   };
   return LOGROS.map((l) => { const v = l.val(c); const ok = v >= l.meta || !!ya[l.id]; return { ...l, valor: v, ok, pct: ok ? 100 : Math.max(0, Math.min(99, Math.floor((100 * v) / l.meta))) }; });

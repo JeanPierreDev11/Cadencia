@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.26', fecha: '2026-12-10',
+    es: ['Adiós a la nota sobre 100: ahora subes por divisiones con RP (0 a 100) y la barra amarilla se llena según te acercas al ascenso. «X RP para Oro II» y, al final, «¡Ascenso inminente!». También en el sticker de rango.', 'Los grupos que aún no has entrenado salen como «Sin datos» y ya no te bajan el rango: el rango global sale de tus 4 mejores grupos. Llegar a Plata y Oro es algo más fácil; Platino, Diamante y Apex siguen igual de exigentes.'],
+    fr: ["Adieu la note sur 100 : tu montes maintenant par divisions avec des RP (0 à 100) et la barre jaune se remplit à mesure que tu approches de la promotion. « X RP pour Or II » et, à la fin, « Promotion imminente ! ». Aussi sur le sticker de rang.", "Les groupes que tu n'as pas encore entraînés apparaissent comme « Pas de données » et ne font plus baisser ton rang : le rang global vient de tes 4 meilleurs groupes. Atteindre Argent et Or est un peu plus facile ; Platine, Diamant et Apex restent aussi exigeants."],
+  },
+  {
     v: '2.25', fecha: '2026-12-10',
     es: ['Mapa de rangos con más contraste: el maniquí ahora es gris carbón y cada metal tiene su propio acabado. Plata (gris frío) y Platino (blanco perla con brillo helado) se distinguen al instante. También en el sticker de rango.'],
     fr: ["Carte des rangs plus contrastée : le mannequin est désormais gris anthracite et chaque métal a sa propre finition. Argent (gris froid) et Platine (blanc nacré avec un éclat glacé) se distinguent instantanément. Aussi sur le sticker de rang."],

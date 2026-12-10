@@ -21,10 +21,11 @@ t('rangos y divisiones por nota', () => {
   assert.equal(nivelDe(87).sig, 'Cadencia Apex');
   assert.equal(nivelDe(95).nombre, 'Cadencia Apex');
   assert.equal(nivelDe(47.5).pct, 50);
+  assert.equal(nivelDe(49.5).rp, 10); // al 90 % de la división faltan 10 RP
 });
 
-t('press banca, hombre de 80 kg: 70 Plata · 100 Oro · 130 Platino · 155 Diamante · 180 Apex', () => {
-  for (const [kg, r] of [[70, 'plata'], [100, 'oro'], [130, 'platino'], [155, 'diamante'], [180, 'apex'], [60, 'bronce']]) {
+t('press banca, hombre de 80 kg: 65 Plata · 95 Oro · 130 Platino · 155 Diamante · 180 Apex', () => {
+  for (const [kg, r] of [[65, 'plata'], [95, 'oro'], [130, 'platino'], [155, 'diamante'], [180, 'apex'], [60, 'bronce']]) {
     assert.equal(grupo(rango([w(HOY, [ej('Press banca', uno(kg), 1)])]), 'pecho').rango.id, r, `${kg} kg`);
   }
 });
@@ -71,13 +72,21 @@ t('últimos 60 días con suelo del 85 % del récord', () => {
 
 t('simetría, punto débil y colores del maniquí', () => {
   const R = rango([w(HOY, [ej('Press banca', uno(100), 1)])]);
-  assert.equal(R.simetria, 0);
-  assert.equal(R.debil.id, 'espalda');
+  assert.equal(R.simetria, null); // con menos de 4 grupos entrenados no hay simetría
+  assert.equal(R.debil.id, 'pecho');
+  assert.equal(grupo(R, 'espalda').sinDatos, true);
+  assert.equal(R.rango.id, 'oro'); // los grupos sin datos no cuentan como 0
   const c = coloresRango(R);
   assert.equal(c.ch[0], '#F2C116'); // Oro
   assert.equal(c.la, undefined); // sin datos: piel del maniquí
   assert.equal(c._base[0], '#22242A');
   assert.equal(grupoDeMusculo(R, 'gl').id, 'femoral');
+});
+
+t('global: media ponderada de los 4 mejores grupos entrenados', () => {
+  const R = rango([w(HOY, [ej('Press banca', uno(130), 1), ej('Remo con barra', uno(84), 1), ej('Press militar', uno(59), 1), ej('Curl con barra', uno(48), 1), ej('Sentadilla con barra', uno(54), 1)])]);
+  assert.equal(R.global, Math.round(((60 * 4 + 45 * 3 + 45 * 2 + 45) / 10) * 10) / 10); // la sentadilla floja (Bronce) no entra
+  assert.ok(R.simetria > 0);
 });
 
 t('récords: solo cuentan al mejorar un ejercicio ya hecho', () => {

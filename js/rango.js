@@ -25,7 +25,8 @@ export function emblemaSVG(r, px = 56) {
 const barra = (pct, color) => `<div class="rk-bar" role="presentation"><i style="width:${Math.max(0, Math.min(100, pct))}%;${color ? `background:${color}` : ''}"></i></div>`;
 const TROFEO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 const kgTxt = (kg) => { const r = Math.round(kg * 10) / 10; return nf(r, Number.isInteger(r) ? 0 : 1); };
-const nota = (v) => nf(v, Number.isInteger(v) ? 0 : 1);
+// Progreso de división: «X RP para Oro II» o «¡Ascenso inminente!» pasado el 85 %.
+const rpHTML = (nv) => (!nv.sig ? 'Has llegado al rango más alto.' : nv.pct >= 85 ? `<b>¡Ascenso inminente!</b> <span>${nv.rp} RP</span> para <b>${esc(nv.sig)}</b>.` : `<span>${nv.rp} RP</span> para <b>${esc(nv.sig)}</b>.`);
 
 // Qué levantar para la siguiente división (HTML: lo variable va en etiquetas para que el francés encaje la frase).
 function metaHTML(g) {
@@ -49,7 +50,7 @@ export function rangoCuerpo(R) {
       if (!k) return '<p class="c3-hint">Toca un músculo para ver su rango.</p>';
       const g = grupoDeMusculo(R, k);
       if (!g) return `<p class="c3-nom"><b>${esc(E.MUSC_DET[k] || k)}</b></p><p class="c3-det">No cuenta para el rango (solo los 6 grupos principales).</p>`;
-      return `<p class="c3-nom"><b>${esc(g.n)}</b><span><i style="background:${g.rango.color}"></i>${esc(g.nivel.nombre)}</span></p>${mejorHTML(g, 'c3-det')}<p class="c3-det">${metaHTML(g)}</p>`;
+      return `<p class="c3-nom"><b>${esc(g.n)}</b><span><i style="background:${g.rango.color}"></i>${esc(g.nivel.nombre)}</span></p>${g.sinDatos ? '' : `<p class="c3-det">${rpHTML(g.nivel)}</p>`}${mejorHTML(g, 'c3-det')}<p class="c3-det">${metaHTML(g)}</p>`;
     },
   };
 }
@@ -59,20 +60,22 @@ export function rangoHTML({ R, logros }, filtro = 'todos', cuerpo = '') {
   if (!R) return `<section class="card rk-vacio"><h2>Tu rango</h2><p class="small muted">Registra tu peso corporal para calcular tu rango: la fuerza se mide en relación a tu peso.</p><button type="button" class="btn" data-act="p-sub" data-v="peso">Registrar peso</button></section>`;
   const nv = R.nivel;
   const hero = `<section class="card rk-hero">
-      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div><span class="rk-lab">Tu rango actual</span><b class="rk-n" style="color:${R.rango.color}">${esc(nv.nombre)}</b><span class="small muted">Nota global <b class="num">${nota(R.global)}</b> / 100</span></div></div>
-      ${barra(nv.pct, R.rango.color)}
-      <p class="small muted">${nv.sig ? `${nv.faltan === 1 ? 'Te falta' : 'Te faltan'} <b>${nota(nv.faltan)}</b> ${nv.faltan === 1 ? 'punto' : 'puntos'} para <b>${esc(nv.sig)}</b>.` : 'Has llegado al rango más alto.'}</p>
+      <div class="rk-top">${emblemaSVG(R.rango, 72)}<div><span class="rk-lab">Tu rango actual</span><b class="rk-n" style="color:${R.rango.color}">${esc(nv.nombre)}</b><span class="small muted rk-rp"><b class="num">${nv.pct} RP</b> en <span>${esc(nv.nombre)}</span></span></div></div>
+      ${barra(nv.pct, 'var(--brand-yellow)')}
+      <p class="small muted">${rpHTML(nv)}</p>
       ${R.ok ? `<button type="button" class="btn block" data-act="cp-rango">Compartir rango</button>` : '<p class="small muted">Guarda un entreno de fuerza para empezar a subir de rango.</p>'}
       <p class="small muted">Cuentan tus mejores marcas de los últimos 60 días (nunca menos del 85 % de tu récord).</p>
     </section>`;
   const mapa = cuerpo ? `<section class="card rk-mapa"><h2>Mapa de rangos</h2>${cuerpo}${leyendaHTML()}<button type="button" class="btn ghost block" data-act="c3-open" data-v="rango">Girar en 3D y tocar cada músculo</button></section>` : '';
-  const sim = `<section class="card rk-sim"><div class="rk-simfila"><div><span class="rk-lab">Simetría muscular</span><b class="rk-pct num">${R.simetria} %</b></div>
-      ${R.debil ? `<p class="small">Punto débil: <b>${esc(R.debil.n)}</b>. Subirlo equilibra tu físico y tu nota.</p>` : ''}</div>${barra(R.simetria)}</section>`;
+  const sim = R.simetria == null
+    ? `<section class="card rk-sim"><span class="rk-lab">Simetría muscular</span><p class="small muted">Entrena al menos 4 grupos musculares para calcular tu simetría.</p></section>`
+    : `<section class="card rk-sim"><div class="rk-simfila"><div><span class="rk-lab">Simetría muscular</span><b class="rk-pct num">${R.simetria} %</b></div>
+      ${R.debil ? `<p class="small">Punto débil: <b>${esc(R.debil.n)}</b>. Subirlo equilibra tu físico y tu rango.</p>` : ''}</div>${barra(R.simetria)}</section>`;
   const grupos = (filtro === 'mejorar' ? R.grupos.filter((g) => g.score < R.global || g === R.debil) : R.grupos).sort((a, b) => (filtro === 'mejorar' ? a.score - b.score : 0));
   const lista = `<section class="card rk-grupos"><h2>Por grupo muscular</h2>
       <div class="seg" role="group" aria-label="Filtrar grupos">${[['todos', 'Todos'], ['mejorar', 'Por mejorar']].map(([v, l]) => `<button type="button" data-act="rk-f" data-v="${v}" aria-pressed="${filtro === v}">${l}</button>`).join('')}</div>
-      ${grupos.map((g) => `<details class="rk-g"><summary><span class="rk-gn">${esc(g.n)}</span><span class="rk-gr" style="color:${g.rango.color}">${esc(g.nivel.nombre)}</span><b class="num">${Math.round(g.score)}</b></summary>
-        ${barra(g.nivel.pct, g.rango.color)}
+      ${grupos.map((g) => `<details class="rk-g"><summary><span class="rk-gn">${esc(g.n)}</span><span class="rk-gr" style="color:${g.rango.color}">${esc(g.nivel.nombre)}</span><b class="num">${g.sinDatos ? '' : `${g.nivel.pct} RP`}</b></summary>
+        ${g.sinDatos ? '' : `${barra(g.nivel.pct, 'var(--brand-yellow)')}<p class="small muted">${rpHTML(g.nivel)}</p>`}
         <p class="small muted">${metaHTML(g)}</p>${mejorHTML(g)}</details>`).join('')}
     </section>`;
   const hechos = logros.filter((l) => l.ok).length;
