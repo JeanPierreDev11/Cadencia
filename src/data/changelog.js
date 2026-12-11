@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.31', fecha: '2026-12-11',
+    es: ['Entreno en vivo más cómodo con las manos ocupadas: el número de serie, el ✓ y la etiqueta de kg responden en una zona de 44 px, y los números de referencia grises se leen mejor.', 'Las hojas inferiores abren y cierran más rápido, se cierran con Escape en teclado y VoiceOver entra directamente en ellas.', 'La app arranca un poco antes: los estilos del mapa y del recorte de foto ya no frenan la primera carga.'],
+    fr: ["Séance en direct plus pratique les mains prises : le numéro de série, le ✓ et l'étiquette des kg répondent sur une zone de 44 px, et les chiffres de référence gris se lisent mieux.", "Les panneaux du bas s'ouvrent et se ferment plus vite, se ferment avec Échap au clavier et VoiceOver y entre directement.", "L'appli démarre un peu plus vite : les styles de la carte et du recadrage photo ne freinent plus le premier chargement."],
+  },
+  {
     v: '2.30', fecha: '2026-12-11',
     es: ['Cada pantalla tiene su dirección: /inicio, /entreno, /nutricion, /forma-fisica, /rango, /amigos y /perfil. El botón Atrás del móvil te lleva a la pantalla anterior y, si sales del entreno en vivo, este sigue en marcha.', 'Términos, Privacidad, Salud e IA, Soporte y FAQ son ahora páginas completas que puedes abrir y compartir aunque no tengas cuenta. Nuevo Centro de soporte en Perfil.', 'Si abres un enlace de la app sin haber iniciado sesión, tras entrar vuelves justo a esa pantalla. Nueva pantalla para recuperar la contraseña.'],
     fr: ["Chaque écran a sa propre adresse : /inicio, /entreno, /nutricion, /forma-fisica, /rango, /amigos et /perfil. Le bouton Retour du téléphone ramène à l'écran précédent et, si tu quittes la séance en direct, elle continue.", "Conditions, Confidentialité, Santé et IA, Assistance et FAQ sont désormais des pages complètes que tu peux ouvrir et partager même sans compte. Nouveau Centre d'assistance dans Profil.", "Si tu ouvres un lien de l'app sans être connecté, tu reviens exactement sur cet écran après la connexion. Nouvel écran pour récupérer le mot de passe."],

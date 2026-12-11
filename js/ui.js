@@ -1,7 +1,7 @@
 // Detalles de interfaz: hojas inferiores (animación de entrada y cierre, arrastrar para cerrar) e interruptores animados.
 // Todo cuelga del contenedor #root; no hay que tocar cada hoja por separado.
 
-export const MS_CIERRE = 350; // lo que dura la animación de cierre (el CSS usa .4 s; se actúa un poco antes)
+export const MS_CIERRE = 250; // lo que dura la animación de cierre (el CSS usa .28 s; se actúa un poco antes)
 
 const reducido = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const claveSw = (s) => s.dataset.act + '|' + (s.dataset.v || '');
@@ -18,7 +18,12 @@ export function antes(root) {
 // Después: solo las hojas NUEVAS hacen la animación de entrada (así un render() con la hoja ya abierta no la hace saltar),
 // y los interruptores que han cambiado arrancan en su estado anterior para que el círculo se deslice.
 export function despues(root, a) {
-  root.querySelectorAll('.sheet').forEach((h) => { if (!a.hojas.has(etiqueta(h))) h.classList.add('sheet-in'); });
+  root.querySelectorAll('.sheet').forEach((h) => {
+    if (a.hojas.has(etiqueta(h))) return;
+    h.classList.add('sheet-in');
+    // El foco entra en la hoja nueva (teclado y VoiceOver), salvo que ya esté dentro (un campo con autofocus).
+    if (!h.contains(document.activeElement)) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  });
   if (reducido()) return;
   root.querySelectorAll('.switch[data-act]').forEach((s) => {
     const viejo = a.sw.get(claveSw(s)), nuevo = s.getAttribute('aria-checked');
@@ -90,6 +95,16 @@ export function iniciarHojas(root) {
     if (!cancelado && dy > 50 && fondo) return cerrar(hoja, fondo);
     hoja.style.transform = ''; // no llegó a 50 px: vuelve a su sitio
   };
+  // Escape cierra la hoja de arriba (la misma acción que tocar el fondo). Va antes que los atajos de app.js y los corta.
+  // Si hay un modal fuera de #root (recorte de foto, cámara, instalar), lo cierra su propio manejador.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || document.querySelector('[aria-modal="true"]:not(#root *)')) return;
+    const hoja = hojaSuperior(root), fondo = hoja && fondoDe(hoja);
+    if (!fondo || !fondo.dataset.act) return;
+    e.stopImmediatePropagation();
+    cerrar(hoja, fondo);
+  }, true);
+
   root.addEventListener('touchend', () => soltar(false), { passive: true });
   root.addEventListener('touchcancel', () => soltar(true), { passive: true });
 }

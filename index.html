@@ -52,15 +52,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
   <!-- Mapa: Leaflet desde un CDN (con huella de seguridad para que nadie pueda cambiar el archivo) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" integrity="sha384-6LFfkTKLRlzFtgx8xsWyBdKGpcMMQTkv+dB7rAbugeJAu1Ym2q1Aji1cjHBG12Xh" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css" integrity="sha384-6LFfkTKLRlzFtgx8xsWyBdKGpcMMQTkv+dB7rAbugeJAu1Ym2q1Aji1cjHBG12Xh" crossorigin="anonymous" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
   <div class="boot" id="boot" aria-hidden="true">
     <div class="boot-word"><span class="boot-mark"><svg viewBox="0 0 512 512"><rect width="512" height="512" rx="102" fill="#F2BE1A"/><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(76 76) scale(5.5) translate(6.8 0) skewX(-12)"/></svg></span><span class="boot-rest"><span><span style="--i:6">A</span><span style="--i:5">D</span><span style="--i:4">E</span><span style="--i:3">N</span><span style="--i:2">C</span><span style="--i:1">I</span><span style="--i:0">A</span></span></span></div>
   </div>
-  <div id="root" aria-live="polite"></div>
+  <div id="root"></div>
   <script>
     // Splash: la app se pinta DETRÁS (incluido un entreno en curso). Temporizador fijo arrancado una sola vez: a los 2,2 s (y con #root ya pintado) fundido de 800 ms y fuera del DOM → 3,0 s exactos.
     (function () {

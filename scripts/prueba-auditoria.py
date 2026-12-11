@@ -1,0 +1,137 @@
+# Playwright (iPhone 15 Pro, modo prueba sin Firebase): rutas con y sin sesión, hoja de compartir, Rango ↔ Amigos,
+# Escape y foco en las hojas, zonas táctiles del entreno en vivo. Sale con código 1 si algo falla.
+# Requiere el servidor sin Firebase: `npx vite --config .claude/vite-capturas.config.mjs` (puerto 5174) o FIREBASE_CONFIG = null.
+# Navegador: el Chrome instalado (CHROME=ruta para otro).
+import json, os, sys, time, datetime as dt
+from playwright.sync_api import sync_playwright
+
+URL = os.environ.get('URL', 'http://localhost:5174')
+CHROME = os.environ.get('CHROME', r'C:\Program Files\Google\Chrome\Application\chrome.exe' if os.name == 'nt' else '/usr/bin/google-chrome')
+EMAIL = 'ana@prueba.es'
+HOY = dt.date.today()
+
+fallos, oks = [], 0
+def check(nombre, cond, extra=''):
+    global oks
+    if cond: oks += 1
+    else: fallos.append(f'{nombre} {extra}'.strip())
+
+def seed():
+    ws = {f'w{k}': {'id': f'w{k}', 'fecha': (HOY - dt.timedelta(days=k * 3 + 1)).isoformat(), 'tipo': 'gym', 'nombre': 'Torso', 'min': 55,
+                    'ejercicios': [{'n': 'Press banca', 'carga': 'total', 'series': [{'kg': 60 + k * 2.5, 'reps': 8}, {'kg': 60 + k * 2.5, 'reps': 7}]}]}
+          for k in range(5)}
+    rut = {'id': 'r1', 'nombre': 'Mi rutina', 'tipos': ['fuerza'], 'dias': list(range(7)), 'modo': 'propuesta', 'split': 'auto', 'exp': 'anio', 'equipo': None,
+           'eqSel': [], 'donde': ['gym'], 'flex': False, 'deporte': '',
+           'sesiones': {str(i): {'t': 'fuerza', 'nombre': 'Torso', 'foco': 'push', 'ej': [{'n': 'Press banca', 'm': 'pecho', 'series': 3, 'reps': '8-12'}]} for i in range(7)}}
+    st = {'session': EMAIL, 'users': {EMAIL: {'uid': 'u1', 'email': EMAIL, 'pass': 'x', 'profile': {
+        'nombre': 'Ana', 'usuario': 'ana', 'sexo': 'mujer', 'edad': 30, 'alturaCm': 165, 'pesoKg': 62, 'objetivos': ['musculo'],
+        'onboarded': True, 'onboardingCompletado': True, 'onboardingVersion': 2, 'isPro': False, 'proPlan': 'none', 'novVista': 99,
+        'rutina': rut, 'rutinas': [rut]}, 'pesos': {}, 'entrenos': ws}}}
+    return (f"if (!sessionStorage.getItem('s')) {{ localStorage.setItem('cadencia-local-v1', {json.dumps(json.dumps(st))}); sessionStorage.setItem('s', '1'); }}"
+            " localStorage.setItem('cadencia-theme', 'dark');")
+
+def nueva(b, p, errores, con_sesion):
+    ctx = b.new_context(**p.devices['iPhone 15 Pro'])
+    if con_sesion: ctx.add_init_script(seed())
+    pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errores.append(str(e)))
+    pg.on('console', lambda m: errores.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+    return ctx, pg
+
+def sin_desborde(pg, donde):
+    sw, iw = pg.evaluate('[document.documentElement.scrollWidth, innerWidth]')
+    check(f'sin desborde horizontal en {donde}', sw <= iw, f'{sw} > {iw}')
+
+def ir(pg, ruta, espera=2.0):
+    pg.goto(URL + ruta); time.sleep(espera)
+    pg.add_style_tag(content='.ib{display:none!important}')  # aviso de instalar
+    # avisos que salen solos (novedades, recordatorios, apoyo): fuera, para probar lo demás
+    pg.evaluate("() => ['nov-ok', 'rec-ask-no', 'av-luego'].forEach(a => { const b = document.querySelector('[data-act=\"' + a + '\"]'); if (b) b.click(); })"); time.sleep(0.5)
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=CHROME)
+
+    # 1) Sin sesión: páginas públicas
+    errores = []
+    ctx, pg = nueva(b, p, errores, False)
+    for ruta in ['/terminos', '/privacidad', '/salud-e-ia', '/soporte', '/faq']:
+        ir(pg, ruta)
+        check(f'{ruta} sin sesión se queda en su ruta', pg.evaluate('location.pathname') == ruta, pg.evaluate('location.pathname'))
+        check(f'{ruta} tiene título', pg.evaluate("!!document.querySelector('h1, h2')"))
+        sin_desborde(pg, ruta)
+    check('páginas públicas sin errores en consola', not errores, errores[:3])
+    ctx.close()
+
+    # 2) Con sesión
+    errores = []
+    ctx, pg = nueva(b, p, errores, True)
+    for ruta in ['/login', '/register']:
+        ir(pg, ruta, 2.5)
+        check(f'{ruta} con sesión redirige a la app', pg.evaluate('location.pathname') not in ('/login', '/register'), pg.evaluate('location.pathname'))
+    pg.evaluate("() => { const n = document.querySelector('[data-act=nov-ok]'); if (n) n.click(); }"); time.sleep(0.4)
+    for _ in range(6):  # pregunta de recordatorios del primer uso
+        if pg.query_selector('.sheet-back[data-act="rec-ask-no"]'):
+            pg.evaluate("() => document.querySelector('.sheet-back[data-act=\"rec-ask-no\"]').click()"); time.sleep(0.8); break
+        time.sleep(0.4)
+
+    for ruta in ['/inicio', '/entreno', '/nutricion', '/forma-fisica', '/rango', '/amigos', '/perfil']:
+        ir(pg, ruta, 1.8)
+        sin_desborde(pg, ruta)
+
+    # Hoja del + : foco dentro y Escape la cierra
+    ir(pg, '/inicio', 1.8)
+    pg.click('.tab-plus'); time.sleep(0.6)
+    check('la hoja del + recibe el foco', pg.evaluate("!!document.activeElement.closest('.sheet')"))
+    pg.keyboard.press('Escape'); time.sleep(0.6)
+    check('Escape cierra la hoja del +', pg.query_selector('.plus-sheet') is None)
+
+    # Carrusel de compartir entreno: bolitas, selector Texto y botón Compartir; sin flechas
+    ir(pg, '/entreno', 1.8)
+    pg.evaluate("() => document.querySelector('[data-act=wk-hist]').click()"); time.sleep(1.0)  # historial de entrenos
+    pg.evaluate("() => document.querySelector('[data-act=cp-open]').click()"); time.sleep(1.0)
+    check('se abre la hoja de compartir', pg.query_selector('.cp-sheet') is not None)
+    check('bolitas de paginación', len(pg.query_selector_all('.cp-dots .cp-dot')) > 1)
+    check('selector TEXTO', pg.evaluate("[...document.querySelectorAll('.cp-opts .cp-lab')].some(e => e.textContent.trim().toLowerCase() === 'texto')"))
+    check('botón COMPARTIR', pg.query_selector('[data-act=cp-compartir]') is not None)
+    check('sin flechas en el carrusel', pg.evaluate("!document.querySelector('.cp-sheet [data-act*=prev], .cp-sheet [data-act*=next], .cp-sheet .cp-arrow')"))
+    sin_desborde(pg, 'compartir')
+    pg.keyboard.press('Escape'); time.sleep(0.6)
+    check('Escape cierra compartir', pg.query_selector('.cp-sheet') is None)
+
+    # Rango (guía de ligas) ↔ Amigos
+    antes = len(errores)
+    ir(pg, '/rango', 2.0)
+    btn = pg.query_selector('[data-act=rk-guia]')
+    if btn:
+        btn.click(); time.sleep(0.6)
+        check('se abre la guía «Ligas y reglas»', pg.query_selector('.rk-guia') is not None)
+        pg.keyboard.press('Escape'); time.sleep(0.6)
+        check('Escape cierra la guía', pg.query_selector('.rk-guia') is None)
+    check('Rango muestra contenido', pg.evaluate("document.querySelector('main') && document.querySelector('main').innerText.length > 50"))
+    ir(pg, '/amigos', 2.0)
+    check('/amigos se queda en su ruta', pg.evaluate('location.pathname') == '/amigos', pg.evaluate('location.pathname'))
+    ir(pg, '/rango', 1.5)
+    check('Rango ↔ Amigos sin errores en consola', len(errores) == antes, errores[antes:antes + 3])
+
+    # Entreno en vivo: zonas táctiles de 44 px (el ::before amplía el botón; se mide con elementFromPoint en el borde)
+    ir(pg, '/inicio', 1.8)
+    pg.click('.tab-plus'); time.sleep(0.6)
+    pg.evaluate("() => [...document.querySelectorAll('.plus-sheet button')].find(b => b.textContent.includes('Registrar entreno') || b.textContent.includes('Enregistrer')).click()"); time.sleep(1.2)
+    pg.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => /D[ií]a 1/.test(x.textContent)); if (b) b.click(); }"); time.sleep(1.5)
+    zona = pg.evaluate("""() => ['.screen.live .lset .lv-sn', '.screen.live .lset .chk'].map(sel => {
+        const e = document.querySelector(sel); if (!e) return [sel, null];
+        const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const toca = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
+        return [sel, toca(cx, cy - 22 + 1) && toca(cx, cy + 22 - 1) && toca(cx - 22 + 1, cy) && toca(cx + 22 - 1, cy)];
+      })""")
+    for sel, ok in zona:
+        check(f'zona táctil de 44 px en {sel}', ok is True, ok)
+    sin_desborde(pg, 'entreno en vivo')
+
+    check('app con sesión sin errores en consola', not errores, errores[:3])
+    ctx.close()
+    b.close()
+
+print(f'{oks} bien, {len(fallos)} fallos')
+for f in fallos: print(' -', f)
+sys.exit(1 if fallos else 0)

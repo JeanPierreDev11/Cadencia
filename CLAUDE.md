@@ -7,6 +7,8 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | Ruta | Qué es |
 |------|--------|
 | `index.html` | Entrada única de la app. |
+| `js/rutas.js` | Rutas limpias: privadas (`/inicio`, `/entreno`, `/nutricion`, `/forma-fisica`, `/rango`, `/amigos`, `/perfil`), auth (`/login`, `/register`, `/recuperar`; con sesión redirigen a la app), públicas `PAGINAS` (`/terminos`, `/privacidad`, `/salud-e-ia`, `/soporte`, `/faq`) y 404. Los rewrites SPA están en `firebase.json`. |
+| `js/ui.js` | Hojas inferiores (`.sheet` + `.sheet-back` hermano con `data-act` de cierre): animación de entrada/cierre (0,28 s), arrastrar para cerrar, Escape y foco al abrir. Toda hoja nueva debe seguir ese patrón. |
 | `js/` | Toda la app: `app.js` (arranque, Perfil, notas de actualización), `secciones.js` (pantallas), `entreno.js` / `entreno-ui.js` (entreno en vivo, teclado, discos), `pro.js` (PRO y beta), `config.js` (Firebase, `BETA_OPEN_ACCESS`), `cuerpo.js` + `vendor/cuerpo3d.js` (maniquí 3D Three.js), `coach.js` (Coach AI), `strava*.js`, `push.js`, `onboarding.js`… |
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
@@ -90,16 +92,18 @@ Dos capas, ambas obligatorias:
 Estética industrial oscura, sin sombras y esquinas casi rectas.
 - Fondo `#000000` (`--bg`).
 - Tarjetas `#0E0E11` (`--lp-card`), borde `rgba(255,255,255,.08)`.
-- Acento primario `#F2C116` (`--brand-yellow`), texto sobre acento `#000000`.
+- Acento: `--accent` (`#F2BE1A`, app) y `--brand-yellow` (`#F2C116`, landing y entreno en vivo); texto sobre acento `#000000`. No añadir más hex sueltos.
+- Entreno en vivo (`.screen.live`, `.lv`): siempre oscuro, también en modo claro (variables `--lv-*`).
 - Fuente `Archivo` (`--f`). Usa las variables CSS existentes, no colores sueltos.
 
 ## Reglas de negocio
 
 - **Barra inferior simétrica 2 + [+] + 2**: `Inicio`, `Entreno`, botón central `+`, `Nutrición`, `Forma Física`.
 - **Cabecera**: avatar circular de Perfil arriba a la izquierda (Perfil se abre a pantalla completa y oculta la barra inferior); corona interactiva arriba a la derecha (para todos: sin PRO muestra «Gratis vs PRO» y el selector de tarifas).
-- **Botón `+`**: solo dos opciones.
+- **Botón `+`**: tres opciones.
   - `Registrar entreno` → entra directo al modo acompañamiento en vivo. No existe modo «Simple registro».
   - `Registrar pesaje` → abre el modal completo `AÑADIR REGISTRO`.
+  - `Añadir comida` → foto con IA, galería o buscador.
 - **Rutinas flexibles**: objetivo semanal `weeklyGoalDays` (se cambia en Perfil → Preferencias), sin días fijos de calendario.
 - **Racha**: cuenta semanas cumplidas. **4 días perdonados al mes** (`streakForgivenessRemaining`) para reavivar la llama.
 - **Beta abierta**: `BETA_OPEN_ACCESS = true` en tres sitios que deben ir a la par: `js/config.js`, `functions/index.js` y `firestore.rules` (`betaOpenAccess()`). El acceso se comprueba con `canUseProFeatures(user)` (`js/pro.js`), nunca con `isPro` directamente. `isPro` sigue siendo el dato real de Firestore (corona, suscripción, Stripe) y no se toca. Cada función PRO/IA muestra la etiqueta de futura función PRO gratuita por tiempo limitado (`betaProAvisoHTML`).
@@ -114,13 +118,14 @@ Estética industrial oscura, sin sombras y esquinas casi rectas.
 
 El público principal usa el **móvil, sobre todo iPhone (Safari iOS y PWA instalada)**. Ningún cambio visible se da por terminado sin verificarlo en un iPhone simulado.
 - **Siempre** que se verifique una vista, componente, modal, transición o flujo (navegador headless, Playwright, DevTools o el navegador integrado), se emula primero un **iPhone moderno (iPhone 14 Pro / 15 Pro)**: `393x852` px, `deviceScaleFactor: 3`, `isMobile: true`, `hasTouch: true` y User-Agent de Safari iOS. Escritorio solo como comprobación extra.
-  - Playwright: `p.devices['iPhone 15 Pro']` (ya es el dispositivo de `scripts/prueba-*.py`).
+  - Playwright: `p.devices['iPhone 15 Pro']`. Modo prueba sin Firebase (datos en `localStorage`): `npx vite --config .claude/vite-capturas.config.mjs` (puerto 5174). Prueba general: `python scripts/prueba-auditoria.py` (rutas con y sin sesión, hojas, compartir, Rango ↔ Amigos, zonas de 44 px).
   - Navegador integrado: `resize_window` con `width: 393, height: 852` (el preset `mobile` es 375x812) y recargar.
 - En esa simulación comprobar **siempre**:
   - Sin desbordamiento horizontal (`document.documentElement.scrollWidth <= innerWidth`, nada de `overflow-x`).
   - Botones y zonas táctiles de al menos **44x44 px**.
   - Inputs con `font-size >= 16px` (si no, iOS hace zoom al enfocar).
-  - Lo que va abajo (hojas, pies de modal, botones fijos) respeta `env(safe-area-inset-bottom)` y no queda tapado por la barra inferior fija.
+  - Lo de arriba y lo de abajo usa `var(--safe-t)` / `var(--safe-b)` (`env(safe-area-inset-*)`): cabeceras bajo la Dynamic Island, hojas, pies de modal y botones fijos por encima de la barra Home y de la barra inferior. Al sobrescribir un `padding` de `.screen`/`.main`, sumar el `--safe-*` (Chromium no simula `env()`: revisarlo en el código).
+  - Animaciones de interfaz solo con `transform`/`opacity` y ≤ 300 ms; con `prefers-reduced-motion: reduce` se cortan (regla global en `css/app.css`).
 
 ## Documentación y Contexto (`contexto/`)
 
