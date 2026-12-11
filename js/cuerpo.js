@@ -4,7 +4,7 @@ import { esc, I, fmtDate } from './util.js';
 import * as E from './entreno.js';
 import * as PNG from './cuerpo-png.js';
 
-const VERDE = '#3DDC84', AMBAR = '#FFB020', ROJO = '#FF453A', AMARILLO = '#F2BE1A';
+const VERDE = '#3DDC84', AMBAR = '#FFB020', ROJO = '#FF453A', AMARILLO = '#F2C116';
 export const MUSCULOS = ['ne', 'sh', 'ch', 'bi', 'fo', 'ab', 'abd', 'qu', 'ad', 'ca', 'tp', 'mb', 'la', 'lb', 'tr', 'gl', 'ha'];
 
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));

@@ -211,7 +211,7 @@ export function crearSecciones(ctx) {
     const eaten = Math.round(tot.k), left = od ? od.target - eaten : 0, verTom = !od || !!st.nVerTomadas;
     // Anillo de progreso (SVG con stroke): pista gris y arco amarillo que se completa con frac (0–1).
     const ring = (frac, size, sw, inner) => { const r = (size - sw) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0)), m = size / 2;
-      return `<span class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${m}" cy="${m}" r="${r}" fill="none" class="trk" stroke-width="${sw}"/><circle class="arc" cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#F2BE1A" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - f)).toFixed(1)}" style="--c:${c.toFixed(1)}" transform="rotate(-90 ${m} ${m})"/></svg>${inner ? `<span class="ring-in">${inner}</span>` : ''}</span>`; };
+      return `<span class="ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${m}" cy="${m}" r="${r}" fill="none" class="trk" stroke-width="${sw}"/><circle class="arc" cx="${m}" cy="${m}" r="${r}" fill="none" stroke="#F2C116" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - f)).toFixed(1)}" style="--c:${c.toFixed(1)}" transform="rotate(-90 ${m} ${m})"/></svg>${inner ? `<span class="ring-in">${inner}</span>` : ''}</span>`; };
     const mac = (nom, ico, v, obj, cls) => { const left = obj != null ? obj - Math.round(v) : null;
       return `<div class="nd-mac ${cls}"><b class="num">${nf(left != null ? Math.abs(left) : Math.round(v))}g</b><span class="nd-l">${nom} ${left == null ? (nom === 'Proteína' ? 'tomada' : 'tomados') : left >= 0 ? (nom === 'Proteína' ? 'restante' : 'restantes') : 'de más'}</span>${ring(obj ? v / obj : 0, 52, 5, ico)}</div>`; };
     h += `<div class="daynav nd-nav">
@@ -712,7 +712,7 @@ export function crearSecciones(ctx) {
   const KIND = (k) => (RT.KIND_LABEL || {})[k] || k;
 
   /* ----- Mapa y rutas GPX ----- */
-  const mapa = crearMapa();
+  const mapa = crearMapa(() => pintarMapa());
   let rutaVista = null; // id de la ruta que se está viendo (la pone viewRutas en cada pintado)
   const pares = (flat) => { const o = []; for (let i = 0; i + 1 < flat.length; i += 2) o.push([flat[i], flat[i + 1]]); return o; };
   const rutaUsuario = (id) => (st.rutas || []).find((r) => 'u:' + r.id === id);

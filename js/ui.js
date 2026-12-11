@@ -6,6 +6,10 @@ export const MS_CIERRE = 250; // lo que dura la animación de cierre (el CSS usa
 const reducido = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const claveSw = (s) => s.dataset.act + '|' + (s.dataset.v || '');
 const etiqueta = (h) => h.getAttribute('aria-label') || '';
+// Quién abrió cada hoja ({ act, v } del último botón tocado): al cerrarla, el foco vuelve a ese botón (el DOM se rehace en cada render()).
+let ultimoToque = null;
+const abridores = new Map();
+const botonDe = (root, o) => o && root.querySelector(`[data-act="${CSS.escape(o.act)}"]${o.v ? `[data-v="${CSS.escape(o.v)}"]` : ''}`);
 
 // Antes de que render() cambie el DOM: qué hojas e interruptores había.
 export function antes(root) {
@@ -20,9 +24,16 @@ export function antes(root) {
 export function despues(root, a) {
   root.querySelectorAll('.sheet').forEach((h) => {
     if (a.hojas.has(etiqueta(h))) return;
+    abridores.set(etiqueta(h), ultimoToque);
     h.classList.add('sheet-in');
     // El foco entra en la hoja nueva (teclado y VoiceOver), salvo que ya esté dentro (un campo con autofocus).
     if (!h.contains(document.activeElement)) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  });
+  const abiertas = new Set([...root.querySelectorAll('.sheet')].map(etiqueta));
+  a.hojas.forEach((l) => {
+    if (abiertas.has(l)) return;
+    const b = botonDe(root, abridores.get(l)); abridores.delete(l);
+    if (b && !abiertas.size) b.focus({ preventScroll: true });
   });
   if (reducido()) return;
   root.querySelectorAll('.switch[data-act]').forEach((s) => {
@@ -95,6 +106,11 @@ export function iniciarHojas(root) {
     if (!cancelado && dy > 50 && fondo) return cerrar(hoja, fondo);
     hoja.style.transform = ''; // no llegó a 50 px: vuelve a su sitio
   };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-act]');
+    if (b && !b.classList.contains('sheet-back')) ultimoToque = { act: b.dataset.act, v: b.dataset.v || '' };
+  }, true);
+
   // Escape cierra la hoja de arriba (la misma acción que tocar el fondo). Va antes que los atajos de app.js y los corta.
   // Si hay un modal fuera de #root (recorte de foto, cámara, instalar), lo cierra su propio manejador.
   document.addEventListener('keydown', (e) => {

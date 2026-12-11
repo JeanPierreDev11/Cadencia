@@ -15,6 +15,7 @@ import { crearStrava } from './strava-ui.js';
 import { iniciarInstalar } from './instalar.js';
 import { iniciarSwipe } from './swipe.js';
 import * as UI from './ui.js';
+import { cargarLib } from './cdn.js';
 import * as OB from './onboarding.js';
 import * as C3 from './cuerpo.js';
 import * as RG from './regional.js';
@@ -1372,7 +1373,7 @@ function dialPeso(ws, objetivo) {
   const dd = cur != null && prev != null ? cur - prev : null;
   return `<section class="dial" aria-label="Peso actual">
     <svg viewBox="0 0 240 150" role="img" aria-label="${cur != null ? `Peso actual ${nf(cur, 1)} kilos` : 'Sin peso registrado'}">
-      <defs><linearGradient id="dialg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="220" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#F2BE1A"/></linearGradient></defs>
+      <defs><linearGradient id="dialg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="220" y2="0"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#F2C116"/></linearGradient></defs>
       <path class="trk" d="M20 120A100 100 0 0 1 220 120" pathLength="100"/>
       ${cur != null ? `<path class="val-arc" d="M20 120A100 100 0 0 1 220 120" pathLength="100" stroke-dasharray="${(fr(cur) * 100).toFixed(1)} 100"/>` : ''}
       ${ticks}${g}
@@ -1882,10 +1883,10 @@ function pwdSheetHTML() {
 
 // Foto de perfil: el usuario encuadra y hace zoom en un modal (Cropper.js); se exporta 400×400 JPEG 0.7 y se sube a Firebase Storage (profile_pictures/{uid}/avatar.jpg).
 // El modal vive fuera de #root a propósito: ningún render() puede destruir el recorte a medias.
-function subirFoto(file) {
+async function subirFoto(file) {
   if (!file) return;
   if (!/^image\//.test(file.type)) return toast('Elige una imagen');
-  if (!window.Cropper) return toast('No se ha podido cargar el recortador. Comprueba tu conexión.');
+  try { await cargarLib('cropper'); } catch (e) { return toast('No se ha podido cargar el recortador. Comprueba tu conexión.'); }
   const url = URL.createObjectURL(file);
   const m = document.createElement('div');
   m.className = 'crop-modal';
@@ -2040,7 +2041,7 @@ function avisoEvaluar() {
 }
 
 UI.iniciarHojas(root);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.compartir && !st.legal) { const b = root.querySelector('.sheet-back[data-act="cp-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.resumenMes && !st.legal) { const b = root.querySelector('.sheet-back[data-act="mes-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.progEj && !st.legal) { const b = root.querySelector('.sheet-back[data-act="prog-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.rmod && !st.legal) { const b = root.querySelector('.sheet-back[data-act="rm-salir"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.importar && !st.legal) { const b = root.querySelector('.sheet-back[data-act="imp-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.apoyo && !st.legal) { const b = root.querySelector('.sheet-back[data-act="apoyo-close"]'); if (b) b.click(); return; } if (e.key === 'Escape' && st.legal) { const b = root.querySelector('.sheet-back[data-act="legal-close"]'); if (b) b.click(); } });
+// Escape en las hojas: js/ui.js (iniciarHojas) cierra la de arriba y devuelve el foco al botón que la abrió.
 root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tap')) { e.preventDefault(); e.target.click(); } });
 root.addEventListener('click', async (e) => {
   const a = e.target.closest('a[data-ruta]');

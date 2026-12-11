@@ -1,16 +1,25 @@
-// Mapa de Rutas con Leaflet + OpenStreetMap (Leaflet se carga desde un CDN en index.html).
+// Mapa de Rutas con Leaflet + OpenStreetMap (Leaflet se carga desde un CDN la primera vez que se abre el mapa: js/cdn.js).
+import { cargarLib } from './cdn.js';
 // La app vuelve a pintar toda la pantalla en cada cambio, así que el mapa vive en un <div> propio
 // que se vuelve a colgar del hueco #rutamap después de cada pintado: no se recarga ni parpadea.
 const hayLeaflet = () => typeof window !== 'undefined' && !!window.L;
-const AMARILLO = '#F2BE1A'; // el amarillo de la marca
+const AMARILLO = '#F2C116'; // el amarillo de la marca
 
-export function crearMapa() {
-  let el = null, map = null, capa = null, clave = '';
+// alListo: se llama cuando Leaflet termina de cargarse, para volver a pintar el mapa.
+export function crearMapa(alListo) {
+  let el = null, map = null, capa = null, clave = '', cargando = false;
 
   function montar(host) {
     if (!host) return false;
     if (!hayLeaflet()) {
-      host.innerHTML = '<p class="small muted maperr">No se ha podido cargar el mapa. Comprueba tu conexión y vuelve a abrir la pestaña.</p>';
+      if (!cargando) {
+        cargando = true;
+        cargarLib('leaflet').then(() => { cargando = false; if (alListo) alListo(); }).catch(() => {
+          cargando = false;
+          const h = document.getElementById(host.id) || host;
+          h.innerHTML = '<p class="small muted maperr">No se ha podido cargar el mapa. Comprueba tu conexión y vuelve a abrir la pestaña.</p>';
+        });
+      }
       return false;
     }
     const L = window.L;

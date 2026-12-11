@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.32', fecha: '2026-12-11',
+    es: ['Ya puedes ampliar la pantalla con dos dedos, y los campos no hacen zoom solos al tocarlos en el iPhone.', 'Al cerrar una hoja, el foco vuelve al botón que la abrió.', 'Entreno en vivo: el RIR, la corona y el selector de fecha responden en una zona de 44 px, y el aviso de instalar ya no tapa el pie mientras entrenas.', 'Etiquetas de la barra inferior más grandes y un único amarillo en toda la app.', 'El mapa de rutas y el recorte de foto se cargan solo cuando los abres: la app arranca más ligera.'],
+    fr: ["Tu peux maintenant zoomer avec deux doigts, et les champs ne zooment plus tout seuls quand tu les touches sur iPhone.", "En fermant un panneau, le focus revient au bouton qui l'a ouvert.", "Séance en direct : le RIR, la couronne et le sélecteur de date répondent sur une zone de 44 px, et l'invitation à installer ne cache plus le bas de l'écran pendant l'entraînement.", "Libellés de la barre du bas plus grands et un seul jaune dans toute l'appli.", "La carte des itinéraires et le recadrage photo ne se chargent que quand tu les ouvres : l'appli démarre plus légère."],
+  },
+  {
     v: '2.31', fecha: '2026-12-11',
     es: ['Entreno en vivo más cómodo con las manos ocupadas: el número de serie, el ✓ y la etiqueta de kg responden en una zona de 44 px, y los números de referencia grises se leen mejor.', 'Las hojas inferiores abren y cierran más rápido, se cierran con Escape en teclado y VoiceOver entra directamente en ellas.', 'La app arranca un poco antes: los estilos del mapa y del recorte de foto ya no frenan la primera carga.'],
     fr: ["Séance en direct plus pratique les mains prises : le numéro de série, le ✓ et l'étiquette des kg répondent sur une zone de 44 px, et les chiffres de référence gris se lisent mieux.", "Les panneaux du bas s'ouvrent et se ferment plus vite, se ferment avec Échap au clavier et VoiceOver y entre directement.", "L'appli démarre un peu plus vite : les styles de la carte et du recadrage photo ne freinent plus le premier chargement."],

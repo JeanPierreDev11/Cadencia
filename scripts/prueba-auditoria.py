@@ -78,12 +78,26 @@ with sync_playwright() as p:
         ir(pg, ruta, 1.8)
         sin_desborde(pg, ruta)
 
+    ir(pg, '/inicio', 1.8)
+    corona = pg.evaluate("""(() => { const e = document.querySelector('.pro-corona'); if (!e) return null; const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const t = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
+        let ancho = 0, alto = 0; for (let x = cx - 40; x <= cx + 40; x++) if (t(x, cy)) ancho++; for (let y = cy - 40; y <= cy + 40; y++) if (t(cx, y)) alto++; return ancho >= 44 && alto >= 44 ? true : [ancho, alto]; })()""")
+    check('zona táctil de 44 px en la corona', corona is True, corona)
+    check('zoom permitido (sin user-scalable=no)', 'user-scalable' not in pg.evaluate("document.querySelector('meta[name=viewport]').content"))
+    check('Leaflet y Cropper no se cargan al entrar', pg.evaluate("!document.querySelector('link[href*=leaflet], link[href*=cropper], script[src*=leaflet], script[src*=cropper]')"))
+    etiquetas = pg.evaluate("[...document.querySelectorAll('.tabbar nav button > span:not(.tab-plus-c)')].map(s => [s.textContent.trim(), parseFloat(getComputedStyle(s).fontSize), s.scrollWidth <= s.clientWidth + 0.5])")
+    check('etiquetas de la barra de 10,5 px o más', all(t[1] >= 10.5 for t in etiquetas), etiquetas)
+    check('etiquetas de la barra sin cortarse', all(t[2] for t in etiquetas), etiquetas)
+    controles = pg.evaluate("[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')].filter(e => e.getClientRects().length).map(e => parseFloat(getComputedStyle(e).fontSize)).filter(f => f < 16)")
+    check('campos de Inicio con letra de 16 px (sin zoom en iOS)', not controles, controles)
+
     # Hoja del + : foco dentro y Escape la cierra
     ir(pg, '/inicio', 1.8)
     pg.click('.tab-plus'); time.sleep(0.6)
     check('la hoja del + recibe el foco', pg.evaluate("!!document.activeElement.closest('.sheet')"))
     pg.keyboard.press('Escape'); time.sleep(0.6)
     check('Escape cierra la hoja del +', pg.query_selector('.plus-sheet') is None)
+    check('el foco vuelve al botón +', pg.evaluate("document.activeElement && document.activeElement.classList.contains('tab-plus')"))
 
     # Carrusel de compartir entreno: bolitas, selector Texto y botón Compartir; sin flechas
     ir(pg, '/entreno', 1.8)
@@ -118,15 +132,18 @@ with sync_playwright() as p:
     pg.click('.tab-plus'); time.sleep(0.6)
     pg.evaluate("() => [...document.querySelectorAll('.plus-sheet button')].find(b => b.textContent.includes('Registrar entreno') || b.textContent.includes('Enregistrer')).click()"); time.sleep(1.2)
     pg.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => /D[ií]a 1/.test(x.textContent)); if (b) b.click(); }"); time.sleep(1.5)
-    zona = pg.evaluate("""() => ['.screen.live .lset .lv-sn', '.screen.live .lset .chk'].map(sel => {
+    check('sin aviso de instalar en el entreno en vivo', pg.evaluate("(() => { document.querySelectorAll('style').forEach(t => { if (t.textContent.includes('.ib{display:none')) t.remove(); }); const ib = document.querySelector('.ib'); return !ib || getComputedStyle(ib).display === 'none'; })()"))
+    zona = pg.evaluate("""() => ['.screen.live .lset .lv-sn', '.screen.live .lset .chk', '.screen.live .rir-in', '.lrow-h .kg-pill'].map(sel => {
         const e = document.querySelector(sel); if (!e) return [sel, null];
         const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const toca = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === e || e.contains(t)); };
-        return [sel, toca(cx, cy - 22 + 1) && toca(cx, cy + 22 - 1) && toca(cx - 22 + 1, cy) && toca(cx + 22 - 1, cy)];
+        let ancho = 0, alto = 0; for (let x = cx - 40; x <= cx + 40; x++) if (toca(x, cy)) ancho++; for (let y = cy - 40; y <= cy + 40; y++) if (toca(cx, y)) alto++;
+        return [sel, ancho >= 44 && alto >= 44 ? true : [ancho, alto]];
       })""")
     for sel, ok in zona:
         check(f'zona táctil de 44 px en {sel}', ok is True, ok)
     sin_desborde(pg, 'entreno en vivo')
+    pg.evaluate("() => document.querySelector('[data-act=live-min], .screen.live [aria-label=Minimizar]') && document.querySelector('.screen.live [aria-label=Minimizar]').click()"); time.sleep(0.8)
 
     check('app con sesión sin errores en consola', not errores, errores[:3])
     ctx.close()

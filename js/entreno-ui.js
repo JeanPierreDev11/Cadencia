@@ -232,7 +232,7 @@ function rachaActual() {
 }
 function fuegoHTML(n, grande = false) {
   const nivel = n >= 7 ? 'fire' : n >= 4 ? 'hot' : n >= 1 ? 'on' : 'off';
-  const fill = { off: '#333333', on: '#F2BE1A', hot: '#FF6A00', fire: 'url(#fg-fire)' }[nivel];
+  const fill = { off: '#333333', on: '#F2C116', hot: '#FF6A00', fire: 'url(#fg-fire)' }[nivel];
   const svg = `<svg viewBox="0 0 48 60" aria-hidden="true" focusable="false"><defs><linearGradient id="fg-fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC21A"/><stop offset=".45" stop-color="#FF5A1F"/><stop offset="1" stop-color="#E0161B"/></linearGradient></defs><path fill="${fill}" d="M24 1c2 13 17 19 17 36 0 12-7 22-17 22S7 49 7 37c0-8 4-13 8-19 1 6 4 8 6 8 0-8-2-17 3-25z"/></svg>`;
   return `<span class="flame ${nivel} ${grande ? 'lg' : ''}" role="img" aria-label="Racha de ${n} ${n === 1 ? 'día' : 'días'}">${svg}<b class="num">${n}</b></span>`;
 }

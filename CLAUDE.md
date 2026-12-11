@@ -8,7 +8,8 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 |------|--------|
 | `index.html` | Entrada única de la app. |
 | `js/rutas.js` | Rutas limpias: privadas (`/inicio`, `/entreno`, `/nutricion`, `/forma-fisica`, `/rango`, `/amigos`, `/perfil`), auth (`/login`, `/register`, `/recuperar`; con sesión redirigen a la app), públicas `PAGINAS` (`/terminos`, `/privacidad`, `/salud-e-ia`, `/soporte`, `/faq`) y 404. Los rewrites SPA están en `firebase.json`. |
-| `js/ui.js` | Hojas inferiores (`.sheet` + `.sheet-back` hermano con `data-act` de cierre): animación de entrada/cierre (0,28 s), arrastrar para cerrar, Escape y foco al abrir. Toda hoja nueva debe seguir ese patrón. |
+| `js/ui.js` | Hojas inferiores (`.sheet` + `.sheet-back` hermano con `data-act` de cierre): animación de entrada/cierre (0,28 s), arrastrar para cerrar, Escape, foco al abrir y vuelta al botón que la abrió. Toda hoja nueva debe seguir ese patrón (no añadir manejadores de Escape sueltos). |
+| `js/cdn.js` | `cargarLib('leaflet' \| 'cropper')`: carga bajo demanda (con SRI) de las librerías de CDN. Nada de `<script>`/`<link>` de terceros en `index.html`. |
 | `js/` | Toda la app: `app.js` (arranque, Perfil, notas de actualización), `secciones.js` (pantallas), `entreno.js` / `entreno-ui.js` (entreno en vivo, teclado, discos), `pro.js` (PRO y beta), `config.js` (Firebase, `BETA_OPEN_ACCESS`), `cuerpo.js` + `vendor/cuerpo3d.js` (maniquí 3D Three.js), `coach.js` (Coach AI), `strava*.js`, `push.js`, `onboarding.js`… |
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
@@ -92,7 +93,7 @@ Dos capas, ambas obligatorias:
 Estética industrial oscura, sin sombras y esquinas casi rectas.
 - Fondo `#000000` (`--bg`).
 - Tarjetas `#0E0E11` (`--lp-card`), borde `rgba(255,255,255,.08)`.
-- Acento: `--accent` (`#F2BE1A`, app) y `--brand-yellow` (`#F2C116`, landing y entreno en vivo); texto sobre acento `#000000`. No añadir más hex sueltos.
+- Acento único `--brand-yellow` (`#F2C116`; `--accent` apunta a él), texto sobre acento `#000000`. En CSS siempre `var(--brand-yellow)`, nunca el hex (en JS/canvas, `#F2C116`). Radios: `--r-sm` 2px, `--r-md` 4px.
 - Entreno en vivo (`.screen.live`, `.lv`): siempre oscuro, también en modo claro (variables `--lv-*`).
 - Fuente `Archivo` (`--f`). Usa las variables CSS existentes, no colores sueltos.
 
@@ -123,7 +124,7 @@ El público principal usa el **móvil, sobre todo iPhone (Safari iOS y PWA insta
 - En esa simulación comprobar **siempre**:
   - Sin desbordamiento horizontal (`document.documentElement.scrollWidth <= innerWidth`, nada de `overflow-x`).
   - Botones y zonas táctiles de al menos **44x44 px**.
-  - Inputs con `font-size >= 16px` (si no, iOS hace zoom al enfocar).
+  - Inputs con `font-size >= 16px` (el viewport permite zoom, WCAG 1.4.4: con menos, iOS amplía al enfocar).
   - Lo de arriba y lo de abajo usa `var(--safe-t)` / `var(--safe-b)` (`env(safe-area-inset-*)`): cabeceras bajo la Dynamic Island, hojas, pies de modal y botones fijos por encima de la barra Home y de la barra inferior. Al sobrescribir un `padding` de `.screen`/`.main`, sumar el `--safe-*` (Chromium no simula `env()`: revisarlo en el código).
   - Animaciones de interfaz solo con `transform`/`opacity` y ≤ 300 ms; con `prefers-reduced-motion: reduce` se cortan (regla global en `css/app.css`).
 
