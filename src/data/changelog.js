@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.35', fecha: '2026-12-11',
+    es: ['Deslizar hacia la derecha tras abrir una sección (por ejemplo, Peso desde Inicio) ya no congela la pantalla en Safari: cambia a la pestaña de la izquierda.', 'Deslizar entre Inicio, Entreno, Nutrición y Forma física responde con un gesto más corto.'],
+    fr: ["Glisser vers la droite après avoir ouvert une section (par exemple Poids depuis Accueil) ne fige plus l'écran dans Safari : tu passes à l'onglet de gauche.", "Glisser entre Accueil, Entraînement, Nutrition et Forme physique répond avec un geste plus court."],
+  },
+  {
     v: '2.34', fecha: '2026-12-11',
     es: ['Cerrar una ventana ya no deja la pantalla congelada un instante: lo que tocas mientras se cierra responde al momento.', 'La app ya no hace zoom al pellizcar ni con doble toque al apuntar series, como una app nativa.'],
     fr: ["Fermer une fenêtre ne fige plus l'écran un instant : ce que tu touches pendant la fermeture répond tout de suite.", "L'appli ne zoome plus en pinçant ni en tapant deux fois quand tu notes tes séries, comme une appli native."],

@@ -1,6 +1,6 @@
 // Deslizar en horizontal cambia de pestaña (orden de la barra inferior); en Perfil, deslizar a la derecha vuelve a la pestaña anterior.
 // Pulsa los mismos botones que el usuario (data-act="tab"), así reutiliza tabPrev, el fundido y el indicador.
-const MIN_X = 60, RATIO = 1.6;
+const MIN_X = 50, RATIO = 1.6, BORDE = 28;
 
 export function scrollHorizontal(el, hasta) {
   for (; el && el !== hasta && el.nodeType === 1; el = el.parentElement) {
@@ -39,4 +39,26 @@ export function iniciarSwipe(root) {
     if (b) b.click();
   }, { passive: true });
   root.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
+
+  // Borde izquierdo en Safari (no en la PWA instalada, que no tiene ese gesto): se cancela el touchstart para que Safari no
+  // arranque su animación de «página anterior». Cancelarlo también quita el clic, así que un toque sin arrastre se reenvía a mano.
+  // shortcut: en esa franja de 28 px tampoco se puede hacer scroll vertical; si molesta, bajar BORDE.
+  let borde = null;
+  if (!navigator.standalone) {
+    root.addEventListener('touchstart', (e) => {
+      borde = null;
+      const p = e.touches[0];
+      if (e.touches.length !== 1 || p.clientX >= BORDE || document.body.dataset.view !== 'main' || root.querySelector('[role="dialog"], .sheet-back')) return;
+      e.preventDefault();
+      borde = { t: e.target, x: p.clientX, y: p.clientY };
+    }, { passive: false });
+    root.addEventListener('touchend', (e) => {
+      const b = borde; borde = null;
+      const p = e.changedTouches[0];
+      if (!b || Math.abs(p.clientX - b.x) > 10 || Math.abs(p.clientY - b.y) > 10) return;
+      const el = b.t.closest && b.t.closest('input, textarea, select');
+      if (el) el.focus(); else b.t.click();
+    }, { passive: true });
+    root.addEventListener('touchcancel', () => { borde = null; }, { passive: true });
+  }
 }

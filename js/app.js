@@ -162,7 +162,10 @@ function rutaActual() {
 }
 function sincronizarRuta() {
   const r = rutaActual();
-  if (r && r !== location.pathname) history[rutaReemplazar ? 'replaceState' : 'pushState'](rutaReemplazar ? history.state : { c: 1 }, '', r + location.search + location.hash);
+  // Dentro de la app (pestañas, Forma física, Perfil) se REEMPLAZA la entrada: sin historial apilado, el «deslizar para volver» de Safari
+  // no se dispara (dejaba la pantalla congelada a media animación). Atrás entre pestañas = deslizar (js/swipe.js) o la barra inferior.
+  const reemplazar = rutaReemplazar || (st.view === 'main' && !st.pagina);
+  if (r && r !== location.pathname) history[reemplazar ? 'replaceState' : 'pushState'](reemplazar ? history.state : { c: 1 }, '', r + location.search + location.hash);
   if (st.view !== 'boot') rutaReemplazar = false;
 }
 const ponTab = (t) => { st.tab = t; lsSet('cadencia-tab', t); };

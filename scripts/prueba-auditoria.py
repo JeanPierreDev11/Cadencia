@@ -171,6 +171,35 @@ with sync_playwright() as p:
     r = pg.evaluate(medir, '.rk-guia .sheet-head .iconbtn')
     check('zona táctil de 44 px en cerrar ✕', r is True, r)
 
+    # Inicio → tarjeta Peso → deslizar a la derecha (Forma física → Nutrición → Entreno → Inicio) → tocar enseguida
+    cdp = pg.context.new_cdp_session(pg)
+    def deslizar(x0, x1, y=430):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y}]})
+        for i in range(1, 7):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x1 - x0) * i / 6, 'y': y + i}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    ruta = lambda: pg.evaluate('location.pathname')
+    ir(pg, '/inicio', 1.8)
+    largo = pg.evaluate('history.length')
+    pg.evaluate("() => document.querySelector('[data-act=p-peso]').click()"); time.sleep(0.6)
+    check('tarjeta Peso abre /forma-fisica', ruta() == '/forma-fisica', ruta())
+    vistas = []
+    for x0 in (14, 100, 100):  # el primero empieza en el borde, como el gesto de «volver» de Safari
+        deslizar(x0, x0 + 160); time.sleep(0.45); vistas.append(ruta())
+    check('deslizar → derecha: Nutrición, Entreno, Inicio', vistas == ['/nutricion', '/entreno', '/inicio'], vistas)
+    check('cambiar de pestaña no apila historial (replaceState)', pg.evaluate('history.length') == largo, [largo, pg.evaluate('history.length')])
+    deslizar(300, 140); time.sleep(0.45)
+    check('deslizar ← izquierda: Inicio → Entreno', ruta() == '/entreno', ruta())
+    deslizar(100, 260); time.sleep(0.45)
+    t = pg.evaluate("(async () => { const pe = getComputedStyle(document.body).pointerEvents, ov = getComputedStyle(document.body).overflowY; const t0 = performance.now(); document.querySelector('.tab-plus').click(); await new Promise(r => requestAnimationFrame(r)); return [performance.now() - t0, !!document.querySelector('.plus-sheet'), pe, ov]; })()")
+    check('tras deslizar, el siguiente toque responde al instante', t[1] and t[0] < 50 and t[2] == 'auto' and t[3] != 'hidden', t)
+    pg.keyboard.press('Escape'); time.sleep(0.5)
+    box = pg.evaluate("(() => { const r = document.querySelector('.tabbar nav button[data-act=tab]').getBoundingClientRect(); return [r.left + 8, r.top + r.height / 2]; })()")
+    if box[0] < 28:
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': box[0], 'y': box[1]}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); time.sleep(0.5)
+        check('un toque en el borde izquierdo sigue funcionando (pestaña Inicio)', ruta() == '/inicio', ruta())
+
     # Invitación con código: uno equivocado manda solicitud; el bueno crea la amistad sin aprobación
     leer = "() => JSON.parse(localStorage.getItem('cadencia-local-v1'))"
     def aceptar(code):
