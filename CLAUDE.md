@@ -15,7 +15,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
 | `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
 | `src/utils/` | Cálculos puros de Rango y Logros: `strengthRanking.js` (1RM estimado / peso corporal por grupo, nota 0-100, 7 rangos, % de simetría) y `achievements.js` (16 logros). Panel y aviso en `js/rango.js` (Forma física → Rango; logros conseguidos en `users/{uid}.logros`). Prueba: `node scripts/prueba-rangos.mjs`. |
-| `js/amigos.js` | Amigos (Forma física → Amigos): `publicProfiles/{uid}` (se reescribe solo si cambia, 4 s tras un render), `friendRequests/{de_para}`, `friends/{uidMenor_uidMayor}`, enlace `?addFriend={uid}` (vale si el que invita pulsó «Invitar colega»: `invites: true`), clasificación y cara a cara (sticker `duelo` en `compartir.js`). Prueba: `node scripts/prueba-amigos.mjs`. |
+| `js/amigos.js` | Amigos (Forma física → Amigos): `publicProfiles/{uid}` (se reescribe solo si cambia, 4 s tras un render), `friendRequests/{de_para}`, `friends/{uidMenor_uidMayor}`, enlace `?addFriend={uid}&code={inviteCode}` (código privado en `users/{uid}.inviteCode`, regenerable/desactivable; las reglas crean la amistad solo si el `code` del documento coincide; si no, la app manda solicitud), clasificación y cara a cara (sticker `duelo` en `compartir.js`). Prueba: `node scripts/prueba-amigos.mjs`. |
 | `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`), buscador de alimentos (`searchUnifiedFoods`, lógica en `functions/alimentos.js`). Módulos puros aparte: `estadisticas.js`, `discord.js`, `alimentos.js`. |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
 | `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |
@@ -23,7 +23,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `scripts/` | Pruebas sueltas (`node scripts/prueba-*.mjs`, `python scripts/prueba-*.py`). |
 | `.github/workflows/` | `publicar-web.yml` (Hosting en cada push a `main` que toque la web), `desplegar-ia.yml` (functions + reglas). |
 
-Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado y ofuscado, genera `sw.js`), `npm run deploy`.
+Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado con esbuild, sin ofuscación; genera `sw.js`), `npm run deploy`. Firebase llega desde el CDN de gstatic (import dinámico en `js/data.js`) y Three.js en su propio chunk (`js/vendor/cuerpo3d.js`).
 
 ## Despliegue
 
@@ -123,7 +123,7 @@ El público principal usa el **móvil, sobre todo iPhone (Safari iOS y PWA insta
   - Navegador integrado: `resize_window` con `width: 393, height: 852` (el preset `mobile` es 375x812) y recargar.
 - En esa simulación comprobar **siempre**:
   - Sin desbordamiento horizontal (`document.documentElement.scrollWidth <= innerWidth`, nada de `overflow-x`).
-  - Botones y zonas táctiles de al menos **44x44 px**.
+  - Botones y zonas táctiles de al menos **44x44 px** (los `.iconbtn` ya crecen solos con `::before`; para otro botón pequeño, un `::before` absoluto con `inset` negativo, sin `overflow: hidden` en el botón).
   - Inputs con `font-size >= 16px` (el viewport permite zoom, WCAG 1.4.4: con menos, iOS amplía al enfocar).
   - Lo de arriba y lo de abajo usa `var(--safe-t)` / `var(--safe-b)` (`env(safe-area-inset-*)`): cabeceras bajo la Dynamic Island, hojas, pies de modal y botones fijos por encima de la barra Home y de la barra inferior. Al sobrescribir un `padding` de `.screen`/`.main`, sumar el `--safe-*` (Chromium no simula `env()`: revisarlo en el código).
   - Animaciones de interfaz solo con `transform`/`opacity` y ≤ 300 ms; con `prefers-reduced-motion: reduce` se cortan (regla global en `css/app.css`).

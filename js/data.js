@@ -246,9 +246,9 @@ async function firebaseBackend(config) {
       await F.setDoc(F.doc(db, 'friendRequests', `${de.uid}_${para.uid}`), { from: de.uid, to: para.uid, fromName: de.displayName, fromUsername: de.username, fromPhoto: de.photoURL, toName: para.displayName || para.username || '', createdAt: F.serverTimestamp() });
     },
     async deleteFriendRequest(from, to) { await F.deleteDoc(F.doc(db, 'friendRequests', `${from}_${to}`)); },
-    async addFriend(yo, otro) { // la regla exige su solicitud hacia mí o su enlace de invitación; luego se borran las solicitudes entre los dos
+    async addFriend(yo, otro, code) { // la regla exige su solicitud hacia mí o el inviteCode vigente de su enlace; luego se borran las solicitudes entre los dos
       const users = [yo, otro].sort();
-      await F.setDoc(F.doc(db, 'friends', users.join('_')), { users, since: F.serverTimestamp() });
+      await F.setDoc(F.doc(db, 'friends', users.join('_')), { users, since: F.serverTimestamp(), ...(code ? { code } : {}) });
       await Promise.all([`${otro}_${yo}`, `${yo}_${otro}`].map((id) => F.deleteDoc(F.doc(db, 'friendRequests', id)).catch(() => {})));
     },
     async removeFriend(yo, otro) { await F.deleteDoc(F.doc(db, 'friends', [yo, otro].sort().join('_'))); },
@@ -442,9 +442,9 @@ function localBackend() {
     async friendRequests(uid) { const r = Object.values(read().freq || {}); return { recibidas: r.filter((x) => x.to === uid), enviadas: r.filter((x) => x.from === uid) }; },
     async sendFriendRequest(de, para) { const s = read(); (s.freq = s.freq || {})[`${de.uid}_${para.uid}`] = { from: de.uid, to: para.uid, fromName: de.displayName, fromUsername: de.username, fromPhoto: de.photoURL, toName: para.displayName || para.username || '', createdAt: Date.now() }; write(s); },
     async deleteFriendRequest(from, to) { const s = read(); delete (s.freq || {})[`${from}_${to}`]; write(s); },
-    async addFriend(yo, otro) {
-      const s = read(), users = [yo, otro].sort();
-      if (!(s.freq || {})[`${otro}_${yo}`] && !((s.pub || {})[otro] || {}).invites) throw Object.assign(new Error('permission-denied'), { code: 'permission-denied' });
+    async addFriend(yo, otro, code) {
+      const s = read(), users = [yo, otro].sort(), suyo = ((byUid(s, otro) || {}).profile || {}).inviteCode;
+      if (!(s.freq || {})[`${otro}_${yo}`] && !(code && code === suyo)) throw Object.assign(new Error('permission-denied'), { code: 'permission-denied' });
       (s.friends = s.friends || {})[users.join('_')] = { users, since: Date.now() };
       delete (s.freq || {})[`${otro}_${yo}`]; delete (s.freq || {})[`${yo}_${otro}`]; write(s);
     },

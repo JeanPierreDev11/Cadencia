@@ -128,7 +128,7 @@ service cloud.firestore {
           && d.weeklyWorkouts is int && d.weeklyWorkouts >= 0 && d.weeklyWorkouts <= 100
           && (d.weeklyVolumeKg == null || (d.weeklyVolumeKg is number && d.hideWeights == false))
           && d.currentStreak is int && d.currentStreak >= 0
-          && d.hideWeights is bool && d.invites is bool
+          && d.hideWeights is bool && d.get('invites', false) is bool  // «invites» ya no se usa (versiones antiguas de la app aún lo mandan)
           && d.updatedAt == request.time;
       }
     }
@@ -148,22 +148,24 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
-    // friends/{uidMenor_uidMayor}: amistad confirmada. La crea uno de los dos solo si el otro le mandó solicitud o comparte su enlace de
-    // invitación (publicProfiles.invites); la leen y la borran (dejar de ser amigos) los dos.
+    // friends/{uidMenor_uidMayor}: amistad confirmada. La crea uno de los dos solo si el otro le mandó solicitud o si trae el código
+    // vigente del enlace de invitación del otro (users/{otro}.inviteCode: privado, regenerable y desactivable desde Amigos).
+    // La leen y la borran (dejar de ser amigos) los dos.
     match /friends/{id} {
-      function puede(otro, yo) {
+      function puede(otro, yo, d) {
         return exists(/databases/$(database)/documents/friendRequests/$(otro + '_' + yo))
-          || get(/databases/$(database)/documents/publicProfiles/$(otro)).data.get('invites', false) == true;
+          || (d.get('code', '') is string && d.get('code', '').size() >= 16
+            && get(/databases/$(database)/documents/users/$(otro)).data.get('inviteCode', '') == d.get('code', ''));
       }
       allow read, delete: if signedIn() && request.auth.uid in resource.data.users;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['users', 'since'])
+        && request.resource.data.keys().hasOnly(['users', 'since', 'code'])
         && request.resource.data.users is list && request.resource.data.users.size() == 2
         && request.resource.data.users[0] < request.resource.data.users[1]
         && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
         && request.resource.data.since == request.time
-        && ((request.auth.uid == request.resource.data.users[1] && puede(request.resource.data.users[0], request.auth.uid))
-          || (request.auth.uid == request.resource.data.users[0] && puede(request.resource.data.users[1], request.auth.uid)));
+        && ((request.auth.uid == request.resource.data.users[1] && puede(request.resource.data.users[0], request.auth.uid, request.resource.data))
+          || (request.auth.uid == request.resource.data.users[0] && puede(request.resource.data.users[1], request.auth.uid, request.resource.data)));
     }
 
     match /users/{uid} {

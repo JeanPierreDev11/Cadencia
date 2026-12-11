@@ -191,7 +191,7 @@ const FAQ = [
 
 export function portadaHTML(hayAvance, opts = {}) {
   const cta = hayAvance ? 'Seguir donde lo dejé' : 'Empezar gratis';
-  const cinta = CINTA.map((t) => `<span>${t}</span><i aria-hidden="true"></i>`).join('');
+  const cinta = CINTA.map((t) => `<span><i aria-hidden="true"></i>${t}</span>`).join(''); // cinta fija (2.33): rombo delante de cada función
   return `<div class="lp">
     <header class="lp-top"><div class="lp-in lp-bar">
       <span class="lp-brand">${MARCA}<span>Cadencia</span></span>
@@ -216,7 +216,7 @@ export function portadaHTML(hayAvance, opts = {}) {
         </div>
         ${heroMockHTML()}
       </section>
-      <div class="lp-cinta" aria-label="${esc(CINTA.join(' · '))}"><div class="lp-cinta-in" aria-hidden="true">${cinta}${cinta}</div></div>
+      <div class="lp-cinta" aria-label="${esc(CINTA.join(' · '))}"><div class="lp-cinta-in" aria-hidden="true">${cinta}</div></div>
       <section class="lp-in lp-sec" id="lp-funciones" aria-labelledby="lp-f">
         <h2 class="lp-h2 lp-rv" id="lp-f">Todo lo que haces en el gimnasio, en una app</h2>
         <div class="lp-bentos">${regHTML()}${cuerpoHTML()}${escanerHTML()}${cicloHTML()}${graficaHTML()}</div>

@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 URL = os.environ.get('URL', 'http://localhost:5174')
 CHROME = os.environ.get('CHROME', r'C:\Program Files\Google\Chrome\Application\chrome.exe' if os.name == 'nt' else '/usr/bin/google-chrome')
 EMAIL = 'ana@prueba.es'
+CODIGO_BEA = 'Bea0123456789abcdefXYZW'  # 23 caracteres, vale para CODIGO_OK
 HOY = dt.date.today()
 
 fallos, oks = [], 0
@@ -26,7 +27,11 @@ def seed():
     st = {'session': EMAIL, 'users': {EMAIL: {'uid': 'u1', 'email': EMAIL, 'pass': 'x', 'profile': {
         'nombre': 'Ana', 'usuario': 'ana', 'sexo': 'mujer', 'edad': 30, 'alturaCm': 165, 'pesoKg': 62, 'objetivos': ['musculo'],
         'onboarded': True, 'onboardingCompletado': True, 'onboardingVersion': 2, 'isPro': False, 'proPlan': 'none', 'novVista': 99,
-        'rutina': rut, 'rutinas': [rut]}, 'pesos': {}, 'entrenos': ws}}}
+        'rutina': rut, 'rutinas': [rut]}, 'pesos': {}, 'entrenos': ws},
+        # Bea (beaUid0001) invita con su enlace: código privado en su perfil y ficha pública para la tarjeta de invitación
+        'bea@prueba.es': {'uid': 'beaUid0001', 'email': 'bea@prueba.es', 'pass': 'x', 'profile': {'nombre': 'Bea', 'usuario': 'bea', 'inviteCode': CODIGO_BEA}, 'pesos': {}, 'entrenos': {}}},
+        'pub': {'beaUid0001': {'uid': 'beaUid0001', 'username': 'bea', 'displayName': 'Bea', 'nameLower': 'bea', 'photoURL': '', 'globalRank': '', 'globalDivision': '', 'rpProgress': 0,
+                       'symmetryScore': None, 'muscleRanks': {}, 'weeklyWorkouts': 0, 'weeklyVolumeKg': 0, 'currentStreak': 0, 'hideWeights': False}}}
     return (f"if (!sessionStorage.getItem('s')) {{ localStorage.setItem('cadencia-local-v1', {json.dumps(json.dumps(st))}); sessionStorage.setItem('s', '1'); }}"
             " localStorage.setItem('cadencia-theme', 'dark');")
 
@@ -59,6 +64,9 @@ with sync_playwright() as p:
         check(f'{ruta} sin sesión se queda en su ruta', pg.evaluate('location.pathname') == ruta, pg.evaluate('location.pathname'))
         check(f'{ruta} tiene título', pg.evaluate("!!document.querySelector('h1, h2')"))
         sin_desborde(pg, ruta)
+    ir(pg, '/', 2.5)
+    sin_desborde(pg, 'landing')
+    check('landing: cinta de funciones fija', pg.evaluate("(() => { const c = document.querySelector('.lp-cinta-in'); return !!c && getComputedStyle(c).animationName === 'none'; })()"))
     check('páginas públicas sin errores en consola', not errores, errores[:3])
     ctx.close()
 
@@ -127,6 +135,46 @@ with sync_playwright() as p:
     ir(pg, '/rango', 1.5)
     check('Rango ↔ Amigos sin errores en consola', len(errores) == antes, errores[antes:antes + 3])
 
+    # 44 px en los iconbtn: flechas de día (Nutrición) y cerrar ✕ (guía de Rango)
+    medir = """sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const t = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
+        let an = 0, al = 0; for (let x = cx - 40; x <= cx + 40; x++) if (t(x, cy)) an++; for (let y = cy - 40; y <= cy + 40; y++) if (t(cx, y)) al++; return an >= 44 && al >= 44 ? true : [an, al]; }"""
+    ir(pg, '/nutricion', 1.8)
+    for etiqueta in ['Día anterior', 'Día siguiente']:
+        r = pg.evaluate(medir, f'.iconbtn[aria-label="{etiqueta}"]')
+        check(f'zona táctil de 44 px en «{etiqueta}»', r is True, r)
+    ir(pg, '/rango', 1.8)
+    pg.evaluate("() => { const b = document.querySelector('[data-act=rk-guia]'); if (b) b.click(); }"); time.sleep(0.6)
+    r = pg.evaluate(medir, '.rk-guia .sheet-head .iconbtn')
+    check('zona táctil de 44 px en cerrar ✕', r is True, r)
+
+    # Invitación con código: uno equivocado manda solicitud; el bueno crea la amistad sin aprobación
+    leer = "() => JSON.parse(localStorage.getItem('cadencia-local-v1'))"
+    def aceptar(code):
+        pg.goto(URL + f'/?addFriend=beaUid0001&code={code}'); time.sleep(1.5); ir(pg, '/amigos', 2.0)
+        ok = pg.query_selector('[data-act=am-inv-ok]')
+        if ok: ok.click(); time.sleep(1.2)
+        return ok is not None
+    check('tarjeta de invitación (código equivocado)', aceptar('Mal0123456789abcdefXYZW'))
+    d = pg.evaluate(leer)
+    check('código equivocado: solicitud pendiente y sin amistad', 'u1_beaUid0001' in (d.get('freq') or {}) and not (d.get('friends') or {}), [list((d.get('freq') or {}).keys()), list((d.get('friends') or {}).keys())])
+    check('el enlace limpia ?code= de la barra', 'code=' not in pg.evaluate('location.href'))
+    check('tarjeta de invitación (código bueno)', aceptar(CODIGO_BEA))
+    d = pg.evaluate(leer)
+    check('código bueno: amistad creada', 'beaUid0001_u1' in (d.get('friends') or {}), list((d.get('friends') or {}).keys()))
+    # Mi enlace: «Invitar colega» crea el código; luego se puede regenerar y desactivar
+    pg.evaluate("() => { navigator.share = undefined; }")
+    pg.evaluate("() => document.querySelector('[data-act=am-invitar]').click()"); time.sleep(0.8)
+    c1 = pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('cadencia-local-v1')); return s.users['ana@prueba.es'].profile.inviteCode; }")
+    check('«Invitar colega» crea un código', bool(c1) and len(c1) == 24, c1)
+    pg.evaluate("() => document.querySelector('[data-act=am-enlace-nuevo]').click()"); time.sleep(0.8)
+    c2 = pg.evaluate("() => JSON.parse(localStorage.getItem('cadencia-local-v1')).users['ana@prueba.es'].profile.inviteCode")
+    check('«Nuevo enlace» cambia el código', bool(c2) and c2 != c1)
+    pg.evaluate("() => document.querySelector('[data-act=am-enlace-off]').click()"); time.sleep(0.8)
+    c3 = pg.evaluate("() => JSON.parse(localStorage.getItem('cadencia-local-v1')).users['ana@prueba.es'].profile.inviteCode")
+    check('«Desactivar enlace» lo anula', not c3, c3)
+    check('sin botones de enlace tras desactivarlo', pg.query_selector('[data-act=am-enlace-off]') is None)
+
     # Entreno en vivo: zonas táctiles de 44 px (el ::before amplía el botón; se mide con elementFromPoint en el borde)
     ir(pg, '/inicio', 1.8)
     pg.click('.tab-plus'); time.sleep(0.6)
@@ -144,6 +192,7 @@ with sync_playwright() as p:
         check(f'zona táctil de 44 px en {sel}', ok is True, ok)
     sin_desborde(pg, 'entreno en vivo')
     pg.evaluate("() => document.querySelector('[data-act=live-min], .screen.live [aria-label=Minimizar]') && document.querySelector('.screen.live [aria-label=Minimizar]').click()"); time.sleep(0.8)
+
 
     check('app con sesión sin errores en consola', not errores, errores[:3])
     ctx.close()

@@ -1,4 +1,4 @@
-// Amigos (Forma física → Amigos): perfil público resumido (publicProfiles/{uid}), solicitudes, enlace ?addFriend={uid},
+// Amigos (Forma física → Amigos): perfil público resumido (publicProfiles/{uid}), solicitudes, enlace ?addFriend={uid}&code={inviteCode},
 // clasificación entre amigos (rango, constancia y volumen de los últimos 7 días) y cara a cara «Tú vs. amigo».
 import { esc, nf, todayISO, toast, lsGet, lsSet, I } from './util.js';
 import * as E from './entreno.js';
@@ -6,7 +6,15 @@ import { RANGOS, SIN_DATOS, GRUPOS } from '../src/utils/strengthRanking.js';
 import { emblemaSVG } from './rango.js';
 
 export const AMIGO_URL = 'https://cadenciafit.app/?addFriend=';
-const CLAVE_INV = 'cadencia-amigo';
+const CLAVE_INV = 'cadencia-amigo', CLAVE_COD = 'cadencia-amigo-code';
+// Código del enlace de invitación (users/{uid}.inviteCode, privado): con él la amistad se crea sin aprobación; se puede regenerar o desactivar.
+// Sin código válido, aceptar la invitación manda una solicitud normal.
+export const CODIGO_OK = /^[A-Za-z0-9]{16,40}$/;
+export function nuevoCodigo() {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b = crypto.getRandomValues(new Uint8Array(24));
+  return [...b].map((x) => abc[x % abc.length]).join(''); // 24 × log2(62) ≈ 143 bits (el sesgo del módulo es despreciable)
+}
+export const enlaceInvitacion = (uid, code) => AMIGO_URL + encodeURIComponent(uid) + (code ? '&code=' + code : '');
 const DIV = ['III', 'II', 'I'];
 export const normNombre = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 export const rangoDe = (id) => RANGOS.find((r) => r.id === id) || SIN_DATOS;
@@ -19,8 +27,9 @@ export const puntosLiga = (p) => (p.globalRank ? RANGOS.findIndex((r) => r.id ==
   try {
     const u = new URL(location.href), v = u.searchParams.get('addFriend');
     if (v == null) return;
-    if (/^[A-Za-z0-9_-]{6,64}$/.test(v)) lsSet(CLAVE_INV, v);
-    u.searchParams.delete('addFriend');
+    const c = u.searchParams.get('code');
+    if (/^[A-Za-z0-9_-]{6,64}$/.test(v)) { lsSet(CLAVE_INV, v); lsSet(CLAVE_COD, c && CODIGO_OK.test(c) ? c : null); }
+    u.searchParams.delete('addFriend'); u.searchParams.delete('code');
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch (e) { /* sin URL o sin historial */ }
 })();
@@ -37,7 +46,7 @@ export function perfilPublico({ uid, perfil = {}, nombreAuth = '', fotoAuth = ''
     globalRank: ok ? R.rango.id : '', globalDivision: ok ? R.nivel.div || '' : '', rpProgress: ok ? R.nivel.pct : 0,
     symmetryScore: ok && R.simetria != null ? R.simetria : null, muscleRanks,
     weeklyWorkouts: semana.length, weeklyVolumeKg: perfil.hideWeights ? null : Math.round(semana.reduce((a, w) => a + E.volumenDe(w), 0)),
-    currentStreak: racha, hideWeights: !!perfil.hideWeights, invites: !!perfil.amigosInvita,
+    currentStreak: racha, hideWeights: !!perfil.hideWeights,
   };
 }
 
@@ -88,7 +97,7 @@ export function crearAmigos(ctx) {
   async function invitacion() {
     const uid = lsGet(CLAVE_INV); if (!uid) return;
     const a = A();
-    if (uid === st.user.uid || (a.uids || []).includes(uid)) { lsSet(CLAVE_INV, null); return; }
+    if (uid === st.user.uid || (a.uids || []).includes(uid)) { lsSet(CLAVE_INV, null); lsSet(CLAVE_COD, null); return; }
     try { const [p] = await api.getPublicProfiles([uid]); if (p) st.amInv = p; else lsSet(CLAVE_INV, null); } catch (e) { /* se reintenta al volver */ }
   }
 
@@ -116,7 +125,8 @@ export function crearAmigos(ctx) {
     const podio = todos.slice(0, 3), orden = [podio[1], podio[0], podio[2]].filter(Boolean);
     const fila = (p, i) => `<button type="button" class="am-fila am-rk${p.esYo ? ' yo' : ''}"${p.esYo ? ' disabled' : ` data-act="am-vs" data-v="${esc(p.uid)}"`}><span class="am-pos num">${i + 1}</span>${avatar(p)}${quien(p)}<span class="am-val">${valor(p, f)}</span></button>`;
     const inv = `<section class="card am-inv"><h2>Entrena con tus colegas</h2><p class="small muted">Compara tu rango, tu constancia y tu volumen de la semana con tus amigos.</p>
-      <button type="button" class="btn block" data-act="am-invitar">${I.share}<span>Invitar colega</span></button></section>`;
+      <button type="button" class="btn block" data-act="am-invitar">${I.share}<span>Invitar colega</span></button>
+      ${(st.profile || {}).inviteCode ? '<div class="am-enlace"><button type="button" class="btn quiet" data-act="am-enlace-nuevo">Nuevo enlace</button><button type="button" class="btn quiet" data-act="am-enlace-off">Desactivar enlace</button></div>' : ''}</section>`;
     const busca = `<section class="card am-busca"><label class="field"><span>Buscar amigos</span><input class="input" type="search" data-am-q value="${esc(a.q)}" placeholder="@usuario o nombre" autocomplete="off" autocapitalize="none" enterkeyhint="search"></label>
       <div id="am-res" class="am-res">${resultados()}</div></section>`;
     const rec = a.recibidas.length ? `<section class="card am-sol"><h2>Solicitudes · ${a.recibidas.length}</h2>${a.recibidas.map((r) => `<div class="am-fila">${avatar({ photoURL: r.fromPhoto, displayName: r.fromName, username: r.fromUsername })}${quien({ displayName: r.fromName, username: r.fromUsername })}
@@ -175,9 +185,10 @@ export function crearAmigos(ctx) {
   const dueloDatos = (uid) => { const el = A().lista.find((p) => p.uid === uid); return el ? duelo({ ...yo(), displayName: (st.profile || {}).usuario ? `@${st.profile.usuario}` : 'Tú' }, el) : null; };
 
   async function invitar() {
-    if (!(st.profile || {}).amigosInvita) { st.profile.amigosInvita = true; ctx.saveProfile({ amigosInvita: true }); }
+    let code = (st.profile || {}).inviteCode;
+    if (!code) { code = nuevoCodigo(); st.profile.inviteCode = code; ctx.saveProfile({ inviteCode: code }); render(); } // ya salen «Nuevo enlace» y «Desactivar enlace»
     sincronizar(); // sin esperar: navigator.share debe salir del gesto del toque
-    const url = AMIGO_URL + encodeURIComponent(st.user.uid), text = 'Entrena conmigo en Cadencia y compara tu rango con el mío.';
+    const url = enlaceInvitacion(st.user.uid, code), text = 'Entrena conmigo en Cadencia y compara tu rango con el mío.';
     try { if (navigator.share) { await navigator.share({ title: 'Cadencia', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch (e) { toast(url); }
   }
@@ -209,8 +220,17 @@ export function crearAmigos(ctx) {
         try { await api.removeFriend(st.user.uid, v); toast('Amigo quitado'); } catch (e) { toast(ctx.errorText(e)); }
         st.amVs = null; st.amBorrar = null; await cargar(); return true;
       case 'am-ocultar': { const on = !(st.profile || {}).hideWeights; st.profile.hideWeights = on; ctx.saveProfile({ hideWeights: on }); render(); return true; }
-      case 'am-inv-x': st.amInv = null; lsSet(CLAVE_INV, null); render(); return true;
-      case 'am-inv-ok': { const uid = st.amInv.uid; st.amInv = null; lsSet(CLAVE_INV, null); await hacerAmigo(uid); return true; }
+      case 'am-inv-x': st.amInv = null; lsSet(CLAVE_INV, null); lsSet(CLAVE_COD, null); render(); return true;
+      case 'am-inv-ok': {
+        const p = st.amInv, code = lsGet(CLAVE_COD); st.amInv = null; lsSet(CLAVE_INV, null); lsSet(CLAVE_COD, null);
+        try { await api.addFriend(st.user.uid, p.uid, code); toast('¡Ya sois amigos!'); } catch (e) {
+          // código caducado, desactivado o enlace antiguo sin código: queda como solicitud pendiente
+          if (e && e.code === 'permission-denied') { try { await api.sendFriendRequest(yo(), p); toast('Solicitud enviada'); } catch (e2) { toast(ctx.errorText(e2)); } } else toast(ctx.errorText(e));
+        }
+        await cargar(); return true;
+      }
+      case 'am-enlace-nuevo': { const code = nuevoCodigo(); st.profile.inviteCode = code; ctx.saveProfile({ inviteCode: code }); toast('Nuevo enlace creado: el anterior ya no sirve'); render(); return true; }
+      case 'am-enlace-off': st.profile.inviteCode = null; ctx.saveProfile({ inviteCode: null }); toast('Enlace de invitación desactivado'); render(); return true;
       default: return false;
     }
   }

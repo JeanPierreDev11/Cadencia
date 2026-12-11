@@ -3876,5 +3876,9 @@
  "* Volver a iniciar sesión": "* Retour à la connexion",
  "Volver a iniciar sesión": "Retour à la connexion",
  "Enviar enlace": "Envoyer le lien",
- "Escribe el email de tu cuenta.": "Saisis l'e-mail de ton compte."
+ "Escribe el email de tu cuenta.": "Saisis l'e-mail de ton compte.",
+ "Nuevo enlace": "Nouveau lien",
+ "Desactivar enlace": "Désactiver le lien",
+ "Nuevo enlace creado: el anterior ya no sirve": "Nouveau lien créé : l'ancien ne fonctionne plus",
+ "Enlace de invitación desactivado": "Lien d'invitation désactivé"
 }

@@ -1,6 +1,6 @@
 // Prueba de la clasificación y el cara a cara de Amigos: node scripts/prueba-amigos.mjs
 import assert from 'node:assert/strict';
-const { ordenar, duelo, puntosLiga, nombreRango } = await import('../js/amigos.js');
+const { ordenar, duelo, puntosLiga, nombreRango, nuevoCodigo, CODIGO_OK, enlaceInvitacion } = await import('../js/amigos.js');
 
 const p = (displayName, o) => ({ displayName, globalRank: '', globalDivision: '', rpProgress: 0, weeklyWorkouts: 0, currentStreak: 0, weeklyVolumeKg: 0, muscleRanks: {}, ...o });
 const ana = p('Ana', { globalRank: 'oro', globalDivision: 'III', rpProgress: 10, weeklyWorkouts: 3, currentStreak: 1, weeklyVolumeKg: null });
@@ -19,4 +19,9 @@ const D = duelo({ muscleRanks: { pecho: { r: 'oro', d: 'I', s: 55 }, brazos: { r
 assert.equal(D.grupos.length, 6);
 assert.deepEqual([D.a, D.b], [2, 1]);
 assert.equal(D.grupos.find((g) => g.id === 'hombros').gana, '');
+// Código del enlace de invitación: aleatorio, 24 caracteres alfanuméricos, distinto cada vez, y va en el enlace.
+const c1 = nuevoCodigo(), c2 = nuevoCodigo();
+assert.ok(CODIGO_OK.test(c1) && c1.length === 24 && c1 !== c2);
+assert.equal(enlaceInvitacion('u1', c1), `https://cadenciafit.app/?addFriend=u1&code=${c1}`);
+assert.equal(enlaceInvitacion('u1', null), 'https://cadenciafit.app/?addFriend=u1');
 console.log('prueba-amigos: OK');
