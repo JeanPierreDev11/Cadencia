@@ -1976,7 +1976,10 @@ function sugerencia(ex, s) {
   if (!s.done || !ex.objReps || /\b(s|seg|min)\b/i.test(ex.objReps)) return '';
   const n = String(ex.objReps).match(/\d+/g), r = Math.round(num(s.reps));
   if (!n || !(r >= 1)) return '';
-  return r > Number(n[n.length - 1]) ? `${I.up} Sube el peso` : r < Number(n[0]) ? `${I.dn} Baja el peso` : '';
+  const lo = Number(n[0]), hi = Number(n[n.length - 1]);
+  // Sin lastre (dominadas, fondos, flexiones… a 0 kg) no hay peso que bajar: asistencia, +1 rep o, con margen (RIR ≥ 2) pasado el tope, lastre.
+  if (!((num(s.kg) || 0) > 0 || (num(s.kgD) || 0) > 0)) return sugerenciaCorporal(r, lo, hi, num(s.rir));
+  return r > hi ? `${I.up} Sube el peso` : r < lo ? `${I.dn} Baja el peso` : '';
 }
 
 function liveTitleHTML(L) {
@@ -3518,4 +3521,11 @@ function cuerpoRangoHTML(R) {
   return `<button type="button" class="rcv-body rk-body" data-act="c3-open" data-v="rango" aria-label="Mapa de rangos: girar en 3D y tocar cada músculo">${lado('front', 'frente')}${lado('back', 'espalda')}<span class="rcv-3d">3D</span></button>`;
 }
   return { exViewHTML, progSheetHTML, finSheetHTML, regSheetHTML, rutinaOf, rutinasList, dayPlan, homeTraining, viewEntreno, viewRutWizard, viewLive, liveBarHTML, viewWkForm, libSheetHTML, wkSave, rwNext, openRegistro, wkHistSheetHTML, wkDelSheetHTML, rutDelSheetHTML, resumenSheetHTML, compartirSheetHTML: CP.sheetHTML, pintarCompartir: CP.pintar, limiteSheetHTML, calentarSheetHTML, discosSheetHTML, moverSheetHTML, rutNuevosSheetHTML, postEntSheetHTML, rutModSheetHTML, dia7SheetHTML, recuperacionHTML, cuerpoSheetHTML, cuerpoRangoHTML, rutShareSheetHTML, cicloSheetHTML, aplicarRotacion, plusSheetHTML, coachSheetHTML, metaSem };
+}
+
+// Tras una serie de peso corporal sin lastre: r = reps hechas, [lo, hi] = rango objetivo, rir = NaN si no se anotó.
+export function sugerenciaCorporal(r, lo, hi, rir) {
+  if (r >= hi && rir >= 2) return `${I.up} Añade 2,5 kg de lastre`;
+  if (r < lo || rir === 0) return 'Usa banda de asistencia o busca repeticiones limpias con peso corporal';
+  return 'Mantén peso corporal y busca +1 rep';
 }

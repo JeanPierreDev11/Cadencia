@@ -23,7 +23,7 @@ def seed():
           for k in range(5)}
     rut = {'id': 'r1', 'nombre': 'Mi rutina', 'tipos': ['fuerza'], 'dias': list(range(7)), 'modo': 'propuesta', 'split': 'auto', 'exp': 'anio', 'equipo': None,
            'eqSel': [], 'donde': ['gym'], 'flex': False, 'deporte': '',
-           'sesiones': {str(i): {'t': 'fuerza', 'nombre': 'Torso', 'foco': 'push', 'ej': [{'n': 'Press banca', 'm': 'pecho', 'series': 3, 'reps': '8-12'}]} for i in range(7)}}
+           'sesiones': {str(i): {'t': 'fuerza', 'nombre': 'Torso', 'foco': 'push', 'ej': [{'n': 'Press banca', 'm': 'pecho', 'series': 3, 'reps': '8-12'}, {'n': 'Dominadas', 'm': 'espalda', 'series': 3, 'reps': '6-10'}]} for i in range(7)}}
     st = {'session': EMAIL, 'users': {EMAIL: {'uid': 'u1', 'email': EMAIL, 'pass': 'x', 'profile': {
         'nombre': 'Ana', 'usuario': 'ana', 'sexo': 'mujer', 'edad': 30, 'alturaCm': 165, 'pesoKg': 62, 'objetivos': ['musculo'],
         'onboarded': True, 'onboardingCompletado': True, 'onboardingVersion': 2, 'isPro': False, 'proPlan': 'none', 'novVista': 99,
@@ -243,6 +243,30 @@ with sync_playwright() as p:
     for sel, ok in zona:
         check(f'zona táctil de 44 px en {sel}', ok is True, ok)
     sin_desborde(pg, 'entreno en vivo')
+
+    # Teclado de series + Atrás (Android): Atrás cierra el teclado y la app sigue abierta; el historial queda como estaba
+    largo = pg.evaluate('history.length'); ruta0 = pg.evaluate('location.pathname')
+    pg.evaluate("() => document.querySelector('[data-lv=\"1.0.reps\"]').click()"); time.sleep(0.5)
+    pg.evaluate("() => document.querySelector('[data-lv=\"1.0.kg\"]').click()"); time.sleep(0.4)  # cambiar de campo no apila más
+    check('teclado abierto deja una sola entrada en el historial', pg.query_selector('#kp') is not None and pg.evaluate('history.length') == largo + 1, [largo, pg.evaluate('history.length')])
+    pg.go_back(); time.sleep(0.6)
+    check('Atrás cierra el teclado sin salir de la app', pg.query_selector('#kp') is None and pg.query_selector('.screen.live') is not None and pg.evaluate('location.pathname') == ruta0, pg.evaluate('location.pathname'))
+    t = pg.evaluate("(async () => { const t0 = performance.now(); document.querySelector('[data-lv=\"1.0.reps\"]').click(); await new Promise(r => requestAnimationFrame(r)); return [performance.now() - t0, !!document.getElementById('kp')]; })()")
+    check('tras Atrás el siguiente toque responde al instante', t[1] and t[0] < 50, t)
+    time.sleep(0.4)
+    pg.evaluate("() => document.querySelector('[data-act=live-kp-key][data-v=\"3\"]').click()"); time.sleep(0.2)
+    pg.evaluate("() => document.querySelector('[data-act=live-kp-hide]').click()"); time.sleep(0.6)
+    check('cerrar el teclado con su botón limpia el historial', pg.query_selector('#kp') is None and pg.evaluate('history.length') == largo + 1 and not (pg.evaluate('history.state') or {}).get('cadenciaKeyboard'), [pg.evaluate('history.length'), pg.evaluate('history.state')])
+    pg.go_back(); time.sleep(0.4); pg.go_forward(); time.sleep(0.4)  # ese hueco del historial no rompe nada
+    check('la app sigue en el entreno tras Atrás/Adelante', pg.query_selector('.screen.live') is not None)
+    # Dominadas a 0 kg con 3 reps (objetivo 6-10): nada de «Baja el peso»
+    pg.evaluate("() => document.querySelector('[data-act=live-done][data-v=\"1.0\"]').click()"); time.sleep(0.6)
+    texto = pg.evaluate("[...document.querySelectorAll('.lsug')].map(e => e.textContent.trim())")
+    casos = pg.evaluate("""async () => { const { sugerenciaCorporal: f } = await import('/js/entreno-ui.js');
+      return [f(3, 6, 10, NaN), f(8, 6, 10, 0), f(8, 6, 10, 2), f(10, 6, 10, 1), f(11, 6, 10, NaN), f(10, 6, 10, 2)]; }""")
+    esperado = ['banda de asistencia', 'banda de asistencia', '+1 rep', '+1 rep', '+1 rep', '2,5 kg de lastre']
+    check('peso corporal: asistencia / +1 rep / lastre solo con RIR ≥ 2 en el tope', all(e in c for e, c in zip(esperado, casos)), casos)
+    check('dominadas a 0 kg: sin «Baja el peso», sugiere asistencia', texto and not any('Baja el peso' in x for x in texto) and any('banda de asistencia' in x for x in texto), texto)
     pg.evaluate("() => document.querySelector('[data-act=live-min], .screen.live [aria-label=Minimizar]') && document.querySelector('.screen.live [aria-label=Minimizar]').click()"); time.sleep(0.8)
 
 

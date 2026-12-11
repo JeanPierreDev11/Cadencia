@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.36', fecha: '2026-12-11',
+    es: ['Dominadas, fondos, flexiones y demás ejercicios sin lastre ya no dicen «Baja el peso»: te sugieren banda de asistencia, +1 rep o, si vas sobrado, añadir 2,5 kg de lastre.', 'Arreglado el error de permisos al enviar una solicitud de amistad dos veces o al aceptar la invitación de alguien que ya es tu amigo.', 'En Android, el botón Atrás con el teclado de series abierto lo cierra en vez de salir de la app.'],
+    fr: ["Tractions, dips, pompes et autres exercices sans lest ne disent plus « Baisse la charge » : on te propose une bande d'assistance, +1 rép ou, si c'est facile, 2,5 kg de lest.", "Corrigé : l'erreur de permissions en envoyant deux fois une demande d'ami ou en acceptant l'invitation de quelqu'un qui est déjà ton ami.", "Sur Android, le bouton Retour avec le clavier des séries ouvert le ferme au lieu de quitter l'appli."],
+  },
+  {
     v: '2.35', fecha: '2026-12-11',
     es: ['Deslizar hacia la derecha tras abrir una sección (por ejemplo, Peso desde Inicio) ya no congela la pantalla en Safari: cambia a la pestaña de la izquierda.', 'Deslizar entre Inicio, Entreno, Nutrición y Forma física responde con un gesto más corto.'],
     fr: ["Glisser vers la droite après avoir ouvert une section (par exemple Poids depuis Accueil) ne fige plus l'écran dans Safari : tu passes à l'onglet de gauche.", "Glisser entre Accueil, Entraînement, Nutrition et Forme physique répond avec un geste plus court."],

@@ -136,7 +136,9 @@ service cloud.firestore {
     // friendRequests/{de_para}: la crea quien la envía (con su uid en «from»); la leen y la borran (rechazar / cancelar) los dos.
     match /friendRequests/{id} {
       allow read, delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if signedIn()
+      // create y update: reenviar una solicitud que ya existe (doble toque, volver a invitar) es un setDoc sobre ella = update; antes daba permission-denied.
+      // El id lleva el uid de quien la envía, así que solo su autor puede reescribirla.
+      allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'fromUsername', 'fromPhoto', 'toName', 'createdAt'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string && request.resource.data.to != request.auth.uid
@@ -155,9 +157,15 @@ service cloud.firestore {
       function puede(otro, yo, d) {
         return exists(/databases/$(database)/documents/friendRequests/$(otro + '_' + yo))
           || (d.get('code', '') is string && d.get('code', '').size() >= 16
+            && exists(/databases/$(database)/documents/users/$(otro))
             && get(/databases/$(database)/documents/users/$(otro)).data.get('inviteCode', '') == d.get('code', ''));
       }
       allow read, delete: if signedIn() && request.auth.uid in resource.data.users;
+      // Aceptar una invitación de quien ya es tu amigo reescribe el documento (update): vale si sois los mismos dos.
+      allow update: if signedIn() && request.auth.uid in resource.data.users
+        && request.resource.data.keys().hasOnly(['users', 'since', 'code'])
+        && request.resource.data.users == resource.data.users
+        && request.resource.data.since == request.time;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['users', 'since', 'code'])
         && request.resource.data.users is list && request.resource.data.users.size() == 2

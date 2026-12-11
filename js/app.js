@@ -110,6 +110,7 @@ function render() {
   if (st.view === 'main' && !st.pagina) pasoDeTab();
   document.body.dataset.view = st.pagina ? 'pagina' : st.view;
   sincronizarRuta();
+  sincTeclado();
   document.title = st.pagina ? I18N.t(`ruta.${st.pagina}.t`) : st.view === 'auth' ? (I18N.idioma() === 'fr' ? I18N.t('meta.titulo') : TITULO_WEB) : APP_NAME; // (74) sin sesión se conserva el título SEO de index.html
   if (META_DESC) META_DESC.content = st.pagina ? I18N.t(`ruta.${st.pagina}.d`) : DESC_WEB;
   if (M) M.afterRender();
@@ -190,7 +191,23 @@ function aplicarRuta() {
   st.view = 'auth'; st.authMode = modo;
 }
 function navegar(path) { history.pushState({ c: 1 }, '', path); aplicarRuta(); render(); window.scrollTo(0, 0); }
+// Teclado de series (#kp) y botón Atrás de Android: al abrirse deja UNA entrada en el historial (aunque se cambie de campo);
+// Atrás la consume y cierra el teclado sin salir de la app. Si se cierra con su botón, se quita esa entrada con history.back()
+// y se ignora el popstate que provoca.
+let tecladoHist = false, ignorarPop = false;
+function sincTeclado() {
+  if (ignorarPop) return; // hay un history.back() en curso: se vuelve a sincronizar al llegar su popstate
+  const abierto = !!document.getElementById('kp');
+  if (abierto && !tecladoHist) { history.pushState({ cadenciaKeyboard: true }, ''); tecladoHist = true; }
+  else if (!abierto && tecladoHist) { tecladoHist = false; ignorarPop = true; history.back(); }
+}
 window.addEventListener('popstate', () => {
+  if (ignorarPop) { ignorarPop = false; sincTeclado(); return; }
+  if (tecladoHist) { // Atrás con el teclado abierto: solo se cierra el teclado
+    tecladoHist = false; st.kp = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    render(); return;
+  }
   if (!api || st.view === 'boot' || st.view === 'error') return;
   if (st.live && !st.liveMin) st.liveMin = true; // Atrás desde el entreno en vivo lo minimiza: el entreno sigue en marcha
   aplicarRuta(); render();
