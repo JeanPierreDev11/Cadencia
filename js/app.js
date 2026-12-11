@@ -192,6 +192,8 @@ window.addEventListener('popstate', () => {
   if (st.live && !st.liveMin) st.liveMin = true; // Atrás desde el entreno en vivo lo minimiza: el entreno sigue en marcha
   aplicarRuta(); render();
 });
+// Sin zoom por pellizco en Safari iOS (ignora user-scalable=no). El mapa, el recorte y el 3D usan eventos táctiles propios: siguen funcionando.
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 
 // Páginas públicas a pantalla completa (/terminos, /privacidad, /salud-e-ia, /soporte, /faq) y 404.
 const PG_LEGAL = { terminos: 'terminos', privacidad: 'privacidad', 'salud-e-ia': 'salud' };

@@ -33,7 +33,7 @@ export function despues(root, a) {
   a.hojas.forEach((l) => {
     if (abiertas.has(l)) return;
     const b = botonDe(root, abridores.get(l)); abridores.delete(l);
-    if (b && !abiertas.size) b.focus({ preventScroll: true });
+    if (b && !abiertas.size) requestAnimationFrame(() => { if (b.isConnected) b.focus({ preventScroll: true }); }); // en el siguiente frame: sin forzar layout en mitad del render (Safari iOS)
   });
   if (reducido()) return;
   root.querySelectorAll('.switch[data-act]').forEach((s) => {
@@ -49,7 +49,7 @@ const hojaSuperior = (root) => { const hs = root.querySelectorAll('.sheet:not(.s
 const fondoDe = (hoja) => { const f = hoja.previousElementSibling; return f && f.classList.contains('sheet-back') ? f : null; };
 
 export function iniciarHojas(root) {
-  let cerrando = false, pase = false, arrastre = null;
+  let cerrando = null, pase = false, arrastre = null; // cerrando = lanzar() pendiente de la hoja que está bajando
 
   // Cierra la hoja: primero baja con animación (.sheet-closing) y, pasado el tiempo, se lanza la acción de cierre de siempre
   // (la misma que lleva su fondo en data-act: st.pf = null, render()…).
@@ -65,16 +65,17 @@ export function iniciarHojas(root) {
       setTimeout(() => { if (hoja.isConnected) { hoja.classList.remove('sheet-closing'); fondo.classList.remove('sheet-closing'); } }, 150);
     };
     if (reducido()) return lanzar();
-    cerrando = true;
+    const t = setTimeout(() => { cerrando = null; lanzar(); }, MS_CIERRE);
+    cerrando = () => { clearTimeout(t); cerrando = null; lanzar(); };
     hoja.style.transition = ''; hoja.style.transform = '';
-    hoja.classList.add('sheet-closing'); fondo.classList.add('sheet-closing');
-    setTimeout(() => { cerrando = false; lanzar(); }, MS_CIERRE);
+    hoja.classList.add('sheet-closing'); fondo.classList.add('sheet-closing'); // pointer-events: none desde ya (css)
   }
 
   // Toda acción de cierre de la hoja de arriba (botón ‹, ✕, «Entendido», tocar el fondo…) pasa por la animación.
   root.addEventListener('click', (e) => {
     if (pase) return;
-    if (cerrando) { e.stopPropagation(); e.preventDefault(); return; } // mientras baja, nada más responde
+    // Un toque mientras la hoja baja no se pierde: se termina el cierre ya y el toque sigue su curso (antes se ignoraba 250 ms: «congelado»).
+    if (cerrando) cerrando();
     const b = e.target.closest && e.target.closest('[data-act]');
     if (!b) return;
     const hoja = hojaSuperior(root), fondo = hoja && fondoDe(hoja);

@@ -44,6 +44,9 @@ export default defineConfig({
     cssMinify: true,
     assetsDir: 'assets',
     chunkSizeWarningLimit: 1500,
+    // Catálogo de ExerciseDB en su propio archivo: se descarga en paralelo con el principal y queda en caché
+    // aunque cambie el código de la app. shortcut: no es diferido (entreno.js lo lee al arrancar); diferirlo exige hacer asíncrono el catálogo.
+    rollupOptions: { output: { manualChunks: (id) => (id.includes('/js/ejercicios-db.js') ? 'ejercicios-db' : undefined) } },
   },
   esbuild: {
     legalComments: 'none',

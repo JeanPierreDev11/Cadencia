@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.34', fecha: '2026-12-11',
+    es: ['Cerrar una ventana ya no deja la pantalla congelada un instante: lo que tocas mientras se cierra responde al momento.', 'La app ya no hace zoom al pellizcar ni con doble toque al apuntar series, como una app nativa.'],
+    fr: ["Fermer une fenêtre ne fige plus l'écran un instant : ce que tu touches pendant la fermeture répond tout de suite.", "L'appli ne zoome plus en pinçant ni en tapant deux fois quand tu notes tes séries, comme une appli native."],
+  },
+  {
     v: '2.33', fecha: '2026-12-11',
     es: ['Enlace de invitación más seguro: lleva un código propio que puedes cambiar («Nuevo enlace») o anular («Desactivar enlace») en Forma física → Amigos. Un enlace antiguo o desactivado ya no añade a nadie directamente: manda una solicitud que tienes que aceptar.', 'La app carga bastante más rápido: el código que se descarga al abrirla pesa casi un 40 % menos.', 'Todos los botones de icono (flechas de día, cerrar ✕…) responden en una zona de 44 px.', 'Portada más limpia: la cinta de funciones ya no se desplaza sola y fuera brillos y rebotes.'],
     fr: ["Lien d'invitation plus sûr : il contient un code à toi que tu peux changer (« Nouveau lien ») ou annuler (« Désactiver le lien ») dans Forme physique → Amis. Un ancien lien ou un lien désactivé n'ajoute plus personne directement : il envoie une demande que tu dois accepter.", "L'appli se charge bien plus vite : le code téléchargé à l'ouverture pèse presque 40 % de moins.", "Tous les boutons à icône (flèches de jour, fermer ✕…) répondent sur une zone de 44 px.", "Page d'accueil plus nette : le bandeau des fonctions ne défile plus tout seul, et adieu les halos et les rebonds."],

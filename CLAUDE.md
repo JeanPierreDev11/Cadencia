@@ -124,7 +124,8 @@ El público principal usa el **móvil, sobre todo iPhone (Safari iOS y PWA insta
 - En esa simulación comprobar **siempre**:
   - Sin desbordamiento horizontal (`document.documentElement.scrollWidth <= innerWidth`, nada de `overflow-x`).
   - Botones y zonas táctiles de al menos **44x44 px** (los `.iconbtn` ya crecen solos con `::before`; para otro botón pequeño, un `::before` absoluto con `inset` negativo, sin `overflow: hidden` en el botón).
-  - Inputs con `font-size >= 16px` (el viewport permite zoom, WCAG 1.4.4: con menos, iOS amplía al enfocar).
+  - Inputs con `font-size >= 16px` (con menos, iOS amplía al enfocar). El zoom está bloqueado como en una app nativa (2.34): `user-scalable=no` en el viewport, `touch-action: manipulation` y `gesturestart` cancelado en `js/app.js`.
+  - Al cerrar una hoja la pantalla no se bloquea: un toque durante la animación de cierre termina el cierre al momento y sigue su curso (`js/ui.js`).
   - Lo de arriba y lo de abajo usa `var(--safe-t)` / `var(--safe-b)` (`env(safe-area-inset-*)`): cabeceras bajo la Dynamic Island, hojas, pies de modal y botones fijos por encima de la barra Home y de la barra inferior. Al sobrescribir un `padding` de `.screen`/`.main`, sumar el `--safe-*` (Chromium no simula `env()`: revisarlo en el código).
   - Animaciones de interfaz solo con `transform`/`opacity` y ≤ 300 ms; con `prefers-reduced-motion: reduce` se cortan (regla global en `css/app.css`).
 

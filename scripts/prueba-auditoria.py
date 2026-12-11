@@ -91,7 +91,30 @@ with sync_playwright() as p:
         const t = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)); };
         let ancho = 0, alto = 0; for (let x = cx - 40; x <= cx + 40; x++) if (t(x, cy)) ancho++; for (let y = cy - 40; y <= cy + 40; y++) if (t(cx, y)) alto++; return ancho >= 44 && alto >= 44 ? true : [ancho, alto]; })()""")
     check('zona táctil de 44 px en la corona', corona is True, corona)
-    check('zoom permitido (sin user-scalable=no)', 'user-scalable' not in pg.evaluate("document.querySelector('meta[name=viewport]').content"))
+    vp = pg.evaluate("document.querySelector('meta[name=viewport]').content")
+    check('zoom bloqueado (maximum-scale=1, user-scalable=no)', 'user-scalable=no' in vp and 'maximum-scale=1' in vp, vp)
+    check('touch-action: manipulation en botones e inputs', pg.evaluate("[...document.querySelectorAll('button, input')].slice(0, 30).every(e => getComputedStyle(e).touchAction === 'manipulation' || getComputedStyle(e).touchAction === 'none' || getComputedStyle(e).touchAction.includes('pan'))"))
+    check('gesturestart cancelado (pellizco)', pg.evaluate("(() => { const ev = new Event('gesturestart', { cancelable: true }); document.dispatchEvent(ev); return ev.defaultPrevented; })()"))
+    # Sin congelamiento: abrir y cerrar varias hojas seguidas; un toque justo tras pulsar cerrar responde en < 50 ms
+    lat = pg.evaluate("""async () => {
+      const espera = (ms) => new Promise(r => setTimeout(r, ms)), res = [];
+      for (let i = 0; i < 3; i++) {
+        document.querySelector('.tab-plus').click(); await espera(350);
+        const back = document.querySelector('.sheet-back'); if (!back) return 'sin hoja';
+        const t0 = performance.now(); back.click(); await espera(20);
+        document.querySelector('.tab-plus').click();               // toque inmediato mientras baja
+        res.push(performance.now() - t0 - 20);
+        await espera(30);
+        if (!document.querySelector('.plus-sheet:not(.sheet-closing)')) return 'el toque se perdió';
+        const b2 = document.querySelector('.sheet-back'); b2.click(); await espera(350);
+      }
+      return Math.max(...res);
+    }""")
+    check('cerrar hoja + tocar enseguida responde < 50 ms (3 veces)', isinstance(lat, (int, float)) and lat < 50, lat)
+    pg.go_back(); time.sleep(0.6); pg.go_forward(); time.sleep(0.6)
+    t = pg.evaluate("(async () => { const t0 = performance.now(); document.querySelector('.tab-plus').click(); await new Promise(r => requestAnimationFrame(r)); return [performance.now() - t0, !!document.querySelector('.plus-sheet')]; })()")
+    check('tras Atrás/Adelante la hoja abre al instante', t[1] and t[0] < 50, t)
+    pg.keyboard.press('Escape'); time.sleep(0.5)
     check('Leaflet y Cropper no se cargan al entrar', pg.evaluate("!document.querySelector('link[href*=leaflet], link[href*=cropper], script[src*=leaflet], script[src*=cropper]')"))
     etiquetas = pg.evaluate("[...document.querySelectorAll('.tabbar nav button > span:not(.tab-plus-c)')].map(s => [s.textContent.trim(), parseFloat(getComputedStyle(s).fontSize), s.scrollWidth <= s.clientWidth + 0.5])")
     check('etiquetas de la barra de 10,5 px o más', all(t[1] >= 10.5 for t in etiquetas), etiquetas)
