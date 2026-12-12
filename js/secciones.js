@@ -3,6 +3,7 @@
 // vienen de la librería de la app «Bilbao Ride» (js/br.js); aquí está la parte visual y los datos de cada persona.
 import { FOODS, FOODS_BY_ID, prepOf, prepVals, prepKcal100, normTxt as normFood } from './alimentos.js';
 import { I } from './util.js';
+import { reportarIA } from './data.js';
 import { locale, idioma, tr, t as tt } from '../src/i18n/index.js';
 import { PRO_LINK, PORTAL_LINK, proUrl, PAGOS_ACTIVOS, listaProHTML, ventajasBetaHTML, canUseProFeatures, betaProAvisoHTML } from './pro.js';
 import * as CAL from './calorias.js';
@@ -1658,6 +1659,7 @@ export function crearSecciones(ctx) {
       guardarDia(sc.fecha, [...dia(sc.fecha).items, ...add]);
       toast(`${add.length} ${add.length === 1 ? 'alimento guardado' : 'alimentos guardados'}${st.iaQuedan != null ? ` · te quedan ${st.iaQuedan} consultas de IA hoy` : ''}`);
     } catch (e) {
+      reportarIA(api, 'IA foto del plato', e);
       if (!(st.scans || []).includes(sc)) return;
       if (noPro(e)) return;
       if (e && e.code === 'functions/resource-exhausted' && e.details && e.details.codigo === 'limite-free') { if (st.profile) st.profile.ultimoEscaneo = hoyES(); st.scans = st.scans.filter((x) => x !== sc); st.pro = { from: 'limite-scan' }; render(); return; }
@@ -1882,6 +1884,7 @@ export function crearSecciones(ctx) {
       guardarDia(D.d, rest);
       toast('Comida recalculada');
     } catch (e) {
+      reportarIA(api, 'IA corregir plato', e);
       D.busy = false;
       if (noPro(e)) { st.fd = null; return; }
       D.msg = iaErr(e); render();
@@ -1941,6 +1944,7 @@ export function crearSecciones(ctx) {
       await saveGaraje(g2);
       const el = document.getElementById('ia-taller'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } catch (e) {
+      reportarIA(api, 'IA Taller', e);
       if (noPro(e)) return;
       st.iaTallerBusy = false; st.iaTallerMsg = iaErr(e); render();
     }

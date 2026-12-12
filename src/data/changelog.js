@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.37', fecha: '2026-12-12',
+    es: ['Cadencia Coach ya no muestra errores técnicos en inglés si la respuesta no llega: verás un aviso claro y tu pregunta se queda escrita para reenviarla.', 'Si la conexión se corta a mitad de una respuesta de Cadencia Coach, conservas lo que ya había escrito.'],
+    fr: ["Cadencia Coach n'affiche plus d'erreurs techniques en anglais si la réponse n'arrive pas : tu vois un message clair et ta question reste écrite pour la renvoyer.", "Si la connexion coupe au milieu d'une réponse de Cadencia Coach, tu gardes ce qui était déjà écrit."],
+  },
+  {
     v: '2.36', fecha: '2026-12-11',
     es: ['Dominadas, fondos, flexiones y demás ejercicios sin lastre ya no dicen «Baja el peso»: te sugieren banda de asistencia, +1 rep o, si vas sobrado, añadir 2,5 kg de lastre.', 'Arreglado el error de permisos al enviar una solicitud de amistad dos veces o al aceptar la invitación de alguien que ya es tu amigo.', 'En Android, el botón Atrás con el teclado de series abierto lo cierra en vez de salir de la app.'],
     fr: ["Tractions, dips, pompes et autres exercices sans lest ne disent plus « Baisse la charge » : on te propose une bande d'assistance, +1 rép ou, si c'est facile, 2,5 kg de lest.", "Corrigé : l'erreur de permissions en envoyant deux fois une demande d'ami ou en acceptant l'invitation de quelqu'un qui est déjà ton ami.", "Sur Android, le bouton Retour avec le clavier des séries ouvert le ferme au lieu de quitter l'appli."],

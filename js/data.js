@@ -122,13 +122,13 @@ async function firebaseBackend(config) {
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${tok}`, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) },
           body: JSON.stringify({ data: { ...(data || {}), lang: idioma() } }) });
       } catch (e) { throw Object.assign(new Error('internal'), { code: e && e.name === 'AbortError' ? 'functions/deadline-exceeded' : 'functions/unavailable' }); }
-      if (!/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json().catch(() => ({})); if (j.error || !r.ok) throw err(j.error); return j.result; }
+      if (!/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json().catch(() => ({})); if (j.error || !r.ok) throw err(j.error); if (j.result == null) throw err({ status: 'UNAVAILABLE', message: `${nombre}: respuesta sin «result» (HTTP ${r.status})` }); return j.result; }
       const rd = r.body.getReader(), dec = new TextDecoder();
       let buf = '';
       for (;;) {
         const { value, done } = await rd.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
+        if (done) buf += dec.decode() + '\n'; // la última línea puede llegar sin salto final
+        else buf += dec.decode(value, { stream: true });
         let k;
         while ((k = buf.indexOf('\n')) >= 0) {
           const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
@@ -136,10 +136,11 @@ async function firebaseBackend(config) {
           let j; try { j = JSON.parse(l.slice(5)); } catch (e) { continue; }
           if (j.message != null) alTrozo(String(j.message));
           else if (j.error) throw err(j.error);
-          else if ('result' in j) return j.result;
+          else if (j.result != null) return j.result;
         }
+        if (done) break;
       }
-      throw err({ status: 'UNAVAILABLE' });
+      throw err({ status: 'UNAVAILABLE', message: `${nombre}: el stream terminó sin resultado` });
     } catch (e) { if (e && e.name === 'AbortError') throw Object.assign(new Error('internal'), { code: 'functions/deadline-exceeded' }); throw e; }
     finally { clearTimeout(t); }
   };
@@ -611,3 +612,14 @@ const MESSAGES = {
   'local/no-reset': 'En modo prueba no se puede recuperar la contraseña: crea una cuenta nueva.',
 };
 export const errorText = (e) => MESSAGES[e && e.code] || (e && e.message) || 'Algo ha fallado. Vuelve a probar.';
+
+// Fallos de llamadas a IA capturados en la app → Discord (colección «errores», trigger erroresDiscord).
+// Fuera: los que el servidor ya registra o son esperados (HttpsError con `details`: cuota, Pro, chat-fallo…) y los de sesión/permiso. Una vez por mensaje y sesión, máx. 10.
+const iaVistos = new Set();
+export function reportarIA(api, origen, e) {
+  const c = String((e && e.code) || ''), msg = `[${origen}] ${c ? c + ': ' : ''}${(e && e.message) || String(e)}`.slice(0, 500);
+  if ((e && e.details) || /unauthenticated|permission-denied|resource-exhausted|invalid-argument|local\//.test(c) || iaVistos.has(msg) || iaVistos.size >= 10) return;
+  iaVistos.add(msg);
+  const ctx = `${origen} · ${(typeof navigator !== 'undefined' && navigator.onLine === false) ? 'sin red' : 'en línea'} · ${typeof innerWidth !== 'undefined' ? `${innerWidth}x${innerHeight}` : '?'} · ${typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches ? 'PWA' : 'navegador'}`; // sin datos personales
+  try { Promise.resolve(api.reportarError({ mensaje: msg, pila: String((e && e.stack) || '').slice(0, 2000), fuente: ctx.slice(0, 300) })).catch(() => {}); } catch (x) { /* sin backend */ }
+}

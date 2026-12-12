@@ -949,11 +949,12 @@ exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory
     const fr = langDe(data) === 'fr', fueraTxt = fr ? CHAT_FUERA_FR : CHAT_FUERA;
     const entrada = { perfil: perfilCoach(p), sesion: sesionChat(data.sesion), historial, pregunta: mensaje }, cfg = fr ? CFG_CHAT_FR : CFG_CHAT;
     const esFuera = (t) => /^\W*FUERA\W*$/i.test(t.trim());
-    let enviado = 0, texto = '', ultimo = null, sinPensar = false; // enviado = letras ya mandadas a la app
+    let enviado = 0, texto = '', parcial = '', ultimo = null, sinPensar = false; // enviado = letras ya mandadas a la app; parcial = texto recibido del intento en curso
     for (const [modelo, pensar, ms] of CHAT_INTENTOS) {
       const t0 = Date.now();
       try {
         texto = await geminiChatStream(modelo, GEMINI_CLAVE.value(), entrada, cfg, sinPensar ? null : pensar, ms, (todo) => {
+          parcial = todo;
           // No se manda nada hasta saber que no es «FUERA» (las 6 primeras letras); luego, cada trozo nuevo.
           if (!req.acceptsStreaming || (todo.length < 6 && 'FUERA'.startsWith(todo.trim().toUpperCase())) || /^\W*FUERA/i.test(todo)) return;
           res.sendChunk(todo.slice(enviado)); enviado = todo.length;
@@ -967,8 +968,9 @@ exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory
       }
     }
     if (ultimo && !enviado) throw ultimo;
-    const fuera = esFuera(texto) || !texto.trim();
-    return { respuesta: fuera ? fueraTxt : txtAj(texto, 1500), fuera, usadas: usadas + 1, quedan: LIMITE_CHAT_USUARIO - usadas - 1, limite: LIMITE_CHAT_USUARIO };
+    if (ultimo) { texto = parcial; await registrarError('coachChat (cortado a medias)', ultimo, uid); } // corte con texto ya en pantalla: se devuelve lo recibido, no «FUERA»
+    const fuera = esFuera(texto) || !String(texto || '').trim();
+    return { respuesta: String((fuera ? fueraTxt : txtAj(texto, 1500)) || fueraTxt), fuera, usadas: usadas + 1, quedan: LIMITE_CHAT_USUARIO - usadas - 1, limite: LIMITE_CHAT_USUARIO };
   } catch (e) {
     await devolverCupo(uid, dia, 'chat', 'chat');
     if (e instanceof HttpsError) throw e;

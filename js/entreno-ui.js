@@ -1,7 +1,7 @@
 // Entreno: tarjeta de Inicio, pestaña Entreno (semana, historial, rutinas), asistente de rutinas,
 // biblioteca de ejercicios, entrenamiento en directo y registro de bici, cardio y otros.
 import { esc, num, nf, todayISO, fmtDate, lsSet, lsGet, toast, I } from './util.js';
-import { errorText } from './data.js';
+import { errorText, reportarIA } from './data.js';
 import { CICLISMO } from './config.js';
 import { PAGOS_ACTIVOS, canUseProFeatures, betaProAvisoHTML } from './pro.js';
 import * as E from './entreno.js';
@@ -568,6 +568,7 @@ async function pedirCoach(id) {
       const maxRe = corto ? 3 : (c === 'functions/unavailable' || c === 'functions/deadline-exceeded') ? 1 : 0;
       const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
       if (intento < maxRe && !sinRed && Date.now() - t0 < 150000) { diagnosticoCoach(e, id); await new Promise((r) => setTimeout(r, c === 'functions/aborted' ? 6000 : 4000)); if (!st.user || !st.workouts.some((x) => x.id === id)) { delete st.aiPend[id]; return render(); } continue; }
+      reportarIA(api, 'Coach AI', e);
       st.aiPend[id] = { error: `${textoCoach(e)} (${diagnosticoCoach(e, id)})` }; // p. ej. «… (Error 503)» / «(Timeout)»
       break;
     }
@@ -929,6 +930,7 @@ async function rchEnviar() {
     c.cuota = { usadas: res.usadas, quedan: res.quedan, limite: res.limite, pro: res.pro };
     c.msg = String(res.mensaje || 'Rutina actualizada.'); c.avisos = avisos; c.resumen = resumenSemana(draft); c.txt = '';
   } catch (e) {
+    reportarIA(api, 'Ajustar rutina IA', e);
     if (st.re !== re) return;
     const d = e && e.details;
     if (d && d.codigo === 'ajustes-limite') { // el servidor dice que ya no le quedan (otro dispositivo, contador adelantado…)
@@ -1076,6 +1078,7 @@ async function rmEnviar() {
     R.prop = draft; R.msg = String(res.mensaje || 'He preparado una propuesta.'); R.avisos = avisos; R.hist.push({ q: txt, a: R.msg, dia });
     R.cuota = { usadas: res.usadas, quedan: res.quedan, limite: res.limite, pro: res.pro }; if (st.re) chatDe(st.re).cuota = R.cuota; R.txt = ''; R.fase = 'prop'; R.confirmar = false;
   } catch (e) {
+    reportarIA(api, 'Modificar rutina IA', e);
     if (st.rmod !== R) return;
     const d = e && e.details;
     if (d && d.codigo === 'ajustes-limite') { R.cuota = { usadas: d.usadas, quedan: 0, limite: d.limite, pro: d.pro }; if (st.re) chatDe(st.re).cuota = R.cuota; if (d.pro) R.err = e.message; }
@@ -2291,13 +2294,18 @@ async function coachEnviar() {
       vivo.t += trozo;
       const el = document.querySelector('#cc-list .cc-m.co:last-of-type'); if (el && st.cc === C) { el.textContent = vivo.t; ccBajar(); }
     });
+    const texto = r?.respuesta || r?.reply || r?.text || vivo?.t;
+    if (typeof texto !== 'string' || !texto.trim()) throw Object.assign(new Error(`coachChat sin texto válido: ${JSON.stringify(r)?.slice(0, 200)}`), { code: 'coach/sin-texto' });
     if (vivo) C.msgs.splice(C.msgs.indexOf(vivo), 1);
-    C.msgs.push({ r: 'c', t: String(r.respuesta || ''), fuera: !!r.fuera });
-    if (Number.isFinite(r.quedan)) { C.quedan = r.quedan; C.limite = r.limite; }
+    C.msgs.push({ r: 'c', t: texto, fuera: !!r?.fuera });
+    if (Number.isFinite(r?.quedan)) { C.quedan = r.quedan; C.limite = r.limite; }
   } catch (e) {
+    console.error('[Cadencia Coach]', e && e.code, e && e.message, e && e.stack);
+    reportarIA(api, 'Cadencia Coach', e);
     if (vivo) C.msgs.splice(C.msgs.indexOf(vivo), 1);
     C.msgs.pop(); C.txt = t; // el mensaje vuelve al campo para reintentar
-    C.err = errorText(e) || 'Cadencia Coach no ha respondido. Prueba otra vez.';
+    // Mensajes del servidor (límite, saturado…) ya van en español; cualquier otro fallo (red, JS) no se enseña crudo.
+    C.err = e && e.details && e.message ? e.message : 'No se pudo conectar con Cadencia Coach. Inténtalo de nuevo en unos segundos.';
     const dt = e && e.details; if (dt && dt.codigo === 'chat-limite') { C.quedan = 0; C.limite = dt.limite || C.limite; }
   }
   C.busy = false;
