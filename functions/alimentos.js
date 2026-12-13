@@ -211,4 +211,14 @@ async function buscarCodigo(code, lang, clave) {
   return { items: [], incompleto: !!p };
 }
 
-module.exports = { norm, similitud, aIngles, deIngles, tieneMarca, deUSDA, deOFF, fusionar, buscarTexto, buscarCodigo };
+// Foto del plato: el peso total de lo que se cuenta es cantidad × gramosPorUnidad (la IA a veces pone en «gramos» el de una sola unidad).
+// Si los datos no cuadran, el alimento se queda en gramos.
+function cuadrarUnidades(alimentos) {
+  return alimentos.map((a) => {
+    const n = Number(a.cantidad), gu = Number(a.gramosPorUnidad), g = Math.round(n * gu * 10) / 10;
+    if (a.unidad !== 'g' && n > 0 && gu > 0 && g > 0 && g <= 3000) return { ...a, gramos: g };
+    return { ...a, unidad: 'g', cantidad: a.gramos, gramosPorUnidad: 1 };
+  });
+}
+
+module.exports = { cuadrarUnidades, norm, similitud, aIngles, deIngles, tieneMarca, deUSDA, deOFF, fusionar, buscarTexto, buscarCodigo };

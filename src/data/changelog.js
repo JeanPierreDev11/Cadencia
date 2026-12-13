@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.39', fecha: '2026-12-13',
+    es: ['Detalle de una comida: cada ingrediente tiene − y + para cambiar sus unidades (rebanadas, lonchas, latas…) con un toque, y la caja de gramos sigue ahí para el peso exacto. Calorías y macros se actualizan al momento.', 'La foto del plato cuenta mejor lo que va junto o solapado, como 2 tostadas o varias lonchas, y te dice cuántas unidades ha visto.'],
+    fr: ["Détail d'un repas : chaque ingrédient a ses boutons − et + pour changer le nombre d'unités (tranches, boîtes, portions…) d'un geste, et la case des grammes reste là pour le poids exact. Calories et macros se mettent à jour aussitôt.", "La photo du plat compte mieux ce qui est collé ou superposé, comme 2 tartines ou plusieurs tranches, et t'indique combien d'unités elle a vues."],
+  },
+  {
     v: '2.38', fecha: '2026-12-13',
     es: ['Cadencia Coach vuelve a responder durante el entreno: sus respuestas llegaban, pero la app no las mostraba.'],
     fr: ["Cadencia Coach répond de nouveau pendant la séance : ses réponses arrivaient, mais l'appli ne les affichait pas."],

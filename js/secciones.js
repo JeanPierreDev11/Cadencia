@@ -13,6 +13,7 @@ import { crearMapa } from './mapa.js';
 import { CICLISMO } from './config.js';
 import { datosRango, logrosPorGuardar, rangoHTML, guiaRangoHTML } from './rango.js';
 import { crearAmigos } from './amigos.js';
+import { unidadDe, unidades, conCantidad, escalar, paso } from '../src/utils/unidades.js';
 
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
@@ -184,7 +185,6 @@ export function crearSecciones(ctx) {
       nom: (g.items.find((x) => x.pn) || {}).pn || g.items.map((x) => x.n.split(' · ')[0]).join(', '), ia: g.items.some((x) => x.ia), fav: g.items.some((x) => x.fav), rac: g.items[0].rac || 1 }));
   }
   const hora = (t) => (t ? new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '');
-  const escala = (x, q) => ({ ...x, g: x.g ? Math.round(x.g * q) : x.g, k: Math.round(x.k * q), p: r1(x.p * q), c: r1(x.c * q), f: r1(x.f * q) });
   // Plan de calorías: Mifflin-St Jeor × actividad (calorias.js). El nivel sale de tu elección o, en «Auto», de los días de tu rutina.
   // El ejercicio ya cuenta dentro de ese nivel: no se suma aparte (sería contarlo dos veces).
   function plan() {
@@ -603,10 +603,10 @@ export function crearSecciones(ctx) {
     const { id, n, k, p, c, f, u } = food;
     saveProfile({ misAlimentos: [{ id, n, k, p, c, f, u: u || null }, ...(P().misAlimentos || [])].slice(0, 200) });
   }
-  async function guardarDia(d, items) {
+  async function guardarDia(d, items, pintar = true) {
     const agua = dia(d).aguaMl || 0;
     st.dias[d] = { ...dia(d), fecha: d, items };
-    render();
+    if (pintar) render();
     try { await api.saveDia(uid(), d, agua ? { items, aguaMl: agua } : { items }); } catch (e) { toast(errorText(e)); }
   }
   // Agua del día (ml): vive en el mismo documento que las comidas de esa fecha.
@@ -1387,6 +1387,7 @@ export function crearSecciones(ctx) {
         if (!rest.some((y) => gk(y) === D.k)) st.fd = null;
         guardarDia(D.d, rest); return true;
       }
+      case 'fd-menos': case 'fd-mas': fdPaso(v, act === 'fd-mas' ? 1 : -1); return true;
       case 'fd-add': st.food = { meal: mealNow(), grp: st.fd.k, q: '', sel: null, mode: 'g', amt: '', prep: null, oil: '' }; render(); focusSheet(); return true;
       case 'fd-fix': st.fd.fix = !st.fd.fix; st.fd.msg = ''; render(); return true;
       case 'fd-recalc': fdRecalc(); return true;
@@ -1443,7 +1444,7 @@ export function crearSecciones(ctx) {
     if (st.fd && t.dataset.fdcorr != null) { st.fd.txt = t.value; return true; }
     if (st.fd && t.dataset.mg) {
       const x = dia(st.fd.d).items.find((q) => q.id === t.dataset.mg), g = num(t.value);
-      const kEl = document.getElementById('mk-' + t.dataset.mg); if (x && x.g && kEl && g > 0) kEl.textContent = nf(Math.round(x.k * g / x.g));
+      if (x && x.g && g > 0 && g <= 5000) fdPintar(conCantidad(x, g));
       return true;
     }
     if (t.dataset.body) {
@@ -1466,7 +1467,7 @@ export function crearSecciones(ctx) {
       const g = fdG(), r = num(t.value);
       if (!g) return true;
       if (!(r > 0 && r <= 20)) { toast(tt('nut.raciones.mal')); render(); return true; }
-      if (r !== g.rac) fdSet(st.fd.d, g.k, (x) => ({ ...escala(x, r / g.rac), rac: r }));
+      if (r !== g.rac) fdSet(st.fd.d, g.k, (x) => ({ ...escalar(x, r / g.rac), rac: r }));
       return true;
     }
     if (st.fd && t.dataset.fdv) { // ajuste rápido del total: se reparte en proporción entre los ingredientes
@@ -1475,7 +1476,7 @@ export function crearSecciones(ctx) {
       if (!(n >= 0 && n <= (c === 'k' ? 10000 : 1000))) { toast(tt('nut.valor.mal')); render(); return true; }
       if (rd(n) === rd(old)) return true;
       const id0 = g.items[0].id;
-      fdSet(st.fd.d, g.k, (x) => (old > 0 ? { ...x, [c]: rd((x[c] || 0) * n / old) } : x.id === id0 ? { ...x, [c]: rd(n) } : x));
+      fdSet(st.fd.d, g.k, ({ base, ...x }) => (old > 0 ? { ...x, [c]: rd((x[c] || 0) * n / old) } : x.id === id0 ? { ...x, [c]: rd(n) } : x)); // sin `base`: los valores corregidos a mano son los nuevos de partida
       return true;
     }
     if (t.dataset.ndate != null) { if (t.value && t.value <= todayISO()) { st.nDate = t.value; render(); } return true; }
@@ -1783,12 +1784,14 @@ export function crearSecciones(ctx) {
   // Respuesta de la IA → filas que se revisan en pantalla.
   function iaItems(r) {
     return (r.alimentos || []).slice(0, 15).map((a) => {
-      const food = a.id ? FOODS_BY_ID[a.id] : null, gp = food ? prepOf(food) : null;
+      const food = a.id ? FOODS_BY_ID[a.id] : null, gp = food ? prepOf(food) : null, g = Math.max(0.5, r1(Number(a.gramos) || 100));
+      const ud = String(a.racion || '').slice(0, 30), gu = Number(a.gramosPorUnidad); // ud: «1 unidad», «1 lata»… en envases
+      const un = !(gu > 0) ? '' : a.unidad === 'unidad' && ud ? unidadDe({ g, ud }).un : ['rebanada', 'loncha', 'unidad', 'g'].includes(a.unidad) ? a.unidad : '';
       return {
         key: nid('i'), fid: food ? food.id : null, n: food ? food.n : String(a.nombre || 'Alimento').slice(0, 60),
-        g: String(Math.max(1, Math.round(Number(a.gramos) || 100))), prep: gp ? (gp.find((m) => m.id === a.prep) || gp[0]).id : null,
+        g: String(g), prep: gp ? (gp.find((m) => m.id === a.prep) || gp[0]).id : null,
         per100: { k: Number(a.kcal_100g) || 0, p: Number(a.proteina_100g) || 0, c: Number(a.hidratos_100g) || 0, f: Number(a.grasa_100g) || 0 },
-        conf: a.confianza || 'media', ud: String(a.racion || '').slice(0, 30), // ud: «1 unidad», «1 lata»… en envases
+        conf: a.confianza || 'media', ud, ...(un ? { un, gu } : {}),
       };
     });
   }
@@ -1805,20 +1808,46 @@ export function crearSecciones(ctx) {
   // Fila revisada de la IA → alimento guardado en el día.
   function iaAItem(it, meal) {
     const g = num(it.g), v = iaVals(it), food = it.fid ? asFood(it.fid) : null, gp = food ? prepOf(food) : null, pm = gp ? gp.find((m) => m.id === it.prep) || gp[0] : null;
-    return { id: nid('f'), m: meal, n: it.n + (pm && pm.id !== gp[0].id ? ' · ' + pm.n.toLowerCase() : ''), g: Math.round(g), k: v.k, p: v.p, c: v.c, f: v.f, ...(food ? { fid: food.id } : {}), ...(pm ? { prep: pm.id } : {}), ...(it.ud ? { ud: it.ud } : {}), ia: true };
+    return { id: nid('f'), m: meal, n: it.n + (pm && pm.id !== gp[0].id ? ' · ' + pm.n.toLowerCase() : ''), g, k: v.k, p: v.p, c: v.c, f: v.f, ...(food ? { fid: food.id } : {}), ...(pm ? { prep: pm.id } : {}), ...(it.ud ? { ud: it.ud } : {}), ...(it.un ? { un: it.un, gu: it.gu } : {}), ia: true };
   }
 
   /* ----- Detalle de una comida (pantalla completa) ----- */
   const fdG = () => st.fd && grupos(st.fd.d).find((g) => g.k === st.fd.k);
   const fdSet = (d, k, fn) => guardarDia(d, dia(d).items.map((x) => (gk(x) === k ? fn(x) : x)));
+  const fdUd = (x) => unidadDe(x, x.fid ? asFood(x.fid) : null);
+  // «2 rebanadas» (en francés el singular llega hasta 2); sin unidad natural, lo que suma cada toque.
+  function fdUdTxt(x) {
+    const u = fdUd(x), n = unidades(x, u);
+    return u.un === 'g' ? '±10 g' : `${n.toLocaleString(locale())} ${tt('nut.ud.' + u.un).split('|')[(idioma() === 'fr' ? n < 2 : n === 1) ? 0 : 1]}`;
+  }
+  const gTxt = (g) => String(g).replace('.', ',');
+  // Un ingrediente ha cambiado de cantidad: se actualizan su fila y los totales en el sitio (un render() cerraría el teclado y perdería el toque y el scroll).
+  function fdPintar(x) {
+    const fila = document.getElementById('fi-' + x.id), g = fdG();
+    if (!fila || !g) return;
+    const tot = suma(g.items.map((y) => (y.id === x.id ? x : y))), caja = fila.querySelector('[data-mg]'), u = fdUd(x);
+    fila.querySelector('[data-fik]').textContent = nf(x.k);
+    fila.querySelector('[data-fiu]').textContent = fdUdTxt(x);
+    fila.querySelector('[data-act="fd-menos"]').disabled = !paso(x, u, -1);
+    fila.querySelector('[data-act="fd-mas"]').disabled = !paso(x, u, 1);
+    if (caja && caja !== document.activeElement) caja.value = gTxt(x.g);
+    for (const c of ['k', 'p', 'c', 'f']) { const el = document.querySelector(`.fd [data-fdv="${c}"]`); if (el) el.value = Math.round(tot[c]); }
+  }
+  const fdCambiar = (n) => { guardarDia(st.fd.d, dia(st.fd.d).items.map((q) => (q.id === n.id ? n : q)), false); fdPintar(n); };
+  function fdPaso(id, dir) {
+    const x = dia(st.fd.d).items.find((q) => q.id === id), n = x && paso(x, fdUd(x), dir);
+    if (n) fdCambiar(n);
+  }
   function fdView() {
     const D = st.fd, g = fdG();
     if (!g) return '';
     const busy = !!D.busy, T = (k, p) => esc(tt(k, p));
     const mac = (c, ico, nom, v) => `<label class="fd-mac">${ico}<span class="fd-ml">${nom}</span><span class="fd-mv"><input class="num" data-fdv="${c}" inputmode="decimal" value="${Math.round(v)}" aria-label="${nom} (g)"><em>g</em></span></label>`;
-    const ing = g.items.map((x) => `<div class="fd-ing"><span class="fd-in"><b>${esc(x.n)}</b><small class="num"><span id="mk-${esc(x.id)}">${nf(x.k)}</span> kcal${x.ud ? ` · ${esc(x.ud)}` : ''}</small></span>
-      ${x.g ? `<label class="iag"><input class="input" data-mg="${esc(x.id)}" inputmode="decimal" value="${esc(String(x.g))}" aria-label="${T('nut.gramos', { n: x.n })}"><span>g</span></label>` : `<span class="small muted">${T('nut.racion')}</span>`}
-      <button type="button" class="iconbtn bad" data-act="fd-del-it" data-v="${esc(x.id)}" aria-label="${T('nut.quitar', { n: x.n })}">${I.trash}</button></div>`).join('');
+    const stp = (x, act, dir, signo) => `<button type="button" data-act="${act}" data-v="${esc(x.id)}" aria-label="${T(dir > 0 ? 'nut.mas1' : 'nut.menos1', { n: x.n })}" ${paso(x, fdUd(x), dir) ? '' : 'disabled'}>${signo}</button>`;
+    const ing = g.items.map((x) => `<div class="fd-ing" id="fi-${esc(x.id)}"><span class="fd-in"><b>${esc(x.n)}</b><small class="num"><span data-fik>${nf(x.k)}</span> kcal</small></span>
+      <button type="button" class="iconbtn bad" data-act="fd-del-it" data-v="${esc(x.id)}" aria-label="${T('nut.quitar', { n: x.n })}">${I.trash}</button>
+      <div class="fd-step">${stp(x, 'fd-menos', -1, '−')}<span class="num" data-fiu aria-live="polite">${esc(fdUdTxt(x))}</span>${stp(x, 'fd-mas', 1, '+')}</div>
+      ${x.g ? `<label class="fd-g"><input class="num" type="text" data-mg="${esc(x.id)}" inputmode="decimal" autocomplete="off" value="${esc(gTxt(x.g))}" aria-label="${T('nut.gramos', { n: x.n })}"><em>g</em>${ICO.lapiz}</label>` : ''}</div>`).join('');
     const menu = D.menu ? `<div class="fd-menu-back" data-act="fd-menu"></div><div class="fd-menu" role="menu">
         <label class="fd-mi" role="menuitem" tabindex="0"><input type="file" accept="image/*" data-fdfoto hidden>${T('nut.foto.cambiar')}</label>
         <button type="button" class="fd-mi" role="menuitem" data-act="fd-copiar">${T('nut.copiar')}</button>
@@ -1857,12 +1886,11 @@ export function crearSecciones(ctx) {
   }
   // Cambias los gramos de un alimento: kcal y macros se ajustan en proporción.
   function mealGramos(id, txt) {
-    const d = (st.fd && st.fd.d) || st.nDate || todayISO(), items = dia(d).items, x = items.find((q) => q.id === id), g = num(txt);
+    const x = dia(st.fd.d).items.find((q) => q.id === id), g = num(txt);
     if (!x || !x.g) return;
     if (!(g > 0 && g <= 5000)) { toast('Escribe unos gramos entre 1 y 5000'); render(); return; }
-    if (Math.round(g) === Math.round(x.g)) return;
-    const f = g / x.g;
-    guardarDia(d, items.map((q) => (q.id === id ? { ...q, g: Math.round(g), k: Math.round(q.k * f), p: r1(q.p * f), c: r1(q.c * f), f: r1(q.f * f) } : q)));
+    const u = fdUd(x);
+    if (r1(g) !== x.g) fdCambiar({ ...conCantidad(x, g), un: u.un, gu: u.gu }); // la unidad se fija con los gramos de antes del cambio
   }
   // «Solucionar problema»: la IA recalcula la comida con la corrección escrita; la comida conserva su sitio, hora y foto.
   async function fdRecalc() {
@@ -1871,7 +1899,7 @@ export function crearSecciones(ctx) {
     if (!texto) { D.msg = tt('nut.fix.vacio'); render(); return; }
     if (st.iaQuedan === 0) { toast('Ya has usado tus consultas de IA de hoy'); return; }
     D.msg = ''; D.busy = true; render();
-    const m0 = g.items[0], actual = g.items.map((x) => { const gr = x.g > 0 ? x.g : 100, f = 100 / gr; return { id: x.fid || '', nombre: x.n, gramos: gr, prep: x.prep || '', kcal_100g: Math.round(x.k * f), proteina_100g: r1(x.p * f), hidratos_100g: r1(x.c * f), grasa_100g: r1(x.f * f), confianza: 'media', racion: x.ud || '' }; });
+    const m0 = g.items[0], actual = g.items.map((x) => { const gr = x.g > 0 ? x.g : 100, f = 100 / gr, u = x.g > 0 ? fdUd(x) : { un: 'g', gu: 1 }; return { id: x.fid || '', nombre: x.n, gramos: gr, prep: x.prep || '', kcal_100g: Math.round(x.k * f), proteina_100g: r1(x.p * f), hidratos_100g: r1(x.c * f), grasa_100g: r1(x.f * f), confianza: 'media', racion: '', cantidad: unidades(x, u), unidad: u.un, gramosPorUnidad: u.gu }; });
     try {
       const r = await api.ia({ modo: 'plato', correccion: texto.slice(0, 500), actual: { alimentos: actual, nombre: g.nom } });
       if (Number.isFinite(r.quedan)) st.iaQuedan = r.quedan;

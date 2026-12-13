@@ -14,7 +14,7 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `css/app.css` | Todos los estilos (variables en `:root`). |
 | `src/i18n/` | `es.js` (claves base), `fr.js` (`claves` = mismas claves en francés), `frases_fr.js` (GENERADO: frase española → francesa), `exercises_fr.js`, `index.js` (`I18N.t`, cambio de idioma). |
 | `src/data/changelog.js` | Notas de actualización que se ven al final de Perfil (es + fr). |
-| `src/utils/` | Cálculos puros de Rango y Logros: `strengthRanking.js` (1RM estimado / peso corporal por grupo, nota 0-100, 7 rangos, % de simetría) y `achievements.js` (16 logros). Panel y aviso en `js/rango.js` (Forma física → Rango; logros conseguidos en `users/{uid}.logros`). Prueba: `node scripts/prueba-rangos.mjs`. |
+| `src/utils/` | Cálculos puros de Rango y Logros: `strengthRanking.js` (1RM estimado / peso corporal por grupo, nota 0-100, 7 rangos, % de simetría) y `achievements.js` (16 logros). Panel y aviso en `js/rango.js` (Forma física → Rango; logros conseguidos en `users/{uid}.logros`). Prueba: `node scripts/prueba-rangos.mjs`. `unidades.js`: cantidad por unidad natural de cada ingrediente (stepper «− / +» del detalle de comida; `un`, `gu`, `base` en el item). Pruebas: `node scripts/prueba-unidades.mjs` y `python scripts/prueba-ingredientes.py`. |
 | `js/amigos.js` | Amigos (Forma física → Amigos): `publicProfiles/{uid}` (se reescribe solo si cambia, 4 s tras un render), `friendRequests/{de_para}`, `friends/{uidMenor_uidMayor}`, enlace `?addFriend={uid}&code={inviteCode}` (código privado en `users/{uid}.inviteCode`, regenerable/desactivable; las reglas crean la amistad solo si el `code` del documento coincide; si no, la app manda solicitud), clasificación y cara a cara (sticker `duelo` en `compartir.js`). Prueba: `node scripts/prueba-amigos.mjs`. |
 | `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`), buscador de alimentos (`searchUnifiedFoods`, lógica en `functions/alimentos.js`). Módulos puros aparte: `estadisticas.js`, `discord.js`, `alimentos.js`. |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
@@ -35,6 +35,7 @@ Comandos: `npm run dev` (localhost:5173), `npm run build` (`dist/` minificado co
 
 `ia` modo `plato` usa Gemini (secreto `GEMINI_API_KEY`); el Taller sigue con Claude.
 - Escaneo: `NUTRITION_FAST_MODEL` (por defecto `gemini-3.5-flash-lite`). Si devuelve `es_complejo: true`, se repite con `NUTRITION_PRO_MODEL` (por defecto `gemini-3.5-flash`; nada de modelos Pro, por coste); si este falla, vale el rápido.
+- Cada alimento trae `cantidad`, `unidad` (`rebanada|loncha|unidad|g`) y `gramosPorUnidad`; el servidor fija `gramos` = cantidad × gramosPorUnidad (`cuadrarUnidades` en `functions/alimentos.js`).
 - «Solucionar problema» (llega `correccion`): directo a `NUTRITION_PRO_MODEL`.
 - Si un modelo da 404/429/5xx/timeout se pasa al siguiente de `FALLBACK_MODELS` (`flash-lite` → `flash`, ambos con nivel gratuito). La app manda la foto a 1024 px de lado mayor, JPEG 0,8. Tope: `LIMITE_USUARIO` (10 consultas de IA por persona y día, fotos + correcciones + Taller).
 
