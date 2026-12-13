@@ -926,6 +926,7 @@ function sesionChat(s) {
   return { nombre: txtAj(s.nombre, 60), minutos: numChat(s.minutos, 600), ...(actual ? { actual } : {}), ejercicios, fatiga };
 }
 exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory: '256MiB', concurrency: 10 }, async (req, res) => {
+  if (req.acceptsStreaming) req.rawRequest.res.setHeader('Content-Type', 'text/event-stream'); // el SDK no la pone y Google la rellena con «text/html»: la app no reconocía el stream
   verificarAcceso(req, 'coachChat');
   const uid = req.auth.uid, data = req.data || {}, dia = hoyMadrid();
   const usr = await userRef(uid).get();

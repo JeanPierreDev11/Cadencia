@@ -48,6 +48,31 @@ export function copiaSeguridad({ perfil = {}, entrenos = [], pesos = [] } = {}, 
 /* ------------------------------------------------------------------ */
 /* Firebase                                                           */
 /* ------------------------------------------------------------------ */
+// Lee la respuesta de una callable en streaming: líneas «data: {message|result|error}» o un JSON suelto.
+// No mirar el Content-Type: firebase-functions no lo pone en el stream y Google lo rellena con «text/html».
+export async function leerStream(r, nombre, alTrozo) {
+  const err = (o) => Object.assign(new Error((o && o.message) || 'internal'), { code: 'functions/' + String((o && o.status) || 'INTERNAL').toLowerCase().replace(/_/g, '-'), details: o && o.details });
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', raro = ''; // raro = lo recibido que no es JSON (p. ej. una página HTML), para el diagnóstico
+  for (;;) {
+    const { value, done } = await rd.read();
+    if (done) buf += dec.decode() + '\n'; // la última línea puede llegar sin salto final
+    else buf += dec.decode(value, { stream: true });
+    let k;
+    while ((k = buf.indexOf('\n')) >= 0) {
+      const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+      if (!l || l.startsWith(':')) continue; // «: ping» = latido
+      let j; try { j = JSON.parse(l.replace(/^data:/, '')); } catch (e) { if (raro.length < 120) raro += l + ' '; continue; }
+      if (!j) continue;
+      if (j.message != null) alTrozo(String(j.message));
+      else if (j.error) throw err(j.error);
+      else if (j.result != null) return j.result;
+    }
+    if (done) break;
+  }
+  throw err({ status: 'UNAVAILABLE', message: `${nombre}: respuesta sin «result» (HTTP ${r.status})${raro ? ': ' + raro.trim().slice(0, 120) : ''}` });
+}
+
 async function firebaseBackend(config) {
   const [{ initializeApp }, A, F, AC] = await Promise.all([
     import(/* @vite-ignore */ FB + 'firebase-app.js'),
@@ -114,7 +139,6 @@ async function firebaseBackend(config) {
     const tok = await auth.currentUser.getIdToken();
     let ac = null; if (appCheck) { try { ac = (await AC.getToken(appCheck, false)).token; } catch (e) { /* sin App Check (modo suave en el servidor) */ } }
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), timeout);
-    const err = (o) => Object.assign(new Error((o && o.message) || 'internal'), { code: 'functions/' + String((o && o.status) || 'INTERNAL').toLowerCase().replace(/_/g, '-'), details: o && o.details });
     try {
       let r;
       try {
@@ -122,25 +146,7 @@ async function firebaseBackend(config) {
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${tok}`, ...(ac ? { 'X-Firebase-AppCheck': ac } : {}) },
           body: JSON.stringify({ data: { ...(data || {}), lang: idioma() } }) });
       } catch (e) { throw Object.assign(new Error('internal'), { code: e && e.name === 'AbortError' ? 'functions/deadline-exceeded' : 'functions/unavailable' }); }
-      if (!/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json().catch(() => ({})); if (j.error || !r.ok) throw err(j.error); if (j.result == null) throw err({ status: 'UNAVAILABLE', message: `${nombre}: respuesta sin «result» (HTTP ${r.status})` }); return j.result; }
-      const rd = r.body.getReader(), dec = new TextDecoder();
-      let buf = '';
-      for (;;) {
-        const { value, done } = await rd.read();
-        if (done) buf += dec.decode() + '\n'; // la última línea puede llegar sin salto final
-        else buf += dec.decode(value, { stream: true });
-        let k;
-        while ((k = buf.indexOf('\n')) >= 0) {
-          const l = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
-          if (!l.startsWith('data:')) continue;
-          let j; try { j = JSON.parse(l.slice(5)); } catch (e) { continue; }
-          if (j.message != null) alTrozo(String(j.message));
-          else if (j.error) throw err(j.error);
-          else if (j.result != null) return j.result;
-        }
-        if (done) break;
-      }
-      throw err({ status: 'UNAVAILABLE', message: `${nombre}: el stream terminó sin resultado` });
+      return await leerStream(r, nombre, alTrozo);
     } catch (e) { if (e && e.name === 'AbortError') throw Object.assign(new Error('internal'), { code: 'functions/deadline-exceeded' }); throw e; }
     finally { clearTimeout(t); }
   };

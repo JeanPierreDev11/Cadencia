@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.38', fecha: '2026-12-13',
+    es: ['Cadencia Coach vuelve a responder durante el entreno: sus respuestas llegaban, pero la app no las mostraba.'],
+    fr: ["Cadencia Coach répond de nouveau pendant la séance : ses réponses arrivaient, mais l'appli ne les affichait pas."],
+  },
+  {
     v: '2.37', fecha: '2026-12-12',
     es: ['Cadencia Coach ya no muestra errores técnicos en inglés si la respuesta no llega: verás un aviso claro y tu pregunta se queda escrita para reenviarla.', 'Si la conexión se corta a mitad de una respuesta de Cadencia Coach, conservas lo que ya había escrito.'],
     fr: ["Cadencia Coach n'affiche plus d'erreurs techniques en anglais si la réponse n'arrive pas : tu vois un message clair et ta question reste écrite pour la renvoyer.", "Si la connexion coupe au milieu d'une réponse de Cadencia Coach, tu gardes ce qui était déjà écrit."],
