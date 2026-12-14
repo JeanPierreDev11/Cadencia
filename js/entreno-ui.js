@@ -7,7 +7,7 @@ import { PAGOS_ACTIVOS, canUseProFeatures, betaProAvisoHTML } from './pro.js';
 import * as E from './entreno.js';
 import * as CAL from './calorias.js';
 import { minutosSegHTML } from './onboarding.js';
-import { analizarEntreno, diagnosticoCoach } from './coach.js';
+import { analizarEntreno, diagnosticoCoach, reintentarCoach } from './coach.js';
 import * as C3 from './cuerpo.js';
 import { pautas } from './tecnica.js';
 import { crearCompartir, PLANTILLAS, tarjetasPR } from './compartir.js';
@@ -564,10 +564,9 @@ async function pedirCoach(id) {
   const t0 = Date.now();
   for (let intento = 0; ; intento++) {
     try { await coachUna(id, w0); st.aiPend[id] === 'cargando' && delete st.aiPend[id]; break; } catch (e) {
-      const c = e && e.code, corto = c === 'functions/internal' || c === 'functions/aborted';
-      const maxRe = corto ? 3 : (c === 'functions/unavailable' || c === 'functions/deadline-exceeded') ? 1 : 0;
+      const c = e && e.code;
       const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
-      if (intento < maxRe && !sinRed && Date.now() - t0 < 150000) { diagnosticoCoach(e, id); await new Promise((r) => setTimeout(r, c === 'functions/aborted' ? 6000 : 4000)); if (!st.user || !st.workouts.some((x) => x.id === id)) { delete st.aiPend[id]; return render(); } continue; }
+      if (!sinRed && reintentarCoach(c, intento, Date.now() - t0)) { diagnosticoCoach(e, id); await new Promise((r) => setTimeout(r, c === 'functions/aborted' ? 6000 : 4000)); if (!st.user || !st.workouts.some((x) => x.id === id)) { delete st.aiPend[id]; return render(); } continue; }
       reportarIA(api, 'Coach AI', e);
       st.aiPend[id] = { error: `${textoCoach(e)} (${diagnosticoCoach(e, id)})` }; // p. ej. «… (Error 503)» / «(Timeout)»
       break;

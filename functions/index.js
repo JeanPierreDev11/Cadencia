@@ -884,7 +884,7 @@ async function geminiChatStream(modelo, clave, entrada, cfg, pensar, ms, alTexto
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: cfg.prompt }] },
           contents: [{ role: 'user', parts: [{ text: JSON.stringify(entrada) }] }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 400, ...(pensar ? { thinkingConfig: { thinkingLevel: pensar } } : {}) },
+          generationConfig: { temperature: 0.5, maxOutputTokens: 450, ...(pensar ? { thinkingConfig: { thinkingLevel: pensar } } : {}) },
         }),
       });
     } catch (e) { throw e && e.name === 'AbortError' ? fallo('Gemini no respondió a tiempo', 'timeout') : fallo(`Sin conexión con Gemini (${e && e.message})`, 'red'); }
@@ -933,7 +933,7 @@ function sesionChat(s) {
   if (s.fatiga && typeof s.fatiga === 'object') for (const [k, v] of Object.entries(s.fatiga).slice(0, 25)) { const kk = txtAj(k, 30), x = numChat(v, 100); if (kk && x != null) fatiga[kk] = Math.round(x); }
   return { nombre: txtAj(s.nombre, 60), minutos: numChat(s.minutos, 600), ...(actual ? { actual } : {}), ejercicios, fatiga };
 }
-exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory: '256MiB', concurrency: 10 }, async (req, res) => {
+exports.coachChat = onCall({ secrets: [GEMINI_CLAVE], timeoutSeconds: 90, memory: '512MiB', concurrency: 10 }, async (req, res) => {
   if (req.acceptsStreaming) req.rawRequest.res.setHeader('Content-Type', 'text/event-stream'); // el SDK no la pone y Google la rellena con «text/html»: la app no reconocía el stream
   verificarAcceso(req, 'coachChat');
   const uid = req.auth.uid, data = req.data || {}, dia = hoyMadrid();

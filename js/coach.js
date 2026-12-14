@@ -41,6 +41,13 @@ export async function analizarEntreno(api, w) {
   return { ...(await api.coach(w.id)), demo: false, guardado: true };
 }
 
+// ¿Se reintenta solo? El primer reintento no mira el reloj: iOS congela la PWA en segundo plano y al volver salta `deadline-exceeded` minutos después,
+// con el análisis ya guardado en el servidor (repetir la llamada lo devuelve al instante, sin gastar consulta).
+export function reintentarCoach(code, intento, ms) {
+  const maxRe = { 'functions/internal': 3, 'functions/aborted': 3, 'functions/unavailable': 1, 'functions/deadline-exceeded': 1 }[code] || 0;
+  return intento < maxRe && (intento === 0 || ms < 150000);
+}
+
 // Diagnóstico de un fallo del Coach AI: lo imprime ENTERO en consola y devuelve un código discreto («Error 503», «Timeout»…) para el mensaje.
 // Con Firebase la llamada es «callable»: el SDK ya no da el HTTP crudo, pero sí `code` (unavailable = 503…), `message` y `details`
 // (el servidor mete en details.http el estado REAL de Google y en details.motivo timeout|red|vacio|json|interno).

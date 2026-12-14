@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.43', fecha: '2026-12-14',
+    es: ['Coach AI: si bloqueas el móvil o cambias de app mientras analiza tu entreno, al volver la app recupera el análisis sola en vez de decir que la IA ha tardado demasiado.'],
+    fr: ["Coach AI : si tu verrouilles ton téléphone ou changes d'appli pendant l'analyse de ta séance, l'appli récupère l'analyse toute seule à ton retour au lieu d'afficher que l'IA a mis trop de temps."],
+  },
+  {
     v: '2.42', fecha: '2026-12-14',
     es: ['Biblioteca de ejercicios renovada: los 1.550 ejercicios que ves tienen su animación y nombres revisados en español de gimnasio. Los que aún no tienen animación salen de la lista hasta tenerla, pero tus rutinas, entrenos y récords con ellos siguen igual.', 'El buscador entiende más formas de llamar a un ejercicio en España y Latinoamérica: lagartijas, estocadas, pesa rusa, press de banca, jalón a la cara, caminadora…', 'Corregidas las animaciones que no correspondían, como jalón al pecho, press de hombro en máquina, curl nórdico o sentadilla con peso corporal. Flexiones en pica y bird dog estrenan la suya, y la cinta, correr y la bicicleta también.', 'En modo oscuro, el músculo que trabajas se ve en rojo anaranjado en vez de azul.'],
     fr: ["Bibliothèque d'exercices revue : les 1 550 exercices affichés ont leur animation et des noms relus. Ceux qui n'en ont pas encore quittent la liste en attendant, mais tes routines, séances et records avec eux ne changent pas.", "La recherche comprend davantage de synonymes pour un même exercice, surtout en espagnol d'Espagne et d'Amérique latine.", "Animations corrigées quand elles ne correspondaient pas, comme le tirage vertical poitrine, le développé épaules à la machine, le nordic curl ou le squat au poids du corps. Les pompes en position pike et le bird dog ont maintenant la leur, tout comme le tapis, la course et le vélo.", "En mode sombre, le muscle travaillé apparaît en rouge orangé au lieu de bleu."],
