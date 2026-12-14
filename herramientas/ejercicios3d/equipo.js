@@ -9,6 +9,7 @@ export const MAT = {
   marco: new T.MeshStandardMaterial({ color: 0x7a808a, metalness: 0.55, roughness: 0.35 }),
   acento: new T.MeshStandardMaterial({ color: 0xf2be1a, metalness: 0.1, roughness: 0.45 }),
   cable: new T.MeshStandardMaterial({ color: 0x15161a, metalness: 0.3, roughness: 0.5 }),
+  disco: new T.MeshStandardMaterial({ color: 0x33353b, metalness: 0.25, roughness: 0.5 }),
   placa: new T.MeshStandardMaterial({ color: 0x4a4e56, metalness: 0.6, roughness: 0.32 }),
 };
 export const malla = (geo, mat, pos, quat) => { const o = new T.Mesh(geo, mat); if (pos) o.position.copy(pos); if (quat) o.quaternion.copy(quat); o.castShadow = o.receiveShadow = true; return o; };
@@ -116,4 +117,49 @@ export function sombra(cx, cz, rx, rz, y) {
   const tx = new T.CanvasTexture(cv);
   const o = new T.Mesh(new T.PlaneGeometry(rx * 2, rz * 2), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }));
   o.rotation.x = -Math.PI / 2; o.position.set(cx, y + 0.002, cz); return o;
+}
+
+// ---- Hip thrust: banco transversal, barra con discos, mancuerna, multipower y máquina ----
+export function bancoHip({ pivote }, { ancho = 1.15 } = {}) {
+  const g = new T.Group(), z = pivote.z - 0.16, y = pivote.y;
+  g.add(cajaEn([0, y - 0.05, z], [ancho, 0.1, 0.3], MAT.tapiz));
+  g.add(cajaEn([0, y - 0.12, z], [ancho - 0.1, 0.04, 0.1], MAT.marco));
+  for (const s of [-1, 1]) { g.add(cajaEn([s * (ancho / 2 - 0.16), (y - 0.12) / 2, z], [0.06, y - 0.12, 0.06], MAT.marco)); g.add(cajaEn([s * (ancho / 2 - 0.16), 0.02, z], [0.07, 0.04, 0.34], MAT.marco)); }
+  return g;
+}
+export function barraHip({ carga }, { largo = 1.75, disco = 0.2, almohadilla = true } = {}) {
+  const g = new T.Group(), p = (x) => V(x, carga.y, carga.z);
+  g.add(barra(p(-largo / 2), p(largo / 2), 0.014, MAT.acero));
+  if (almohadilla) g.add(barra(p(-0.2), p(0.2), 0.045, MAT.goma, 28));
+  for (const s of [-1, 1]) {
+    g.add(barra(p(s * 0.6), p(s * 0.645), disco, MAT.disco, 48)); g.add(barra(p(s * 0.65), p(s * 0.685), disco * 0.8, MAT.placa, 48));
+    g.add(barra(p(s * 0.59), p(s * 0.6), 0.035, MAT.acero)); g.add(barra(p(s * 0.69), p(s * 0.72), 0.03, MAT.acento));
+  }
+  return g;
+}
+export function mancuernaHip({ carga }) { return mancuerna({ centro: carga, eje: V(1, 0, 0) }, { cabeza: 0.085, largoCabeza: 0.1, mango: 0.15 }); }
+export function multipowerHip(d, o = {}) {
+  const g = barraHip(d, { ...o, largo: 1.6 }), z = o.z ?? d.carga.z;
+  for (const s of [-1, 1]) {
+    g.add(cajaEn([s * 0.5, 0.65, z], [0.06, 1.3, 0.06], MAT.marco)); g.add(cajaEn([s * 0.5, d.carga.y, d.carga.z], [0.1, 0.13, 0.12], MAT.acento));
+    g.add(cajaEn([s * 0.5, 0.025, z - 0.05], [0.08, 0.05, 0.9], MAT.marco));
+  }
+  g.add(cajaEn([0, 1.3, z], [1.06, 0.06, 0.06], MAT.marco));
+  return g;
+}
+export function maquinaHip(d) {
+  const g = bancoHip(d, { ancho: 0.62 }), c = d.carga, zp = d.pivote.z - 0.16, p = (x) => V(x, c.y, c.z);
+  g.add(barra(p(-0.24), p(0.24), 0.062, MAT.tapiz, 28)); g.add(barra(p(-0.46), p(0.46), 0.018, MAT.acero));
+  for (const s of [-1, 1]) {
+    const eje = V(s * 0.46, 0.3, zp), punta = p(s * 0.46), dir = punta.clone().sub(eje).normalize(), disco = punta.clone().addScaledVector(dir, 0.16);
+    g.add(caja(eje, disco, 0.045, 0.06, MAT.acento)); g.add(barra(eje.clone().setX(s * 0.42), eje.clone().setX(s * 0.5), 0.05, MAT.acero, 28));
+    g.add(barra(disco.clone().setX(s * 0.49), disco.clone().setX(s * 0.54), 0.16, MAT.disco, 48)); g.add(barra(disco.clone().setX(s * 0.44), disco.clone().setX(s * 0.58), 0.02, MAT.acero));
+    g.add(cajaEn([s * 0.46, 0.14, zp], [0.07, 0.3, 0.09], MAT.marco)); g.add(cajaEn([s * 0.46, 0.02, (zp + d.tob.z) / 2], [0.07, 0.04, d.tob.z - zp + 0.4], MAT.marco));
+  }
+  g.add(cajaEn([0, 0.02, zp], [0.95, 0.04, 0.08], MAT.marco)); g.add(cajaEn([0, -0.012, d.tob.z + 0.06], [0.86, 0.02, 0.42], MAT.placa));
+  return g;
+}
+export function colchoneta(vs) {
+  const z = vs.map((v) => v[2]), a = Math.min(...z), b = Math.max(...z), y = Math.min(...vs.map((v) => v[1]));
+  return cajaEn([0, y - 0.012, (a + b) / 2], [0.7, 0.02, b - a + 0.1], MAT.tapiz);
 }

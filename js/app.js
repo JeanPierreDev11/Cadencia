@@ -1152,7 +1152,7 @@ function pfRitmoTxt() {
   const p = st.profile, r = pfRitmo(), goals = st.editGoals || p.objetivos || [], kg = num(pfV('pesoKg', currentKg() || '')) || currentKg();
   const obj = num(pfV('pesoObjetivo', p.pesoObjetivo || '')), sexo = pfV('sexo', p.sexo === 'mujer' ? 'mujer' : 'hombre');
   const c = kg ? CAL.resumen({ ...p, sexo, alturaCm: num(pfV('alturaCm', p.alturaCm || '')) || p.alturaCm, fechaNac: pfV('fechaNac', p.fechaNac || '') || p.fechaNac, objetivos: goals, pesoObjetivo: obj > 0 ? obj : null, ritmoKgSemana: r }, kg) : null;
-  const dif = !c ? '' : c.modo === 'deficit' ? `<small class="muted">Con este ritmo: unas <b>${nf(c.kcal)} kcal al día</b> (${nf(c.deficit)} menos de lo que gastas).${c.ritmo && (c.deficit * 7) / 7700 < c.ritmo - 0.02 ? ` No bajo de ese mínimo de calorías, así que tu ritmo real será de unos <b>${nf((c.deficit * 7) / 7700, 2)} kg por semana</b>.` : ''}</small>`
+  const dif = !c ? '' : c.modo === 'deficit' ? `<small class="muted">Con este ritmo: unas <b>${nf(c.kcal)} kcal al día</b> (${nf(c.deficit)} menos de lo que gastas).${c.ritmo && (c.deficit * 7) / 7700 < c.ritmo - 0.02 ? ` Para no recortar demasiado, tu ritmo real será de unos <b>${nf((c.deficit * 7) / 7700, 2)} kg por semana</b>.` : ''}</small>`
     : c.modo === 'superavit' ? `<small class="muted">Con este ritmo: unas <b>${nf(c.kcal)} kcal al día</b> (${nf(c.superavit)} más de lo que gastas).</small>`
     : `<small class="muted">Con tu peso objetivo actual comes lo que gastas, así que el ritmo no cambia tus calorías.</small>`;
   return OB.ritmoInfoHTML(r) + dif;

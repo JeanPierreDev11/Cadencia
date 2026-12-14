@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <body style="margin:0;background:#1a1a1a"><script type=module>
-import * as T from 'three'; import {cargarCuerpo,poseLocal} from './poser.js'; import * as EQ from './equipo.js';
+import * as T from 'three'; import {cargarCuerpo,poseLocal} from './poser.js'; import * as EQ from './equipo.js'; import * as MOV from './movimientos.js';
 // Renderiza las fases de un ejercicio (ejercicios/<id>.json) con el modelo pedido. ?ej=<id>&m=hombre-1&w=800&h=1000&ss=2
 const q=new URLSearchParams(location.search), M=q.get('m')||'hombre-1', SS=+(q.get('ss')||2), W0=+(q.get('w')||800), H0=+(q.get('h')||1000), W=W0*SS, H=H0*SS;
 const EJ=await (await fetch('ejercicios/'+q.get('ej')+'.json?'+Date.now())).json();
@@ -20,8 +20,9 @@ const uCol=Array.from({length:36},()=>new T.Color(0,0,0)), uMix=new Float32Array
 const zona=(z)=>{if(typeof z==='string'){const m=z.match(/^(\w+)(?:\.(R|L))?(?::(\w+))?$/);z=m?{zona:m[1],lado:m[2],cabeza:m[3]}:{zona:z}}return z};
 function marcar(lista,mix,col){for(const e of lista||[]){const z=zona(e),i=CL.indexOf(z.zona);if(i<=0)continue;
  for(const l of z.lado?[z.lado]:['R','L']){const k=i*2+(l==='R'?0:1);if(uMix[k]>=mix)continue;uMix[k]=mix;uCol[k].set(col);uCab[k]=CABEZAS[z.cabeza]||0}}}
-marcar(EJ.zonas?.principales,1,'#F2BE1A'); marcar(EJ.zonas?.secundarias,.5,'#F5D46A');
-const piel=c.malla.material.clone(); piel.color.setRGB(.74,.74,.76); piel.roughness=.58; if(piel.normalScale) piel.normalScale.set(.85,.85); // conserva el mapa de normales (relieve muscular)
+const AN=EJ.movimiento?EJ.animacion||{}:null; // animación para la app: fondo oscuro, cuerpo gris y músculos en rojo como el resto de la biblioteca
+marcar(EJ.zonas?.principales,1,AN?'#E8321E':'#F2BE1A'); marcar(EJ.zonas?.secundarias,AN?.4:.5,AN?'#E8321E':'#F5D46A');
+const piel=c.malla.material.clone(); piel.color.setRGB(...(AN?[.17,.17,.185]:[.74,.74,.76])); piel.roughness=.58; if(piel.normalScale) piel.normalScale.set(.85,.85); // conserva el mapa de normales (relieve muscular)
 piel.onBeforeCompile=sh=>{sh.uniforms.tZ={value:tex};sh.uniforms.uCol={value:uCol};sh.uniforms.uMix={value:uMix};sh.uniforms.uCab={value:uCab};
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vZ; varying vec3 vPR; varying vec3 vNR;')
   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvNR = objectNormal;')
@@ -42,11 +43,12 @@ const nombreHueso=c.malla.skeleton.bones.map(b=>b.name);
 function vertices(){const out=[],v=new T.Vector3();for(let i=0;i<pos.count;i++){c.malla.getVertexPosition(i,v);let bi=0,bw=-1;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>bw){bw=w;bi=si.getComponent(i,k)}}out.push([v.x,v.y,v.z,nombreHueso[bi]])}return out}
 function posar(f){const tumb=!!(f.raiz&&f.raiz.rot);c.posar(poseLocal(c,f.pose||f), Object.assign({plantar:!EJ.sentado&&!tumb,piesPlanos:!tumb},f.raiz||{}));}
 // ---- escena por fase ----
-const fases=Object.entries(EJ.fases), escenas=[];
+const N=AN?.fotogramas||7, fases=AN?Array.from({length:N},(_,i)=>[String(i),{t:(1-Math.cos(Math.PI*i/(N-1)))/2}]):Object.entries(EJ.fases), escenas=[], mem={};
+const mover=(f)=>{f.d=MOV[EJ.movimiento](c,f.t,AN,f.mem??=mem)};
 const box=new T.Box3();
 for(const [nom,f] of fases){
-  posar(f); const vs=vertices();
-  const suelo=Math.min(...vs.map(v=>v[1]));
+  if(AN)mover(f);else posar(f); const vs=vertices();
+  const suelo=f.d?.suelo??Math.min(...vs.map(v=>v[1]));
   // asiento: lo más bajo de glúteos/muslo por detrás de la rodilla (solo si la pose está sentada)
   let asiento=null; if(EJ.sentado){const kz=Math.min(c.estado.cab['shin.R'].z,c.estado.cab['shin.L'].z);asiento=Math.min(...vs.filter(v=>/^(hips|thigh)/.test(v[3])&&v[2]<kz-0.12).map(v=>v[1]))}
   const eq=new T.Group();
@@ -55,6 +57,7 @@ for(const [nom,f] of fases){
     if(e.tipo==='polea') eq.add(EQ.polea(c.agarre(e.mano||'R'),{...e,suelo}));
     if(e.tipo==='maquina-laterales') eq.add(EQ.maquinaLaterales(c,{suelo,asiento}));
   }
+  if(AN)for(const e of EJ.equipo||[]) eq.add(EQ[e.tipo](e.tipo==='colchoneta'?vs:f.d,e));
   const bb=new T.Box3();vs.forEach(v=>bb.expandByPoint(new T.Vector3(v[0],v[1],v[2])));eq.updateMatrixWorld(true);eq.traverse(o=>{if(o.isMesh){let x=o,skip=false;while(x){if(x.userData.sinEncuadre)skip=true;x=x.parent}if(!skip)bb.union(new T.Box3().setFromObject(o))}});box.union(bb);
   escenas.push({nom,f,eq,suelo});
 }
@@ -81,10 +84,10 @@ for(const e of escenas){
   // suelo que solo recibe sombra + sombra de contacto
   const pl=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.32}));pl.rotation.x=-Math.PI/2;pl.position.y=e.suelo;pl.receiveShadow=true;sc.add(pl);
   sc.add(EQ.sombra(ctr.x,ctr.z+0.02,Math.max(.55,(box.max.x-box.min.x)/2+.1),Math.max(.45,(box.max.z-box.min.z)/2+.1),e.suelo));
-  posar(e.f); sc.add(c.escena,e.eq);
+  if(AN)mover(e.f);else posar(e.f); sc.add(c.escena,e.eq);
   r.render(sc,camara);
   // reducción con suavizado (supermuestreo) y WebP con transparencia
-  const cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const cx2=cv.getContext('2d');cx2.imageSmoothingEnabled=true;cx2.imageSmoothingQuality='high';cx2.drawImage(r.domElement,0,0,W0,H0);
+  const cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const cx2=cv.getContext('2d');if(AN){const gr=cx2.createRadialGradient(W0/2,H0*.45,0,W0/2,H0*.45,W0*.75);gr.addColorStop(0,'#2b2b31');gr.addColorStop(1,'#0E0E11');cx2.fillStyle=gr;cx2.fillRect(0,0,W0,H0)}cx2.imageSmoothingEnabled=true;cx2.imageSmoothingQuality='high';cx2.drawImage(r.domElement,0,0,W0,H0);
   window.__out[e.nom]=cv.toDataURL(q.get('fmt')==='png'?'image/png':'image/webp',0.9);
 }
 document.title='ok';

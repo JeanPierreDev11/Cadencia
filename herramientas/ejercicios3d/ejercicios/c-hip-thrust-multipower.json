@@ -1,0 +1,29 @@
+{
+ "id": "c-hip-thrust-multipower",
+ "app": "Hip thrust en multipower",
+ "movimiento": "hipThrust",
+ "zonas": {
+  "principales": [
+   "gl"
+  ],
+  "secundarias": [
+   "ha"
+  ]
+ },
+ "camara": {
+  "yaw": 62,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 1.15
+ },
+ "equipo": [
+  {
+   "tipo": "bancoHip",
+   "ancho": 0.85
+  },
+  {
+   "tipo": "multipowerHip",
+   "z": 0.5
+  }
+ ]
+}

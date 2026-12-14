@@ -26,6 +26,10 @@ node herramientas/ejercicios3d/render.mjs elevacion-lateral-polea
 # variables: MODELOS=hombre-1  TAM=800x1000  FMT=png  PLAYWRIGHT=<ruta a playwright si no está instalado en el proyecto>
 ```
 
+## Animaciones de la app (`c-*.json`)
+
+Los ejercicios que ExerciseDB no tiene (hip thrust con la espalda en el banco, patada de glúteo en el suelo) salen de `movimientos.js`: cada función recibe el cuerpo y `t` (0 → 1) y resuelve piernas y brazos para que pies, manos y espalda no se despeguen. `python herramientas/ejercicios3d/animar.py [id …]` las renderiza sobre fondo oscuro, con el músculo en rojo, y las deja en `public/ejercicios/db/<id>-360.webp` (animada) y `-180.webp` (fija). Para usarlas: `"Nombre": "c-…"` en `compartidas` de `herramientas/exercisedb/duplicados.json` y `node herramientas/exercisedb/generar.mjs`.
+
 ## Escribir un ejercicio
 
 ```json

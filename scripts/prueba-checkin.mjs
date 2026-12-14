@@ -8,7 +8,7 @@ const d = (n) => CAL.sumarDias(HOY, -n);
 // Pesajes: dos por semana con la media pedida.
 const pesos = (act, ant) => [{ fecha: d(1), kg: act }, { fecha: d(4), kg: act }, { fecha: d(8), kg: ant }, { fecha: d(11), kg: ant }];
 const comidas = (kcal, n = 5) => Array.from({ length: n }, (_, i) => ({ fecha: d(i), kcal }));
-const hombre = (extra = {}) => ({ sexo: 'hombre', edad: 30, alturaCm: 180, objetivos: ['perder'], ritmoKgSemana: 0.5, nutri: { actividad: 'moderado' }, ...extra });
+const hombre = (extra = {}) => ({ sexo: 'hombre', edad: 30, alturaCm: 180, objetivos: ['perder'], ritmoKgSemana: 0.4, nutri: { actividad: 'moderado' }, ...extra });
 const opt = { kg: 85, actividad: 'moderado' };
 
 // 0) Retrocompatibilidad: sin ajuste el resultado es idéntico al de antes y trae tdeeBase/ajusteKcal.
@@ -32,7 +32,7 @@ const opt = { kg: 85, actividad: 'moderado' };
   const r = CAL.evaluarCheckin({ perfil: p, pesos: pesos(85, 85.1), comidas7d: comidas(obj), hoyISO: HOY, ...opt });
   t('1 listo', r.estado === 'listo', JSON.stringify(r));
   t('1 recorte −150', r.paso === -150 && r.nuevoAjuste === -150 && r.diffKcal === -150, `paso ${r.paso} diff ${r.diffKcal}`);
-  t('1 ritmo objetivo ≈ −0,5', Math.abs(r.ritmoObjKg + 0.5) < 0.01, r.ritmoObjKg);
+  t('1 ritmo objetivo ≈ −0,4', Math.abs(r.ritmoObjKg + 0.4) < 0.01, r.ritmoObjKg);
   t('1 cambio semanal −0,1', Math.abs(r.cambioSemKg + 0.1) < 1e-9);
 }
 
@@ -60,6 +60,22 @@ const opt = { kg: 85, actividad: 'moderado' };
   const p3 = hombre({ objetivos: ['musculo'], ritmoKgSemana: 0.25, nutri: { actividad: 'moderado', ajusteKcal: 500 } });
   const r3 = CAL.evaluarCheckin({ perfil: p3, pesos: pesos(85, 85.1), comidas7d: comidas(CAL.calorias(p3, opt).kcal), hoyISO: HOY, ...opt });
   t('3 ya en el tope → mantener', r3.diffKcal === 0 && r3.motivo === 'tope' && r3.nuevoAjuste === 500);
+}
+
+// Déficit en % del gasto y suelo en el metabolismo basal: mujer de 1,60 m y 64 kg que entrena 4 días.
+{
+  const m = { sexo: 'mujer', edad: 30, alturaCm: 160, objetivos: ['perder'] };
+  for (const ritmoKgSemana of [undefined, 0.5, 0.75, 1]) {
+    const c = CAL.calorias({ ...m, ritmoKgSemana }, { kg: 64, dias: 4 });
+    t(`mujer activa 1.550–1.700 (ritmo ${ritmoKgSemana})`, c.kcal >= 1550 && c.kcal <= 1700, c.kcal);
+  }
+  const suave = CAL.calorias({ ...m, ritmoKgSemana: 0.25 }, { kg: 64, dias: 4 });
+  t('un ritmo suave se respeta', suave.deficit === 275 && !suave.aviso.length, suave.deficit);
+  for (const sexo of ['mujer', 'hombre']) for (const edad of [16, 30, 50, 75]) for (const kg of [42, 64, 90, 140]) for (const alturaCm of [145, 160, 175, 195]) for (const dias of [0, 3, 6]) for (const r of [undefined, 0.25, 1]) for (const ajusteKcal of [-500, 0, 300]) {
+    const c = CAL.calorias({ sexo, edad, alturaCm, objetivos: ['perder'], ritmoKgSemana: r, nutri: { ajusteKcal } }, { kg, dias });
+    const ok4 = c.kcal >= Math.min(c.tmb, c.tdee) && c.kcal >= c.tmb - 1 && (!dias || c.kcal >= Math.min(1400, c.tdee)) && c.deficit >= 0 && c.deficit <= c.tdee * 0.2 + 1;
+    if (!ok4) t('suelo TMB y déficit ≤ 20 %', false, JSON.stringify({ sexo, edad, kg, alturaCm, dias, r, ajusteKcal, kcal: c.kcal, tmb: c.tmb, tdee: c.tdee }));
+  }
 }
 
 // 4) Suelo de seguridad (mujer en 1200) y zona muerta.

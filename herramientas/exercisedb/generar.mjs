@@ -1,7 +1,7 @@
 // Genera js/ejercicios-db.js a partir del catálogo de ExerciseDB, los nombres en español y los emparejamientos.
 // Uso: node herramientas/exercisedb/generar.mjs
 // No lo edites a mano: el archivo generado se rehace entero cada vez.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -12,11 +12,11 @@ const catalogo = leer('catalogo.json');
 const nombres = leer('nombres-es.json');
 const principales = leer('emparejamiento.json');   // ejercicios principales de la app → id (revisados a mano)
 const auto = leer('emparejamiento-auto.json');     // el resto de la app → id (parecido alto)
-const dup = leer('duplicados.json');               // repetidos: «principales» toman la imagen; «viejos» se retiran y quedan como alias del nuevo
+const dup = leer('duplicados.json');               // repetidos: «principales» toman la imagen; «viejos» se retiran y quedan como alias del nuevo; «compartidas» toman prestada la de otro
 
 // Nombres que ya existen en la app (sin las entradas de ExerciseDB generadas antes)
-const { BIBLIOTECA } = await import(join(RAIZ, 'js', 'entreno.js'));
-const { EXTRA } = await import(join(RAIZ, 'js', 'ejercicios.js'));
+const { BIBLIOTECA } = await import('../../js/entreno.js');
+const { EXTRA } = await import('../../js/ejercicios.js');
 const norm = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const existentes = new Map();
 for (const x of BIBLIOTECA) existentes.set(norm(x.n), x.n);
@@ -27,6 +27,7 @@ const IMGDB = {};
 const cubiertos = new Set();
 for (const mapa of [auto, principales]) for (const [n, id] of Object.entries(mapa)) { IMGDB[n] = id; cubiertos.add(id); }
 for (const [n, id] of Object.entries(dup.principales)) { IMGDB[n] = id; cubiertos.add(id); }
+for (const [n, id] of Object.entries(dup.compartidas)) IMGDB[n] = id; // sin «cubrir» el id: su ejercicio de ExerciseDB sigue en la biblioteca
 
 const GRUPO = { pectorals: 'pecho', lats: 'espalda', 'upper back': 'espalda', spine: 'espalda', traps: 'espalda', 'levator scapulae': 'espalda', delts: 'hombro', biceps: 'biceps', triceps: 'triceps', forearms: 'antebrazo', quads: 'cuadriceps', hamstrings: 'femoral', glutes: 'gluteo', calves: 'gemelos', abs: 'core', adductors: 'aductores', abductors: 'abductores', 'serratus anterior': 'pecho' };
 const COD = { pectorals: 'ch', lats: 'la', 'upper back': 'mb', spine: 'lb', traps: 'tp', 'levator scapulae': 'ne', delts: 'sh', biceps: 'bi', triceps: 'tr', forearms: 'fo', quads: 'qu', hamstrings: 'ha', glutes: 'gl', calves: 'ca', abs: 'ab', adductors: 'ad', abductors: 'abd', 'serratus anterior': 'ch' };
@@ -105,10 +106,30 @@ nuevos.sort((a, b) => a[0].localeCompare(b[0], 'es'));
 const VIEJOS = {};
 for (const [viejo, id] of Object.entries(dup.viejos)) {
   const fila = nuevos.find((f) => f[4] === id);
-  if (!fila) throw new Error(`duplicados.json: «${viejo}» apunta a ${id}, que no es un ejercicio nuevo`);
-  VIEJOS[viejo] = fila[0];
+  const nuevo = fila ? fila[0] : Object.keys(auto).find((n) => auto[n] === id);
+  if (!nuevo) throw new Error(`duplicados.json: «${viejo}» apunta a ${id}, que no es de ningún ejercicio`);
+  VIEJOS[viejo] = nuevo;
   IMGDB[viejo] = id;
 }
+
+// La imagen tiene que trabajar el músculo principal del ejercicio y existir en disco (evita, p. ej., una patada de tríceps en la de glúteo).
+const porId = new Map(catalogo.map((e) => [e.id, e]));
+const musculosImg = (id) => {
+  if (id.startsWith('c-')) return JSON.parse(readFileSync(join(RAIZ, 'herramientas', 'ejercicios3d', 'ejercicios', `${id}.json`), 'utf8')).zonas.principales;
+  const e = porId.get(id);
+  return e.target === 'cardiovascular system' ? null : [COD[e.target], ...(e.secondaryMuscles || []).map(SEC)];
+};
+const ESPALDA = ['la', 'mb', 'tp', 'lb'], zona = (k) => (ESPALDA.includes(k) ? 'espalda' : k);
+// Es el mismo ejercicio, pero ExerciseDB lo etiqueta con otro músculo (revisados a mano, 14-12-2026).
+const REVISADOS = new Set(['Cargada a una mano con kettlebell', 'Cargada colgante alterna', 'Cargada colgante alterna con dos kettlebells', 'Levantamiento turco con kettlebell (sentadilla)']);
+const malos = [];
+for (const [n, mu] of [...BIBLIOTECA.map((x) => [x.n, x.mu]), ...EXTRA.map((x) => [x[0], x[4]])]) {
+  const id = IMGDB[n]; if (!id || REVISADOS.has(n)) continue;
+  const img = musculosImg(id)?.map(zona), prin = mu.split('|')[0].split(',').map(zona);
+  if (img && !prin.some((k) => img.includes(k))) malos.push(`${n} (${prin}) → ${id} ${porId.get(id)?.name || ''} (${img})`);
+}
+for (const [n, id] of Object.entries(IMGDB)) for (const r of [180, 360]) if (!existsSync(join(RAIZ, 'public', 'ejercicios', 'db', `${id}-${r}.webp`))) malos.push(`${n}: falta ${id}-${r}.webp`);
+if (malos.length) throw new Error(`Imágenes que no corresponden al ejercicio:\n${malos.join('\n')}`);
 
 const claves = Object.keys(IMGDB).sort((a, b) => a.localeCompare(b, 'es'));
 const imgdb = '{' + claves.map((k) => JSON.stringify(k) + ':' + JSON.stringify(IMGDB[k])).join(',') + '}';

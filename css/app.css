@@ -3213,6 +3213,7 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 /* GIF del modal de tutorial: solo en oscuro se invierte (--ex-gif-filter) y su marco pasa a negro para fundirse con la tarjeta.
    Las miniaturas y el detalle de biblioteca se quedan con los colores originales. --ex-frame vale «initial» en claro: var() cae al fondo de siempre. */
 .exercise-tutorial-gif { filter: var(--ex-gif-filter, none); }
+.exercise-tutorial-gif[src*="/db/c-"] { filter: none; } /* animaciones propias: ya tienen el fondo oscuro */
 .exv-hero:has(> .exercise-tutorial-gif) { background: var(--ex-frame, rgba(255, 255, 255, .06)); border-color: var(--ex-frame, rgba(255, 255, 255, .1)); }
 
 /* (88) Botón central «+» de la barra, hoja «+» (Registrar entrenamiento / Acompañamiento) y tarjeta del objetivo semanal.

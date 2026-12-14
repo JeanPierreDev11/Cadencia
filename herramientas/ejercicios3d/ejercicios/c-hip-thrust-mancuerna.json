@@ -1,0 +1,37 @@
+{
+ "id": "c-hip-thrust-mancuerna",
+ "app": "Hip thrust con mancuerna",
+ "movimiento": "hipThrust",
+ "animacion": {
+  "agarreX": 0.15,
+  "mano": {
+   "mcp": 50,
+   "pip": 40,
+   "dip": 20,
+   "pulgar": 20,
+   "sep": 2
+  }
+ },
+ "zonas": {
+  "principales": [
+   "gl"
+  ],
+  "secundarias": [
+   "ha"
+  ]
+ },
+ "camara": {
+  "yaw": 62,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 1.12
+ },
+ "equipo": [
+  {
+   "tipo": "bancoHip"
+  },
+  {
+   "tipo": "mancuernaHip"
+  }
+ ]
+}

@@ -19,6 +19,8 @@ PWA de entrenamiento, nutrición y forma física. JavaScript vanilla (ES modules
 | `functions/index.js` | Cloud Functions v2 (Node 22): `coach`, `coachChat`, `ajustarRutina` (Gemini), `ia` (foto del plato / Taller, Claude), Stripe (`portalStripe`, `stripeWebhook`), `strava`, `recordatorios` (programada), analíticas en Discord (`dailyDiscordReport`, `discordStatsEndpoint`), códigos (`miCodigo`, `canjearCodigo`), buscador de alimentos (`searchUnifiedFoods`, lógica en `functions/alimentos.js`). Módulos puros aparte: `estadisticas.js`, `discord.js`, `alimentos.js`. |
 | `firestore.rules`, `storage.rules` | Reglas de seguridad. |
 | `public/` | Se copia tal cual a `dist/` (manifest, iconos, modelos 3D `.glb`, imágenes de ejercicios). |
+| `js/ejercicios-db.js` | GENERADO (`node herramientas/exercisedb/generar.mjs`): ejercicio → imagen. El generador falla si la imagen no trabaja el músculo principal. Los que comparten imagen van en `compartidas` de `duplicados.json`; ids `c-…` = animaciones propias (`herramientas/ejercicios3d/animar.py`). |
+| `js/calorias.js` | Calorías objetivo: Mifflin-St Jeor × actividad; déficit del ritmo elegido con tope del 20 % del gasto; nunca por debajo del TMB ni de 1.400 kcal si entrena. Pruebas: `node scripts/prueba-checkin.mjs` y `python scripts/prueba-gluteo-calorias.py`. |
 | `herramientas/` | Scripts de generación (i18n, ejercicios 3D, ExerciseDB, OG). No van en la app. |
 | `scripts/` | Pruebas sueltas (`node scripts/prueba-*.mjs`, `python scripts/prueba-*.py`). |
 | `.github/workflows/` | `publicar-web.yml` (Hosting en cada push a `main` que toque la web), `desplegar-ia.yml` (functions + reglas). |

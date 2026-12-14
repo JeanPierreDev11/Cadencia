@@ -1,0 +1,27 @@
+{
+ "id": "c-hip-thrust-barra",
+ "app": "Hip thrust",
+ "movimiento": "hipThrust",
+ "zonas": {
+  "principales": [
+   "gl"
+  ],
+  "secundarias": [
+   "ha"
+  ]
+ },
+ "camara": {
+  "yaw": 62,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 1.22
+ },
+ "equipo": [
+  {
+   "tipo": "bancoHip"
+  },
+  {
+   "tipo": "barraHip"
+  }
+ ]
+}

@@ -442,10 +442,12 @@ Curl femoral con fitball|femoral|femoral|corporal
 Curl femoral con banda|femoral|femoral|banda
 Hip thrust|gluteo|gluteo|barra
 Hip thrust en máquina|gluteo|gluteo|maquina
+Hip thrust en multipower|gluteo|gluteo|multipower
 Hip thrust con mancuerna|gluteo|gluteo|mancuernas
 Puente de glúteo|gluteo|gluteo|corporal
 Hip thrust a una pierna|gluteo|gluteo|corporal
 Patada de glúteo en polea|gluteo|gluteo|polea
+Patada de glúteo en máquina|gluteo|gluteo|maquina
 Abducción en máquina|gluteo|gluteo|maquina
 Abducción con banda|gluteo|gluteo|banda
 Elevación de gemelos de pie|gemelos|gemelos|maquina
@@ -522,7 +524,7 @@ const ALIAS_EN = {
   'jalon con banda': 'band lat pulldown', 'remo pendlay': 'pendlay row', 'remo con banda': 'band row', 'press landmine': 'landmine press',
   'flexiones en pica': 'pike push up', 'elevaciones laterales en maquina': 'machine lateral raise', 'curl con banda': 'band curl',
   'curl con kettlebell': 'kettlebell curl', 'sentadilla pendulo': 'pendulum squat', 'peso muerto con banda': 'band deadlift',
-  'hip thrust en maquina': 'machine hip thrust', 'hip thrust con mancuerna': 'dumbbell hip thrust', 'abduccion con banda': 'band hip abduction',
+  'hip thrust en maquina': 'machine hip thrust', 'hip thrust en multipower': 'smith machine hip thrust', 'patada de gluteo en maquina': 'machine glute kickback', 'hip thrust con mancuerna': 'dumbbell hip thrust', 'abduccion con banda': 'band hip abduction',
   'gemelos a una pierna': 'single leg calf raise', 'bird dog': 'bird dog', 'pallof press con banda': 'band pallof press',
 };
 const SINONIMOS = [[/flexion(es)? de biceps/g, 'curl biceps'], [/flexion(es)? de triceps/g, 'extension triceps'], [/deadlift/g, 'deadlift peso muerto'], [/pull ?ups?/g, 'pullup dominadas'], [/push ?ups?/g, 'pushup flexiones'], [/chin ?ups?/g, 'chinup dominadas'], [/lat pull ?down/g, 'pulldown jalon']];
@@ -732,7 +734,7 @@ const REPS_FIJAS = {
   'Zancadas': '10 por pierna', 'Zancadas caminando': '10 por pierna', 'Zancada inversa': '10 por pierna', 'Zancadas con barra': '8 por pierna',
   'Zancadas con peso corporal': '12 por pierna', 'Sentadilla búlgara': '8-10 por pierna', 'Step-up al cajón': '10 por pierna',
   'Peso muerto a una pierna': '8 por pierna', 'Gemelos a una pierna': '12 por pierna', 'Hip thrust a una pierna': '10 por pierna',
-  'Paseo del granjero': '40 m', 'Abducción en máquina': '12-15', 'Abducción con banda': '15-20', 'Patada de glúteo en polea': '12-15 por pierna', 'Puente de glúteo': '12-15', 'Jalón a una mano': '10 por brazo', 'Remo con mancuerna': '10 por brazo', 'Curl concentrado': '10 por brazo',
+  'Paseo del granjero': '40 m', 'Abducción en máquina': '12-15', 'Abducción con banda': '15-20', 'Patada de glúteo en polea': '12-15 por pierna', 'Patada de glúteo en máquina': '12-15 por pierna', 'Puente de glúteo': '12-15', 'Jalón a una mano': '10 por brazo', 'Remo con mancuerna': '10 por brazo', 'Curl concentrado': '10 por brazo',
 };
 const REPS_NUEVO = '10-12';
 const REPS_OBJ = { fuerza: '8-12', grasa: '10-15', rend: '5-8', general: '8-12' };

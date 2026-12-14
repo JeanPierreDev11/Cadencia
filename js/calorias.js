@@ -34,22 +34,22 @@ export function calorias(p, { kg, dias = 0, actividad = 'auto' } = {}) {
   // Ajuste adaptativo del check-in semanal (nutri.ajusteKcal, −500…500): corrige el gasto calculado con el real.
   // Sin ajuste el gasto queda exactamente como antes (sin redondear aquí), así nada cambia para quien no lo usa.
   const ajusteKcal = ajusteDe(p), tdeeBase = base * factor;
-  const tdee = ajusteKcal ? Math.max(1200, Math.round(tdeeBase + ajusteKcal)) : tdeeBase, goals = p.objetivos || [], meta = p.pesoObjetivo > 0 ? p.pesoObjetivo : null;
+  const tdee = ajusteKcal ? Math.round(Math.max(1200, base, tdeeBase + ajusteKcal)) : tdeeBase, goals = p.objetivos || [], meta = p.pesoObjetivo > 0 ? p.pesoObjetivo : null;
   const perder = goals.includes('perder'), musculo = goals.includes('musculo'), aviso = [];
   // Perder y ganar músculo a la vez: manda el peso objetivo; sin él, recomposición (mantener).
   let modo = 'mantenimiento';
   if (perder && musculo) modo = meta ? (kg > meta + 0.05 ? 'deficit' : kg < meta - 0.05 ? 'superavit' : 'mantenimiento') : 'mantenimiento';
   else if (perder) modo = 'deficit';
   else if (musculo) modo = 'superavit';
-  // Con ritmo elegido: déficit/superávit diario = kg por semana × 7700 / 7. Sin él (cuentas antiguas): −20 % / +15 % del gasto.
-  const rit = ritmoDePerfil(p), diario = rit ? (rit * KCAL_KG) / 7 : 0;
-  let kcal = modo === 'deficit' ? (rit ? tdee - diario : tdee * 0.8) : modo === 'superavit' ? (rit ? tdee + diario : tdee * 1.15) : tdee;
-  if (modo === 'deficit') { // suelo habitual de seguridad, que nunca pasa del gasto
-    const suelo = Math.min(tdee, sexoSuelo(p.sexo));
-    if (kcal < suelo) {
-      kcal = suelo;
-      aviso.push(rit ? `Con ${String(rit).replace('.', ',')} kg por semana comerías menos de ${Math.round(suelo)} kcal, un mínimo razonable: lo he subido a ese suelo y tu ritmo real será de unos ${String(Math.round(((tdee - suelo) * 7 / KCAL_KG) * 100) / 100).replace('.', ',')} kg por semana.` : `Tu objetivo quedaba por debajo de ${Math.round(suelo)} kcal, un mínimo razonable: lo he subido a ese suelo.`);
-    }
+  // Superávit: kg por semana × 7700 / 7, o +15 % sin ritmo elegido. Déficit: el del ritmo elegido, sin pasar nunca del 20 % del gasto (sin ritmo, ese 20 %).
+  const rit = ritmoDePerfil(p), diario = rit ? (rit * KCAL_KG) / 7 : 0, tope = tdee * DEFICIT_MAX;
+  let kcal = modo === 'deficit' ? tdee - (rit ? Math.min(diario, tope) : tope) : modo === 'superavit' ? (rit ? tdee + diario : tdee * 1.15) : tdee;
+  if (modo === 'deficit') { // suelo de seguridad: nunca menos que el metabolismo basal (ni de 1.400 kcal si entrena), sin pasar del gasto
+    const suelo = Math.min(tdee, Math.max(base, sexoSuelo(p.sexo), nivel === 'sedentario' ? 0 : 1400)), bajo = kcal < suelo;
+    if (bajo) kcal = suelo;
+    const real = ((tdee - kcal) * 7) / KCAL_KG;
+    if (rit && real < rit - 0.02) aviso.push(`Con ${String(rit).replace('.', ',')} kg por semana el recorte sería demasiado grande: te dejo en ${Math.round(kcal)} kcal y tu ritmo real será de unos ${String(Math.round(real * 100) / 100).replace('.', ',')} kg por semana.`);
+    else if (bajo) aviso.push(`Tu objetivo quedaba por debajo de ${Math.round(suelo)} kcal, un mínimo razonable: lo he subido a ese suelo.`);
     if (meta && kg <= meta + 0.05) aviso.push('Ya has llegado a tu peso objetivo: cambia tu objetivo a mantener peso si quieres dejar el déficit.');
   }
   if (modo === 'superavit' && rit && rit > 0.5) aviso.push('Con un ritmo tan alto, buena parte de lo que ganes será grasa y no músculo: para ganar músculo limpio suele bastar con 0,25–0,5 kg por semana.');
@@ -64,6 +64,7 @@ export function calorias(p, { kg, dias = 0, actividad = 'auto' } = {}) {
 const sexoSuelo = (sexo) => (sexo === 'mujer' ? 1200 : 1500);
 // Ritmo que eligió la persona (kg/semana, 0,25–1), o null si no hay uno válido (cuentas sin cuestionario nuevo).
 export const ritmoDePerfil = (p) => { const r = Number(p && p.ritmoKgSemana); return r >= 0.25 && r <= 1 ? r : null; };
+const DEFICIT_MAX = 0.2;
 const KCAL_KG = 7700; // kcal de un kilo de peso corporal (misma cifra en todo el plan)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const AJUSTE_MAX = 500;

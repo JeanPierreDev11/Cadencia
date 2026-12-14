@@ -16,7 +16,8 @@ El mapa de fatiga muscular y «entrenado esta semana» siguen con nuestro modelo
 | `emparejamiento.json` | Ejercicios **principales** de la app (los de la tabla `TABLA`), revisados a mano: nombre en Cadencia → id de ExerciseDB. |
 | `emparejamiento-auto.json` | Resto de ejercicios que ya tenía la app y coinciden claramente con uno de ExerciseDB: nombre → id. |
 | `duplicados.json` | Antiguos que son **el mismo ejercicio** que uno de ExerciseDB (revisados a mano, 17-11-2026). `principales`: siguen con su nombre y toman la imagen. `viejos`: se quitaron de `js/ejercicios.js` y su nombre queda como alias del nuevo (`VIEJOS` en `ejercicios-db.js` → `ALIAS_VIEJOS` en `entreno.js`), así el historial, las rutinas y los favoritos guardados con el nombre antiguo siguen enlazados. |
-| `generar.mjs` | Crea `js/ejercicios-db.js` (`node herramientas/exercisedb/generar.mjs`): el mapa nombre → id y los ejercicios nuevos con grupo, equipo y músculos. |
+| `duplicados.json` → `compartidas` | Ejercicios sin imagen propia que muestran la de otro que se hace igual (los dos siguen en la biblioteca). Los ids `c-…` son animaciones propias (`herramientas/ejercicios3d/animar.py`). |
+| `generar.mjs` | Crea `js/ejercicios-db.js` (`node herramientas/exercisedb/generar.mjs`): el mapa nombre → id y los ejercicios nuevos con grupo, equipo y músculos. **Falla** si una imagen no trabaja el músculo principal del ejercicio o no existe en disco; las excepciones revisadas a mano van en `REVISADOS`. |
 | `fallos.json` | Ids que no se pudieron descargar en la última ejecución (si hay). |
 | `../../.github/workflows/exercisedb.yml` | El proceso de GitHub («Descargar ejercicios de ExerciseDB»). Guarda lo descargado en la misma rama. |
 

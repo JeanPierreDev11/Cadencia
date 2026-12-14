@@ -1,0 +1,24 @@
+{
+ "id": "c-hip-thrust-maquina",
+ "app": "Hip thrust en máquina",
+ "movimiento": "hipThrust",
+ "zonas": {
+  "principales": [
+   "gl"
+  ],
+  "secundarias": [
+   "ha"
+  ]
+ },
+ "camara": {
+  "yaw": 62,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 1.12
+ },
+ "equipo": [
+  {
+   "tipo": "maquinaHip"
+  }
+ ]
+}

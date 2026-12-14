@@ -1,0 +1,24 @@
+{
+ "id": "c-patada-gluteo-suelo",
+ "app": "Patada de glúteo",
+ "movimiento": "patadaSuelo",
+ "zonas": {
+  "principales": [
+   "gl"
+  ],
+  "secundarias": [
+   "ha"
+  ]
+ },
+ "camara": {
+  "yaw": 70,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 1.02
+ },
+ "equipo": [
+  {
+   "tipo": "colchoneta"
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 // Los nombres del catálogo siguen el patrón «Movimiento + equipo + posición», con el mismo orden en francés: se traducen por frases
 // (de la más larga a la más corta) y luego palabra a palabra. Los principales llevan traducción a mano (FIJOS).
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const FIJOS = {
   'Press banca': 'Développé couché', 'Press con mancuernas': 'Développé couché avec haltères', 'Press inclinado con barra': 'Développé incliné à la barre',
@@ -29,7 +30,8 @@ const FIJOS = {
   'Peso muerto rumano': 'Soulevé de terre roumain', 'Peso muerto convencional': 'Soulevé de terre', 'Peso muerto sumo': 'Soulevé de terre sumo', 'Peso muerto con barra hexagonal': 'Soulevé de terre à la trap bar',
   'Peso muerto con mancuernas': 'Soulevé de terre avec haltères', 'Peso muerto a una pierna': 'Soulevé de terre sur une jambe', 'Buenos días': 'Good morning', 'Swing con kettlebell': 'Kettlebell swing',
   'Hiperextensiones': 'Extensions lombaires', 'Curl femoral tumbado': 'Leg curl allongé', 'Curl femoral sentado': 'Leg curl assis', 'Curl nórdico': 'Nordic curl',
-  'Hip thrust': 'Hip thrust', 'Hip thrust en máquina': 'Hip thrust à la machine', 'Puente de glúteo': 'Pont fessier', 'Patada de glúteo en polea': 'Kickback fessiers à la poulie',
+  'Hip thrust': 'Hip thrust', 'Hip thrust en máquina': 'Hip thrust à la machine', 'Puente de glúteo': 'Pont fessier', 'Patada de glúteo en polea': 'Kickback fessiers à la poulie', 'Patada de glúteo': 'Kickback fessiers au sol', 'Patada de glúteo en máquina': 'Kickback fessiers à la machine',
+  'Hip thrust en multipower': 'Hip thrust à la Smith machine', 'Patada de tríceps a una mano en polea': 'Kickback triceps à un bras à la poulie', 'Puente de glúteo con barra y pies en banco': 'Pont fessier à la barre, pieds sur banc', 'Vuelta al mundo de pie con mancuernas': 'Tour du monde debout avec haltères',
   'Abducción en máquina': 'Abduction à la machine', 'Aducción en máquina': 'Adduction à la machine', 'Elevación de gemelos de pie': 'Extension des mollets debout', 'Elevación de gemelos sentado': 'Extension des mollets assis',
   'Gemelos en prensa': 'Mollets à la presse', 'Gemelos con mancuernas': 'Mollets avec haltères', 'Gemelos a una pierna': 'Mollets sur une jambe', 'Plancha': 'Gainage (planche)',
   'Plancha lateral': 'Gainage latéral', 'Rueda abdominal': 'Roue abdominale', 'Elevación de piernas colgado': 'Relevé de jambes suspendu', 'Crunch abdominal': 'Crunch abdominal',
@@ -131,7 +133,7 @@ export function traducir(n) {
   return CAP(s);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const nombres = JSON.parse(readFileSync(new URL('./nombres-ej.json', import.meta.url), 'utf8'));
   const mapa = Object.fromEntries(nombres.map((n) => [n, traducir(n)]));
   const sin = nombres.filter((n) => /\b(con|en|de|sobre|sentado|tumbado|mancuerna|polea|barra)\b/i.test(mapa[n]));

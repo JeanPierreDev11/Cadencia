@@ -10,6 +10,7 @@ import { legalLinksHTML, legalCheckHTML, redesHTML } from './legal.js';
 import { betaTagHTML, BETA_AVISO_REGISTRO } from './pro.js';
 import { APPLE_LOGIN, APOYO_URL } from './config.js';
 import { portadaHTML } from './portada.js';
+import { calorias } from './calorias.js';
 
 /* ---------- datos ---------- */
 // Los ids de «dónde» son los mismos que usa el asistente de rutinas (gym, casa, parque), así lo guardado le sirve de punto de partida.
@@ -186,6 +187,12 @@ export function estimarMeta(actual, meta, hoyISO, ritmo) {
   fecha.setDate(fecha.getDate() + sem * 7);
   return { semanas: sem, fecha };
 }
+
+// Ritmo con el que sale la fecha: el elegido, salvo que el déficit seguro (calorias.js) dé para menos.
+const ritmoReal = (o) => {
+  const c = calorias({ sexo: o.sexo, edad: num(o.edad), alturaCm: num(o.alturaCm), objetivos: objetivosDe(o.meta), pesoObjetivo: num(o.pesoObjetivo), ritmoKgSemana: o.ritmo }, { kg: num(o.pesoKg), dias: o.freq || 0 });
+  return c && c.modo === 'deficit' ? Math.min(o.ritmo, (c.deficit * 7) / 7700) : o.ritmo;
+};
 
 // Recomposición corporal (perder grasa y ganar músculo a la vez): a qué peso debería quedar la persona.
 // Masa magra actual (con su % de grasa; si no lo ha medido, se estima con la fórmula de Deurenberg a partir del IMC, la edad y el sexo)
@@ -364,7 +371,7 @@ export function ritmoInfoHTML(r) {
 export const ritmoPct = (r) => Math.round(((r - RITMO.min) / (RITMO.max - RITMO.min)) * 100);
 // Fecha en vivo bajo el slider: «Llegarás a tu objetivo el [fecha]». Se repinta al deslizar (app.js, listener `input`, sin render()). Lee `o.ritmo`, `o.pesoKg` y `o.pesoObjetivo`.
 export function ritmoFechaHTML(o, hoyISO) {
-  const est = estimarMeta(num(o.pesoKg), num(o.pesoObjetivo), hoyISO, o.ritmo);
+  const est = estimarMeta(num(o.pesoKg), num(o.pesoObjetivo), hoyISO, ritmoReal(o));
   if (!est) return o.meta === 'recomp' ? 'Mantendrás tu peso mientras ganas músculo y pierdes grasa.' : 'Mantendrás tu peso estable.';
   return `Llegarás a tu objetivo el <b>${fechaLarga(est.fecha)}</b>`;
 }
@@ -410,9 +417,9 @@ function graficaHTML(actual, meta, est) {
 }
 
 export function planHTML(o, p, hoyISO) {
-  const est = estimarMeta(p.pesoKg, p.pesoObjetivo, hoyISO, o.ritmo), e = expDe(o.exp);
+  const r = ritmoReal(o), est = estimarMeta(p.pesoKg, p.pesoObjetivo, hoyISO, r), e = expDe(o.exp);
   const frase = est
-    ? `A <b>${fmtRitmo(o.ritmo)} kg por semana</b>, llegarías a tu meta hacia el <b class="proy-fecha">${fechaLarga(est.fecha)}</b>.`
+    ? `A <b>${fmtRitmo(Math.round(r * 100) / 100)} kg por semana</b>, llegarías a tu meta hacia el <b class="proy-fecha">${fechaLarga(est.fecha)}</b>.`
     : o.meta === 'recomp' ? 'Objetivo: mantener tu peso mientras ganas músculo y pierdes grasa.' : 'Objetivo: mantener tu peso.';
   return `<h1 class="ob-title">Tu plan</h1>
     <div class="summary">
@@ -429,7 +436,7 @@ export function planHTML(o, p, hoyISO) {
       <span class="plan-chip">${svg(I_SPARK, 14, 2.4)}Proyección</span>
       <div class="proy-graf">${graficaHTML(p.pesoKg, p.pesoObjetivo, est)}</div>
       <p class="proy-txt">${frase}</p>
-      ${est ? `<p class="small muted">Unas ${est.semanas} semanas al ritmo que has elegido. Es una estimación: el check-in semanal de Nutrición ajusta tus calorías con tus datos reales.</p>` : ''}
+      ${est ? `<p class="small muted">Unas ${est.semanas} semanas. Es una estimación: el check-in semanal de Nutrición ajusta tus calorías con tus datos reales.</p>` : ''}
     </section>`;
 }
 const I_SPARK = '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>';

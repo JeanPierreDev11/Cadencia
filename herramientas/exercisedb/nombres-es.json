@@ -382,7 +382,7 @@
  "2140": "Máquina de caminata ondulante",
  "2141": "Caminata en elíptica",
  "2142": "Ergómetro de esquí",
- "2143": "Círculo mundial de pie con mancuernas",
+ "2143": "Vuelta al mundo de pie con mancuernas",
  "2144": "Press de pecho sentado en polea",
  "2186": "Extensión de tríceps declinado con barra Z",
  "2187": "Press banca inverso agarre cerrado con barra",
@@ -1284,5 +1284,7 @@
  "0996": "Rotación interna de cadera sentado con banda",
  "0997": "Press de hombro con banda",
  "0998": "Extensión de tríceps lateral con banda",
- "0999": "Elevación de gemelos a una pierna con banda"
+ "0999": "Elevación de gemelos a una pierna con banda",
+ "0860": "Patada de tríceps a una mano en polea",
+ "3562": "Puente de glúteo con barra y pies en banco"
 }
