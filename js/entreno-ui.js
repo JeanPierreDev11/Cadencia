@@ -33,10 +33,10 @@ const RT = E.RTIPOS;
 const WK_DE = { fuerza: 'gym', bici: 'bici', cardio: 'cardio', otro: 'otro' }; // tipo de rutina → tipo de entreno registrado
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const kgTxt = (v) => nf(Math.round(v * 10) / 10);
-// Sugerencia Pro para la serie j: la misma serie de la última sesión (st.workouts ya viene de Firestore) con +1 rep o +2,5 kg.
+// Sugerencia Pro para la serie j: la misma serie de la última sesión (st.workouts ya viene de Firestore) con +1 rep o más peso.
 // Las series de calentamiento (w) van delante: «Anterior» y la sugerencia se leen por posición entre las series de trabajo.
 const idxTrabajo = (ex, j) => ex.s.slice(0, j).filter((q) => !q.w).length;
-const sugSerie = (ex, j) => (esPro() && !(st.live && st.live.edit) && !ex.s[j].w ? E.sugerirSerie(ex.prev[idxTrabajo(ex, j)], ex.objReps) : null);
+const sugSerie = (ex, j) => (esPro() && !(st.live && st.live.edit) && !ex.s[j].w ? E.sugerirSerie(ex.prev[idxTrabajo(ex, j)], E.rangoReps(ex.n, ex.objReps), E.pasoCarga(ex.n, cargaLive(ex))) : null);
 // Límite gratuito: 3 rutinas y 3 ejercicios propios. Sin Pro, al llegar a 3 se avisa en lugar de crear.
 const LIM_FREE = 3;
 const sobreLimite = (tipo) => !esPro() && (tipo === 'rutinas' ? rutinasList().length : ((st.profile && st.profile.ejPropios) || []).length) >= LIM_FREE;
@@ -1974,15 +1974,22 @@ function minPropuestos(L, nSets) {
 const liveIsToday = () => liveConReloj(st.live);
 // Sin temporizador solo al editar un entreno ya guardado (un entreno guardado en «simple registro» antes del cambio 92 sigue como acompañado).
 const livePlano = (L) => !!L.edit;
-// Guiado: si superas las repeticiones del objetivo → sube peso; si no llegas → baja. (Objetivos en segundos se ignoran.)
-function sugerencia(ex, s) {
-  if (!s.done || !ex.objReps || /\b(s|seg|min)\b/i.test(ex.objReps)) return '';
-  const n = String(ex.objReps).match(/\d+/g), r = Math.round(num(s.reps));
-  if (!n || !(r >= 1)) return '';
-  const lo = Number(n[0]), hi = Number(n[n.length - 1]);
+// Guiado: consejo de peso tras cada serie hecha (doble progresión, E.consejoCarga).
+function sugerencia(ex, j) {
+  const s = ex.s[j], rg = E.rangoReps(ex.n, ex.objReps);
+  if (!s.done || !rg) return '';
+  // Unilateral: cuenta el lado con menos repeticiones.
+  const dato = (q) => { if (!q) return null; const l = E.ladosSerie(q, num).slice(0, ex.uni ? 2 : 1); return { kg: Math.max(...l.map((x) => x.kg)), reps: Math.round(Math.min(...l.map((x) => x.reps))) }; };
+  const { kg, reps } = dato(s), rir = num(s.rir);
+  if (!(reps >= 1)) return '';
   // Sin lastre (dominadas, fondos, flexiones… a 0 kg) no hay peso que bajar: asistencia, +1 rep o, con margen (RIR ≥ 2) pasado el tope, lastre.
-  if (!((num(s.kg) || 0) > 0 || (num(s.kgD) || 0) > 0)) return sugerenciaCorporal(r, lo, hi, num(s.rir));
-  return r > hi ? `${I.up} Sube el peso` : r < lo ? `${I.dn} Baja el peso` : '';
+  if (!(kg > 0)) return ex.objReps ? sugerenciaCorporal(reps, rg.lo, rg.hi, rir) : '';
+  const k = String(kg).replace('.', ','), antes = ex.s.slice(0, j).filter((q) => q.done && !q.w).pop();
+  const c = E.consejoCarga({ kg, reps, rir }, rg, dato(antes), dato(ex.prev[idxTrabajo(ex, j)]));
+  if (c === 'sube') return `${I.up} Sube peso (+${String(E.pasoCarga(ex.n, cargaLive(ex))).replace('.', ',')} kg)`;
+  if (c === 'baja') return `${I.dn} Baja el peso`;
+  if (c === 'repite') return `Mantén ${k} kg · repite dejando 1 rep de margen`;
+  return c === 'progreso' ? `¡Buena progresión! Mantén ${k} kg` : `Mantén ${k} kg · busca +1 rep`;
 }
 
 function liveTitleHTML(L) {
@@ -2350,7 +2357,7 @@ function viewLive() {
       ${liveHerramientasHTML(e, i, L, plano, pro, conPeso, uniOk)}
       <div class="ltab ${plano ? 'simple' : ''}">
         <div class="lrow-h"><span>Serie</span><span>Anterior</span>${e.uni ? '<span class="kgh">kg (por lado)</span>' : conPeso ? `<button type="button" class="kg-pill" data-act="live-carga" data-v="${i}" aria-label="Los kilos son ${car === 'por_lado' ? 'de un solo lado' : 'el peso total'} en ${esc(e.n)}. Tocar para cambiar a ${car === 'por_lado' ? 'peso total' : 'peso por lado'}">kg (${car === 'por_lado' ? 'por lado' : 'total'})</button>` : '<span>kg</span>'}<span>Reps</span>${plano ? '' : '<span></span>'}</div>
-        ${e.s.map((s, j) => { const wi = idxTrabajo(e, j), p = s.w ? null : e.prev[wi]; const sg = sugSerie(e, j); const phKg = sg ? (sg.kg ? fmtKg(sg.kg) : 'kg') : p && p.kg ? fmtKg(p.kg) : '–'; const phR = sg ? String(sg.reps) : p ? String(p.reps) : s.w ? '–' : e.objReps || '–'; const pc = sg ? ' ph-sug' : ''; const sug = plano || s.w ? '' : sugerencia(e, s); const fin = !plano && !!s.done, lk = fin ? ' readonly tabindex="-1" aria-readonly="true"' : ''; const dos2 = e.uni && !s.w; // dos2: serie desdoblada en Izquierda y Derecha
+        ${e.s.map((s, j) => { const wi = idxTrabajo(e, j), p = s.w ? null : e.prev[wi]; const sg = sugSerie(e, j); const phKg = sg ? (sg.kg ? fmtKg(sg.kg) : 'kg') : p && p.kg ? fmtKg(p.kg) : '–'; const phR = sg ? String(sg.reps) : p ? String(p.reps) : s.w ? '–' : e.objReps || '–'; const pc = sg ? ' ph-sug' : ''; const sug = plano || s.w ? '' : sugerencia(e, j); const fin = !plano && !!s.done, lk = fin ? ' readonly tabindex="-1" aria-readonly="true"' : ''; const dos2 = e.uni && !s.w; // dos2: serie desdoblada en Izquierda y Derecha
           const chk = plano ? '' : `<button type="button" class="chk" data-act="live-done" data-v="${i}.${j}" aria-pressed="${!!s.done}" aria-label="${s.done ? 'Desmarcar' : 'Marcar'} serie ${j + 1} como hecha">${I.check}</button>`;
           const kgAria = e.uni ? '' : car === 'por_lado' ? ' de cada lado' : ' totales';
           const pI = p ? `${p.kg ? fmtKg(p.kg) + ' × ' : ''}${p.reps}` : '—';
@@ -2560,13 +2567,13 @@ function liveRecoger() {
       if (!String(s.reps).trim()) rellenarSerie(ex, j);
       const reps = Math.round(num(s.reps)), kg = String(s.kg).trim() ? num(s.kg) : 0;
       if (!(reps >= 1 && reps <= 200) || !(kg >= 0 && kg <= 600)) return fail(`Revisa la serie ${s.w ? 'de calentamiento' : idxTrabajo(ex, j) + 1} de «${ex.n}»: repeticiones entre 1 y 200 y kilos entre 0 y 600.`);
-      const q = { kg: Math.round(kg * 10) / 10, reps };
+      const q = { kg: Math.round(kg * 100) / 100, reps };
       if (s.w) { q.w = true; q.setType = 'warmup'; series.push(q); continue; } // calentamiento: se guarda marcado, no cuenta en estadísticas
       const tp = tipoSerie(s); q.setType = esPro() || tp === 'normal' ? tp : 'normal'; // (82) D y F son de Pro, como el RIR y el drop set
       if (ex.uni) { // Unilateral: kg/reps = Izquierda · kgD/repsD = Derecha (lo vacío copia la Izquierda)
         const rD = String(s.repsD == null ? '' : s.repsD).trim() ? Math.round(num(s.repsD)) : reps, kD = String(s.kgD == null ? '' : s.kgD).trim() ? num(s.kgD) : kg;
         if (!(rD >= 1 && rD <= 200) || !(kD >= 0 && kD <= 600)) return fail(`Revisa el lado derecho de la serie ${idxTrabajo(ex, j) + 1} de «${ex.n}»: repeticiones entre 1 y 200 y kilos entre 0 y 600.`);
-        q.kgD = Math.round(kD * 10) / 10; q.repsD = rD;
+        q.kgD = Math.round(kD * 100) / 100; q.repsD = rD;
       }
       if (esPro()) { // Modo Bestia (solo Pro): rir, isDropSet e isSuperset
         if (String(s.rir).trim() !== '') q.rir = Math.max(0, Math.min(5, Math.round(num(s.rir)) || 0));

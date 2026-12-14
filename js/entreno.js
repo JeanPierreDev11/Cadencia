@@ -273,15 +273,38 @@ export function calentamiento(kg, n = 3) {
   if (!(kg > 0)) return [];
   return esq.map(([p, reps]) => ({ kg: Math.max(2.5, Math.round((kg * p) / 2.5) * 2.5), reps }));
 }
-// Sugerencia para forzar sobrecarga a partir de la misma serie de la última sesión.
-// Rango "8-12": si no llegaste al tope → mismo peso +1 rep; si lo alcanzaste → +2,5 kg y vuelta al mínimo del rango.
-// Sin rango (ejercicio libre) → mismo peso +1 rep. Sin peso (corporal) → +1 rep. Objetivos en tiempo → sin sugerencia.
-export function sugerirSerie(prev, objReps) {
-  if (!prev) return null;
+// ---- Doble progresión ----
+// Rango de repeticiones de un ejercicio: { lo, hi, desde } o null si se mide en tiempo o metros.
+// `lo`: por debajo, el peso es excesivo. `desde`: reps con las que se empieza al subir de peso (el mínimo escrito en la rutina).
+// Sin rango: 6-12 (compuestos) u 8-15 (aislamiento). Los rangos que pone la app («10-15»…) y los de un solo número no endurecen ese mínimo; el que escribe el usuario manda.
+const AISLAMIENTO = new Set(['cuad_iso', 'femoral', 'biceps', 'triceps', 'gemelos', 'core', 'antebrazo', 'aductores', 'abductores']);
+export function rangoReps(n, objReps) {
+  const x = ejercicio(n) || {}, obj = String(objReps || REPS_FIJAS[n] || '').trim();
+  if (/\b(s|seg|min|m)\b/i.test(obj)) return null;
+  const [bLo, bHi] = ACCESORIOS.has(x.p) || AISLAMIENTO.has(x.p || x.m) ? [8, 15] : [6, 12];
+  const d = obj.match(/\d+/g);
+  if (!d) return { lo: bLo, hi: bHi, desde: bLo };
+  const lo = Number(d[0]), hi = Number(d[d.length - 1]);
+  const deLaApp = lo === hi || obj === REPS_FIJAS[n] || obj === REPS_NUEVO || Object.values(REPS_OBJ).includes(obj);
+  return { lo: deLaApp ? Math.min(lo, bLo) : lo, hi, desde: lo };
+}
+// Subida de peso: 2,5 kg; con barra apuntada «por lado», 1,25 kg en cada lado.
+export const pasoCarga = (n, carga) => (carga === 'por_lado' && ['barra', 'barraz', 'multipower'].includes((ejercicio(n) || {}).eq) ? 1.25 : 2.5);
+// Qué hacer tras una serie { kg, reps, rir } (rir NaN = sin anotar). `antes`: serie anterior de hoy; `ultima`: la misma serie de la última sesión.
+// 'sube' | 'repite' (tope, pero al fallo) | 'baja' | 'progreso' | 'manten'
+export function consejoCarga({ kg, reps, rir }, { lo, hi }, antes, ultima) {
+  const mismo = (q) => !!q && q.kg === kg;
+  if (reps >= hi) return rir < 1 ? 'repite' : 'sube';
+  if ((mismo(antes) && reps > antes.reps) || (mismo(ultima) && reps > ultima.reps)) return 'progreso';
+  return reps < lo && !(rir >= 2) && !(mismo(antes) && reps === antes.reps) ? 'baja' : 'manten';
+}
+// Sugerencia para la misma serie de la próxima sesión: sin llegar al tope → mismo peso +1 rep; en el tope → sube el peso y vuelve al mínimo
+// del rango (si fue al fallo, RIR 0, repite). Sin peso (corporal) → +1 rep. Sin rango (tiempo) → sin sugerencia.
+export function sugerirSerie(prev, rango, paso = 2.5) {
+  if (!prev || !rango) return null;
   const kg = Number(prev.kg) || 0, reps = Math.round(Number(prev.reps));
-  if (!(reps >= 1) || /\b(s|seg|min)\b/i.test(String(objReps || ''))) return null;
-  const n = String(objReps || '').match(/\d+/g), lo = n ? Number(n[0]) : 0, hi = n ? Number(n[n.length - 1]) : 0;
-  if (kg > 0 && hi && reps >= hi) return { kg: Math.round((kg + 2.5) * 10) / 10, reps: Math.max(1, lo || reps) };
+  if (!(reps >= 1)) return null;
+  if (kg > 0 && reps >= rango.hi) return prev.rir === 0 ? { kg, reps } : { kg: Math.round((kg + paso) * 100) / 100, reps: Math.max(1, rango.desde) };
   return { kg, reps: reps + 1 };
 }
 
@@ -711,6 +734,7 @@ const REPS_FIJAS = {
   'Peso muerto a una pierna': '8 por pierna', 'Gemelos a una pierna': '12 por pierna', 'Hip thrust a una pierna': '10 por pierna',
   'Paseo del granjero': '40 m', 'Abducción en máquina': '12-15', 'Abducción con banda': '15-20', 'Patada de glúteo en polea': '12-15 por pierna', 'Puente de glúteo': '12-15', 'Jalón a una mano': '10 por brazo', 'Remo con mancuerna': '10 por brazo', 'Curl concentrado': '10 por brazo',
 };
+const REPS_NUEVO = '10-12';
 const REPS_OBJ = { fuerza: '8-12', grasa: '10-15', rend: '5-8', general: '8-12' };
 const SERIES_EXP = { nuevo: 3, meses: 3, anio: 4, anios: 4, compite: 4 };
 // Los accesorios (bíceps, tríceps, laterales, gemelos, core…) llevan una serie menos que los ejercicios principales según el nivel.
@@ -720,7 +744,7 @@ export function nuevoEjercicio(n, kind, exp) {
   if (tipoEjercicio(x) === 'cardio') return ejercicioCardio(n, x, kind, exp);
   const acc = !!(x && x.p && ACCESORIOS.has(x.p));
   const series = (acc ? SERIES_ACC[exp] : SERIES_EXP[exp]) || 3;
-  return { n, m: x ? x.m : '', series, reps: REPS_FIJAS[n] || (exp === 'nuevo' ? '10-12' : REPS_OBJ[kind] || '8-12') };
+  return { n, m: x ? x.m : '', series, reps: REPS_FIJAS[n] || (exp === 'nuevo' ? REPS_NUEVO : REPS_OBJ[kind] || '8-12') };
 }
 // Al cambiar un ejercicio por otro, ajusta las repeticiones si uno se mide en tiempo o por lado.
 export function repsPara(nuevo, actual, kind) {

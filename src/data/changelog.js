@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.40', fecha: '2026-12-14',
+    es: ['Los consejos de peso durante el entreno siguen una doble progresión: mantén el peso y suma repeticiones; al llegar al tope del rango, súbelo. «Baja el peso» solo sale si te quedas por debajo del mínimo en una serie exigente, nunca por pasar de 95 kg × 9 a 95 kg × 10.', 'Si un ejercicio no tiene rango de repeticiones, se usa 6-12 en los compuestos y 8-15 en los de aislamiento. Si llegas al tope al fallo (RIR 0), la próxima sesión te propone repetir el peso antes de subirlo.'],
+    fr: ["Les conseils de charge pendant la séance suivent une double progression : garde la charge et ajoute des répétitions ; une fois en haut de la fourchette, augmente-la. « Baisse la charge » n'apparaît que si tu passes sous le minimum sur une série exigeante, jamais en passant de 95 kg × 9 à 95 kg × 10.", "Si un exercice n'a pas de fourchette de répétitions, on utilise 6-12 pour les polyarticulaires et 8-15 pour l'isolation. Si tu atteins le haut à l'échec (RIR 0), la séance suivante te propose de refaire la même charge avant de l'augmenter."],
+  },
+  {
     v: '2.39', fecha: '2026-12-13',
     es: ['Detalle de una comida: cada ingrediente tiene − y + para cambiar sus unidades (rebanadas, lonchas, latas…) con un toque, y la caja de gramos sigue ahí para el peso exacto. Calorías y macros se actualizan al momento.', 'La foto del plato cuenta mejor lo que va junto o solapado, como 2 tostadas o varias lonchas, y te dice cuántas unidades ha visto.'],
     fr: ["Détail d'un repas : chaque ingrédient a ses boutons − et + pour changer le nombre d'unités (tranches, boîtes, portions…) d'un geste, et la case des grammes reste là pour le poids exact. Calories et macros se mettent à jour aussitôt.", "La photo du plat compte mieux ce qui est collé ou superposé, comme 2 tartines ou plusieurs tranches, et t'indique combien d'unités elle a vues."],
