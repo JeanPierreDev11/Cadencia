@@ -2,7 +2,7 @@
 // Fuerza relativa con escalado alométrico (1RM / peso^0,67): así un ligero y un pesado compiten en igualdad.
 // Cada grupo tiene un levantamiento de referencia con sus marcas (kg de 1RM) para un hombre de 80 kg en cada frontera de rango;
 // la nota (0-100) se interpola entre ellas. Mujeres: mismas notas con menos kilos (coeficiente por tren superior/inferior).
-import { ejercicio, trabajo, ladosSerie, cargaDe, exCardio } from '../../js/entreno.js';
+import { ejercicio, idEj, trabajo, ladosSerie, cargaDe, exCardio } from '../../js/entreno.js';
 
 const PESO_REF = 80, ALOMETRIA = 0.67;
 // Notas de cada frontera: 0 · Bronce 15 · Plata 30 · Oro 45 · Platino 60 · Diamante 75 · Apex 90 · techo 100
@@ -70,9 +70,9 @@ function marcas(ws, pesoKg, mujer, info) {
       if (exCardio(e)) continue;
       const x = info(e.n); if (!x) continue;
       const g = GRUPOS.find((q) => q.m.includes(x.m)); if (!g || x.eq === 'banda') continue;
-      const corporal = x.eq === 'corporal', fc = fraccionCuerpo(x.n);
+      const corporal = x.eq === 'corporal', fc = fraccionCuerpo(idEj(x));
       const libre = !['maquina', 'polea'].includes(x.eq), compuesto = COMPUESTOS.has(x.p);
-      const mult = (corporal ? 1 : FACTOR_EQ[x.eq] ?? 0.8) * (AJUSTE.find(([re]) => re.test(x.n)) || [0, 1])[1] * (compuesto ? 1 : 0.6);
+      const mult = (corporal ? 1 : FACTOR_EQ[x.eq] ?? 0.8) * (AJUSTE.find(([re]) => re.test(idEj(x))) || [0, 1])[1] * (compuesto ? 1 : 0.6);
       const escala = Math.pow(pesoKg / PESO_REF, ALOMETRIA) * (mujer ? g.mujer : 1); // kg de referencia de esta persona = kg a 80 kg × escala
       const dos = !corporal && (e.uni || cargaDe(e) === 'por_lado');
       for (const s of trabajo(e.series)) {

@@ -1,4 +1,5 @@
-import { IMG_CUR, EXTRA, IMGDB, DBX, VIEJOS } from './ejercicios.js';
+import { IMG_CUR, EXTRA, IMGDB, DBX, VIEJOS, RENOMBRES } from './ejercicios.js';
+import { aliasesDe } from '../src/data/sinonimos.js';
 import { CICLISMO } from './config.js';
 import { nombreFr } from '../src/i18n/index.js'; // buscador: también encuentra por el nombre en francés (si el diccionario está cargado)
 // Lógica del entrenamiento: solo cálculos y datos, sin pantalla.
@@ -69,10 +70,10 @@ export const seriesDe = (w) => deFuerza(w).reduce((a, e) => a + trabajo(e.series
 // Volumen: Ambos lados + total → kg × reps; Ambos lados + por_lado → kg × 2 × reps; Unilateral → cada lado por separado (I + D), sin importar la carga.
 // Mancuernas de DOS a la vez → 'por_lado' por defecto; el resto (barra, máquinas, poleas…) → 'total'. Los ejercicios de UNA sola mancuerna (goblet, pullover, un brazo…) → 'total'.
 const UNA_MANCUERNA = /mancuerna(?!s)|\ba una (mano|pierna)\b|goblet|concentrad/i;
-export const dosMancuernas = (n) => { const x = ejercicio(n); return !!x && x.eq === 'mancuernas' && !UNA_MANCUERNA.test(x.n); };
+export const dosMancuernas = (n) => { const x = ejercicio(n); return !!x && x.eq === 'mancuernas' && !UNA_MANCUERNA.test(idEj(x)); };
 export const cargaDefecto = (n) => (dosMancuernas(n) ? 'por_lado' : 'total');
 // Clave estable de un ejercicio para guardar su preferencia de carga en el perfil (`cargaEj`): nombre oficial sin tildes ni signos.
-export const claveEj = (n) => normTxt(canon(n)).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+export const claveEj = (n) => normTxt(idEj(ejercicio(n)) || n).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 // Carga con la que se apuntó un ejercicio guardado: la suya si la tiene; si no (entrenos anteriores), la de por defecto de ese ejercicio.
 export const cargaDe = (e) => (e && (e.carga === 'por_lado' || e.carga === 'total') ? e.carga : cargaDefecto(e && e.n));
 const hayD = (v) => v != null && String(v).trim() !== '';
@@ -237,7 +238,7 @@ export function mejor1RM(series, parse = Number, uni = false) {
 // ¿Se carga con discos? Barras (olímpica, Z, hexagonal, landmine, T), multipower y máquinas de discos (prensa, hack, péndulo…).
 // Las máquinas de placas con selector, poleas, mancuernas, kettlebells, bandas y peso corporal no.
 const MAQ_DISCOS = /prensa|hack|p[eé]ndulo|cargad|discos|plate/i;
-export const usaDiscos = (x) => !!x && (['barra', 'barraz', 'multipower'].includes(x.eq) || (['maquina', 'otro'].includes(x.eq) && MAQ_DISCOS.test(x.n || '')));
+export const usaDiscos = (x) => !!x && (['barra', 'barraz', 'multipower'].includes(x.eq) || (['maquina', 'otro'].includes(x.eq) && MAQ_DISCOS.test(idEj(x) || '')));
 // Calculadora de discos: qué discos poner en CADA lado de la barra para llegar a `pesoTotal` (kg) con una barra de `barraKg` (0 = máquina o sin barra)
 // y los discos `disponibles` (kg, sin límite de unidades). Si el peso no es exacto, da el más cercano alcanzable (a igual distancia, el de abajo).
 // → { porLado: [{ kg, n }] (de más pesado a más ligero), pesoPorLado, pesoReal (barra + 2 × lado), diferencia (real − pedido), menorQueBarra }.
@@ -516,7 +517,14 @@ export const esCinta = (e) => exCardio(e) && modoCardio(e.n) === 'cinta';
 let PROPIOS = [];
 let INDICE = null;
 export const setPropios = (l) => { PROPIOS = (l || []).filter((x) => x && x.n).map((x) => ({ n: x.n, m: x.m || 'core', p: null, eq: x.eq || 'corporal', img: '', mu: GRUPO_DET[x.m] || '', propio: true, tipo: x.m === 'cardio' ? 'cardio' : 'fuerza', ...(x.m === 'cardio' ? { cm: 'aire', int: 'correr' } : {}) })); INDICE = null; };
-export const todosEjercicios = () => [...PROPIOS, ...BIBLIOTECA, ...CARDIO, ...RESTO, ...NUEVOS_DB];
+// `id` de un ejercicio = el nombre con el que se guarda en entrenos, rutinas y perfil. Los renombrados (RENOMBRES) conservan el antiguo como id:
+// todo cálculo que dependa del nombre (clave, carga, discos, Rango) usa idEj; en pantalla se ve `n`.
+export const idEj = (x) => (x ? x.id || x.n : '');
+const CATALOGO = [...BIBLIOTECA, ...CARDIO, ...RESTO, ...NUEVOS_DB].map((x) => { const y = RENOMBRES[x.n] ? { ...x, id: x.n, n: RENOMBRES[x.n] } : x; y.aliases = aliasesDe(y); return y; });
+// Catálogo visible: solo con animación real (y los que crea el usuario). Los demás (herramientas/exercisedb/ejercicios-pendientes.json) no se ofrecen,
+// pero `ejercicio()` los sigue encontrando para los entrenos y rutinas que ya los tienen.
+const VISIBLES = CATALOGO.filter((x) => IMGDB[idEj(x)]);
+export const todosEjercicios = () => [...PROPIOS, ...VISIBLES];
 
 // ---------- Buscador: sin acentos ni mayúsculas, con erratas y también en inglés ----------
 // El nombre en inglés sale del id de la imagen (p. ej. «Barbell_Deadlift»); estos son los que no tienen imagen y los apodos más comunes.
@@ -527,7 +535,7 @@ const ALIAS_EN = {
   'hip thrust en maquina': 'machine hip thrust', 'hip thrust en multipower': 'smith machine hip thrust', 'patada de gluteo en maquina': 'machine glute kickback', 'hip thrust con mancuerna': 'dumbbell hip thrust', 'abduccion con banda': 'band hip abduction',
   'gemelos a una pierna': 'single leg calf raise', 'bird dog': 'bird dog', 'pallof press con banda': 'band pallof press',
 };
-const SINONIMOS = [[/flexion(es)? de biceps/g, 'curl biceps'], [/flexion(es)? de triceps/g, 'extension triceps'], [/deadlift/g, 'deadlift peso muerto'], [/pull ?ups?/g, 'pullup dominadas'], [/push ?ups?/g, 'pushup flexiones'], [/chin ?ups?/g, 'chinup dominadas'], [/lat pull ?down/g, 'pulldown jalon']];
+const SINONIMOS = [[/flexion(es)? de biceps/g, 'curl biceps'], [/flexion(es)? de triceps/g, 'extension triceps'], [/pull ups?/g, 'pullup'], [/push ups?/g, 'pushup'], [/chin ups?/g, 'chinup'], [/pull down/g, 'pulldown']];
 const dist = (a, b, max) => {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -539,52 +547,61 @@ const dist = (a, b, max) => {
   }
   return prev[b.length];
 };
-const palabras = (t) => normTxt(t).replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(Boolean);
+const VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'en', 'al', 'a', 'y']); // «press de banca» = «press banca»
+const palabras = (t) => normTxt(t).replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter((w) => w && !VACIAS.has(w));
 export function textoEnIngles(x) {
-  const k = normTxt(x.n);
+  const k = normTxt(idEj(x));
   return ALIAS_EN[k] || x.en || (x.img ? String(x.img).replace(/[_-]+/g, ' ') : '');
 }
+// Palabras de cada ejercicio, calculadas una sola vez: son más de 1.500 y se busca en cada tecla.
+const TOKENS = new WeakMap();
+const tokens = (x) => {
+  if (!TOKENS.has(x)) { const nombre = palabras(x.n), alias = (x.aliases || []).map((a) => palabras(a).join(' ')); TOKENS.set(x, { nombre, alias, fijas: [...new Set([...nombre, ...palabras(textoEnIngles(x)), ...alias.join(' ').split(' ')])].filter(Boolean) }); }
+  return TOKENS.get(x);
+};
 // Devuelve los ejercicios que encajan con lo escrito, los más parecidos primero.
 export function buscarEjercicios(items, q, extra = () => '') {
   let nq = normTxt(q).replace(/[^a-z0-9ñ ]+/g, ' ');
   for (const [re, to] of SINONIMOS) nq = nq.replace(re, to);
-  const qs = nq.split(' ').filter(Boolean);
+  const qs = palabras(nq);
   if (!qs.length) return items;
+  nq = qs.join(' ');
   const out = [];
   for (const x of items) {
-    const nombre = palabras(x.n), en = palabras(textoEnIngles(x)), otro = palabras(extra(x)), fr = palabras(nombreFr(x));
-    const todas = [...nombre, ...en, ...otro, ...fr];
+    const { nombre, alias, fijas } = tokens(x);
+    const todas = [...fijas, ...palabras(extra(x)), ...palabras(nombreFr(x))];
     let score = 0, ok = true;
     for (const w of qs) {
       let best = 0;
       for (const t of todas) {
-        if (t === w) best = Math.max(best, 100);
+        if (t === w) { best = 100; break; }
         else if (t.startsWith(w)) best = Math.max(best, 80);
         else if (w.length >= 3 && t.includes(w)) best = Math.max(best, 50);
-        else if (w.length >= 4) { const m = w.length >= 7 ? 2 : 1; if (dist(w, t.slice(0, w.length + 1), m) <= m || dist(w, t, m) <= m) best = Math.max(best, 30); }
+        else if (w.length >= 4 && best < 30) { const m = w.length >= 7 ? 2 : 1; if (dist(w, t.slice(0, w.length + 1), m) <= m || dist(w, t, m) <= m) best = Math.max(best, 30); }
       }
       if (!best) { ok = false; break; }
       score += best;
     }
     if (!ok) continue;
-    const nm = normTxt(x.n);
-    if (nm === nq) score += 200; else if (nm.startsWith(nq)) score += 60;
+    const nm = nombre.join(' ');
+    if (nm === nq) score += 200; else if (nm.startsWith(nq)) score += 60; else if (alias.some((a) => a.startsWith(nq))) score += 50;
+    score += qs.filter((w) => nombre.includes(w)).length * 10 + (x.base ? 15 : 0); // el nombre pesa más que el sinónimo; a igualdad, el clásico antes que la variante
     out.push([score, x]);
   }
   return out.sort((a, b) => b[0] - a[0]).map((o) => o[1]);
 }
-export const TODOS_EJERCICIOS = BIBLIOTECA.map((x) => x.n);
+export const TODOS_EJERCICIOS = VISIBLES.filter((x) => x.base && x.tipo === 'fuerza').map((x) => x.n);
 export const normTxt = (s) => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // Ejercicios antiguos que se retiraron por estar repetidos en ExerciseDB (js/ejercicios-db.js): su nombre sigue enlazando con el nuevo.
 const ALIAS_VIEJOS = Object.fromEntries(Object.entries(VIEJOS).map(([v, n]) => [normTxt(v), n]));
 export const ejercicio = (n) => {
-  if (!INDICE) { INDICE = new Map(); for (const x of todosEjercicios()) { const k = normTxt(x.n); if (!INDICE.has(k)) INDICE.set(k, x); } }
+  if (!INDICE) { INDICE = new Map(); const l = [...PROPIOS, ...CATALOGO]; for (const f of [idEj, (x) => x.n]) for (const x of l) { const k = normTxt(f(x)); if (!INDICE.has(k)) INDICE.set(k, x); } }
   const k = normTxt(n);
   const al = ALIAS_EJ[k] || ALIAS_VIEJOS[k];
   return INDICE.get(k) || (al ? INDICE.get(normTxt(al)) : null) || null;
 };
 // GIF de ExerciseDB del ejercicio (res 180 = miniaturas y tarjetas, 360 = ficha) o '' si aún no hay: entonces la tarjeta dibuja la figura propia.
-export const imgDb = (x, res = 360) => { const id = x && IMGDB[x.n]; return id ? `/ejercicios/db/${id}-${res}.webp` : ''; };
+export const imgDb = (x, res = 360) => { const id = x && IMGDB[idEj(x)]; return id ? `/ejercicios/db/${id}-${res}.webp` : ''; };
 // "ch,tr|sh" → { p: ['ch','tr'], s: ['sh'] }
 export const musculosDet = (x) => { const [p = '', s = ''] = String((x && x.mu) || '').split('|'); return { p: p ? p.split(',') : [], s: s ? s.split(',') : [] }; };
 // ── Recuperación muscular ──
@@ -701,7 +718,7 @@ export const semana = (ws, hoy) => analisisMusculos(ws, new Date(`${hoy}T12:00:0
 // ¿Tiene sentido hacerlo con un lado cada vez? (máquinas, poleas, mancuernas…; no barras ni los que ya son a una mano)
 export function puedeUnilateral(n) {
   const x = ejercicio(n);
-  if (!x || /una (mano|pierna)|altern|por lado|unilateral|búlgara|zancada|step-up|pistol/i.test(x.n)) return false;
+  if (!x || /una (mano|pierna)|altern|por lado|unilateral|búlgara|zancada|step-up|pistol/i.test(idEj(x))) return false;
   return ['maquina', 'polea', 'mancuernas', 'kettlebell', 'banda'].includes(x.eq);
 }
 const tieneEq = (x, eq) => (!eq || x.eq === 'corporal' || eq.includes(x.eq) ? 1 : 0);
@@ -710,8 +727,8 @@ const tieneEq = (x, eq) => (!eq || x.eq === 'corporal' || eq.includes(x.eq) ? 1 
 export function alternativas(e, usados = [], equipo = null, todas = false) {
   const x = ejercicio(e.n);
   if (!x) return [];
-  const u = new Set(usados.map(normTxt));
-  const libres = todosEjercicios().filter((y) => normTxt(y.n) !== normTxt(e.n) && !u.has(normTxt(y.n)));
+  const u = new Set([e.n, ...usados].map(canon));
+  const libres = todosEjercicios().filter((y) => !u.has(y.n));
   // Mismo movimiento si lo conocemos; si no, los principales del mismo músculo.
   const mismo = x.p ? libres.filter((y) => y.p === x.p) : libres.filter((y) => y.m === x.m && y.base);
   if (todas) {
@@ -854,7 +871,7 @@ const ACCESORIOS = new Set(['biceps', 'triceps', 'elev_lat', 'gemelos', 'core', 
 // slot = «patron» o «patron:Ejercicio preferido|Alternativa». simple = nivel principiante (evita lo técnico).
 function elegir(slot, usados, equipo, evitar = [], eqPrevio = null, simple = false) {
   const [p, pref] = String(slot).split(':');
-  const c = BIBLIOTECA.filter((x) => x.p === p && !usados.includes(x.n) && tieneEq(x, equipo));
+  const c = BIBLIOTECA.filter((x) => IMGDB[x.n] && x.p === p && !usados.includes(x.n) && tieneEq(x, equipo));
   if (!c.length) return null;
   const sinRepetir = c.filter((x) => !evitar.includes(x.n));
   let base = sinRepetir.length ? sinRepetir : c;

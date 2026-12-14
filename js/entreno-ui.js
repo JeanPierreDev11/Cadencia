@@ -1550,8 +1550,8 @@ const chipIcono = (m) => { if (m === 'cardio') return I.heart; const k = GRUPO_M
 // Miniatura cuadrada de un ejercicio: GIF de ExerciseDB (IMGDB) si existe; si no, la misma figura anatómica de la Biblioteca (un solo lado, el del músculo principal).
 const exThumb = (x) => {
   x = x || { eq: 'corporal' };
-  if (E.tipoEjercicio(x) === 'cardio') return `<span class="thumb thumb-cardio" aria-hidden="true">${I.heart}</span>`;
   const i3 = E.imgDb(x, 180), k = E.musculosDet(x).p[0] || GRUPO_MAP[x.m];
+  if (!i3 && E.tipoEjercicio(x) === 'cardio') return `<span class="thumb thumb-cardio" aria-hidden="true">${I.heart}</span>`;
   return `<span class="thumb">${i3 ? `<img class="exdb" src="${esc(i3)}" alt="" loading="lazy" decoding="async">` : anatomia(x, MUSC_ESPALDA.has(k) ? 'back' : 'front')}</span>`;
 };
 

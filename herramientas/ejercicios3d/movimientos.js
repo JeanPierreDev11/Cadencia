@@ -57,3 +57,45 @@ export function patadaSuelo(c, t) {
   }), raiz);
   return {};
 }
+
+// Flexiones en pica: cadera alta y piernas rectas; la cabeza baja entre las manos. Pies y palmas no se mueven del suelo.
+export function flexionPica(c, t, _, mem = {}) {
+  const muslo = hueso(c, 'thigh.R'), pie = hueso(c, 'foot.R'), cad = hueso(c, 'hips'), L = muslo.y - pie.y;
+  const b = { ...(mem.brazo ?? { elev: 165, plano: 70, rot: 0, flex: 10, pron: 60, mu: -60 }) };
+  const posar = (u) => { // u = 1: brazos estirados
+    const rx = 142 + 4 * (1 - u), pierna = 24 + 18 * (1 - u);
+    const H = V(0, 0.1 + L * Math.cos(pierna / G), L * Math.sin(pierna / G)); // articulación de la cadera (tobillo en z = 0)
+    c.posar(poseLocal(c, { mano: 'apoyo', muneca: { flex: b.mu }, hombro: b, codo: b, cuello: { flex: 4 }, cadera: { flex: rx - pierna, abd: 4 }, rodilla: { flex: 0 }, tobillo: { flex: 40 - pierna } }),
+      { rot: [rx, 0, 0], pos: H.clone().sub(giro(muslo.clone().sub(cad).setX(0), rx)).sub(cad).toArray() });
+  };
+  const p = (n) => c.estado.cab[n + '.R'];
+  if (!mem.z) { posar(1); const h = p('upper_arm'), l = h.distanceTo(p('forearm')) + p('forearm').distanceTo(p('hand')); mem.z = h.z + Math.sqrt(Math.max(0, (l * 0.985) ** 2 - (h.y - 0.06) ** 2 - (0.28 - h.x) ** 2)); }
+  const coste = () => {
+    posar(t);
+    return p('hand').distanceTo(V(0.28, 0.06, mem.z)) * 2 + c.junta('f_middle_tip.R', 'f_middle.03.R').distanceTo(V(0.3, 0.02, mem.z + 0.18)) + 0.1 * (1 + c.agarre('R').eje.x) + 0.1 * Math.max(0, 0.15 - p('forearm').y + p('hand').y);
+  };
+  const LIM = { elev: [40, 178], plano: [-30, 120], rot: [-120, 120], flex: [2, 130], pron: [-90, 90], mu: [-95, 20] };
+  let mejor = coste();
+  for (let paso = 20; paso > 0.3; paso /= 2) for (let it = 0; it < 25; it++) {
+    let mejora = false;
+    for (const k in LIM) for (const s of [-1, 1]) {
+      const antes = b[k]; b[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], antes + s * paso));
+      const n = coste(); if (n < mejor - 1e-5) { mejor = n; mejora = true; } else b[k] = antes;
+    }
+    if (!mejora) break;
+  }
+  mem.brazo = b; mem.error = mejor; posar(t);
+  return { suelo: 0 };
+}
+
+// Bird dog: cuadrupedia; se estiran a la vez el brazo derecho y la pierna izquierda.
+export function birdDog(c, t) {
+  const rx = 92, apoyo = { elev: rx, plano: 90 };
+  c.posar(poseLocal(c, {
+    mano: { R: 'abierta', L: 'apoyo' }, hombro: { R: { elev: rx + 80 * t, plano: 90 }, L: apoyo }, codo: { R: { flex: 2, pron: 80 - 40 * t }, L: { flex: 2, pron: 80 } },
+    muneca: { R: { flex: -78 * (1 - t) }, L: { flex: -78 } }, cuello: { flex: -12 },
+    cadera: { R: { flex: rx, abd: 3 }, L: { flex: rx - 90 * t, abd: 3 } },
+    rodilla: { R: { flex: 90 }, L: { flex: 90 - 86 * t } }, tobillo: { R: { flex: -60 }, L: { flex: -60 + 50 * t } },
+  }), { rot: [rx, 0, 0], pos: [0, 0, 0] });
+  return {};
+}

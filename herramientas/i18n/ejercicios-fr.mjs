@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const FIJOS = {
+  'Patada de hacha (axe kick)': 'Axe kick', 'Aperturas inclinadas abiertas con mancuernas': 'Écartés inclinés ouverts avec haltères',
   'Press banca': 'Développé couché', 'Press con mancuernas': 'Développé couché avec haltères', 'Press inclinado con barra': 'Développé incliné à la barre',
   'Press inclinado con mancuernas': 'Développé incliné avec haltères', 'Press declinado': 'Développé décliné', 'Press de pecho en máquina': 'Développé pectoraux à la machine',
   'Press banca en multipower': 'Développé couché à la Smith machine', 'Flexiones': 'Pompes', 'Flexiones con pies elevados': 'Pompes pieds surélevés',
@@ -71,7 +72,7 @@ const FRASES = Object.entries({
   'en polea alta': 'à la poulie haute', 'en polea baja': 'à la poulie basse', 'polea alta': 'poulie haute', 'polea baja': 'poulie basse', 'en polea': 'à la poulie', 'con polea': 'à la poulie',
   'en máquina de palanca': 'à la machine à levier', 'en máquina': 'à la machine', 'con máquina': 'à la machine', 'en multipower': 'à la Smith machine', 'multipower': 'Smith machine',
   'con bandas elásticas': 'avec élastiques', 'con banda elástica': 'avec élastique', 'bandas elásticas': 'élastiques', 'banda elástica': 'élastique', 'con bandas': 'avec élastiques', 'con banda': 'avec élastique', 'bandas': 'élastiques', 'banda': 'élastique',
-  'con dos kettlebells': 'avec deux kettlebells', 'con kettlebell': 'au kettlebell', 'con peso corporal': 'au poids du corps', 'peso corporal': 'poids du corps', 'con peso': 'lesté', 'con lastre': 'lestées',
+  'con dos kettlebells': 'avec deux kettlebells', 'con kettlebell': 'au kettlebell', 'con peso corporal': 'au poids du corps', 'peso corporal': 'poids du corps', 'con peso': 'lesté', 'con lastre': 'avec lest',
   'sobre fitball': 'sur swiss ball', 'en fitball': 'sur swiss ball', 'con fitball': 'avec swiss ball', 'fitball': 'swiss ball', 'con correas de suspensión': 'aux sangles de suspension', 'correas de suspensión': 'sangles de suspension',
   'con balón medicinal': 'au médecine-ball', 'balón medicinal': 'médecine-ball', 'con balón': 'avec ballon', 'con cuerda': 'à la corde', 'con disco': 'avec disque', 'con toalla': 'avec serviette',
   'a una mano': 'à un bras', 'a un brazo': 'à un bras', 'a una pierna': 'sur une jambe', 'a dos manos': 'à deux mains', 'de una pierna': 'sur une jambe',
@@ -83,6 +84,30 @@ const FRASES = Object.entries({
   'rotación externa': 'rotation externe', 'rotación interna': 'rotation interne', 'flexores de cadera': 'fléchisseurs de hanche', 'cinta de correr': 'tapis de course', 'al aire libre': 'en extérieur',
   'saltos': 'sauts', 'salto': 'saut', 'con salto': 'avec saut', 'estiramiento de': 'étirement des', 'estiramiento': 'étirement', 'variante': 'variante',
   'bicicleta estática': "vélo d'appartement", 'bicicleta elíptica': 'vélo elliptique', 'barra baja': 'barre basse', 'barra alta': 'barre haute', 'cuerdas de batalla': 'battle ropes', 'trineo': 'traîneau', 'saco de arena': 'sac de sable', 'piedra atlas': 'pierre d\'Atlas',
+  'en pica': 'en position pike', 'de pica': 'de la position pike', 'cruz de hierro': 'croix de fer', 'agarre abierto': 'prise ouverte', 'recorrido completo': 'amplitude complète', 'barcos pirata': 'pirate ships', 'barco pirata': 'pirate ship',
+  'en rango ampliado': 'avec amplitude augmentée', 'pin press': 'pin press', 'bent press': 'bent press', 'push press': 'push press', 'rack pull': 'rack pull', 'wind sprints': 'wind sprints', 'barra en esquina': 'barre en coin',
+  'remo escopeta': 'shotgun row', 'remo renegado': 'renegade row', 'con correas': 'avec sangles', 'en el sitio': 'sur place', 'salto de longitud': 'saut en longueur', 'a velocidad': 'explosif', 'con eje grueso': 'avec barre épaisse',
+  'sentadilla dividida': 'split squat', 'trepa de cuerda': 'grimper de corde', 'rodillas alternas': 'genoux alternés', 'a media altura': 'à mi-hauteur', 'hacia atrás a v abierta': 'vers l\'arrière en V ouvert', 'paseo del monstruo': 'marche du monstre', 'paso del monstruo': 'marche du monstre',
+  'paseo del camarero': 'marche du serveur', 'curl camarero': 'curl du serveur', 'a ritmo suave': 'à allure douce', 'bicicleta de spinning': 'vélo de spinning', 'doble salto a la comba': 'double saut à la corde', 'salto a la comba': 'saut à la corde', 'halterofilia': 'haltérophilie',
+  'de pie erguido': 'debout, buste droit', 'piernas en mariposa': 'jambes en papillon', 'de mariposa': 'du papillon', 'agarres altos': 'poignées hautes', 'de derecha': 'du droit', 'de izquierda': 'du gauche', 'en cuclillas': 'accroupi',
+  'en soporte': 'sur support', 'pies sujetos': 'pieds bloqués', 'sube con dos, baja con una': 'montée à deux jambes, descente à une', 'en alto': 'en l\'air', 'a la anchura de hombros': 'à largeur d\'épaules', 'dominada gorila': 'traction gorille', 'tijeras de piernas': 'ciseaux de jambes',
+  'elevación de puntas': 'relevé de pointes', 'bajo ambos pies': 'sous les deux pieds', 'bajo los pies': 'sous les pieds', 'bajo los muslos': 'sous les cuisses', 'bajo el muslo': 'sous la cuisse', 'silla romana': 'chaise romaine', 'con ayuda': 'avec aide',
+  'y ayuda': 'avec aide', 'de compañero': 'd\'un partenaire', 'con compañero': 'avec partenaire', 'cruce de polea': 'écarté à la poulie', 'de la esfinge': 'du sphinx', 'sin respaldo': 'sans dossier', 'con respaldo inclinado': 'avec dossier incliné',
+  'cruzada a la cara': 'croisée vers le visage', 'flexiones de antebrazo': 'pompes sur les avant-bras', 'flexiones bajando a antebrazos': 'pompes avec descente sur les avant-bras', 'fondos rusos': 'dips russes', 'en torre': 'à la tour', 'piernas estiradas': 'jambes tendues', 'brazos estirados': 'bras tendus',
+  'brazos extendidos': 'bras tendus', 'piernas elevadas': 'jambes surélevées', 'caminata del oso': 'marche de l\'ours', 'máquina rotatoria': 'machine rotative', 'giro descendente': 'rotation descendante', 'patada de hacha': 'axe kick', 'nado': 'nage',
+  'parada de manos': 'équilibre sur les mains', 'de placas': 'à plaques', 'de discos': 'à disques', 'palmas enfrentadas': 'paumes face à face', 'en espaldera': 'à l\'espalier', 'barra curva': 'barre cambrée', 'vista de espaldas': 'vue de dos',
+  'sentadilla cosaca': 'cossack squat', 'pies adelantados': 'pieds avancés', 'pies juntos': 'pieds joints', 'brazos al frente': 'bras devant', 'plancha sierra': 'planche body saw', 'manos entrelazadas': 'mains entrelacées', 'press guillotina': 'développé guillotine',
+  'en el pecho': 'sur la poitrine', 'en la nuca': 'sur la nuque', 'rodillas al pecho': 'genoux à la poitrine', 'elevación alterna': 'élévation alternée', 'en círculo': 'en cercle', 'volteo de coche': 'retournement de voiture', 'en zigzag': 'en zigzag',
+  'codo abierto': 'coude ouvert', 'codos abiertos': 'coudes ouverts', 'codos flexionados': 'coudes fléchis', 'codos entre bancos': 'coudes entre deux bancs', 'entre bancos': 'entre deux bancs', 'dos bancos': 'deux bancs', 'a los pies': 'aux pieds',
+  'hiperextensión con lastre': 'hyperextension lestée',
+  'cruce de poleas altas': 'écartés à la poulie haute vis-à-vis', 'en cruz': 'en croix', 'en y': 'en Y', 'estiramiento de dorsal': 'étirement du grand dorsal', 'estiramiento de pectoral': 'étirement du pectoral', 'estiramiento de pecho': 'étirement de la poitrine', 'estiramiento de mariposa': 'étirement papillon',
+  'recto femoral': 'droit fémoral', 'círculos de rodillas': 'cercles des genoux', 'con toque de pie': 'avec touche du pied', 'toque de pie': 'touche du pied', 'flexión lateral': 'flexion latérale', 'inclinación lateral': 'inclinaison latérale', 'extensión lateral': 'extension latérale',
+  'empuje lateral': 'poussée latérale', 'espalda recta': 'dos droit', 'medio abdominal': 'demi-abdominal', 'media sentadilla': 'demi-squat', 'sentadilla completa': 'squat complet', 'sentadilla zercher profunda': 'squat Zercher profond', 'agarre medio': 'prise moyenne',
+  'agarre neutro estrecho': 'prise neutre serrée', 'agarre supino estrecho': 'prise en supination serrée', 'rodillas altas': 'genoux hauts', 'rodillas flexionadas': 'genoux fléchis', 'desplazamientos laterales': 'déplacements latéraux', 'cabeza abajo': 'tête en bas', 'remo al deltoides posterior': 'rowing pour deltoïde postérieur',
+  'sentado al deltoides posterior': 'assis pour deltoïde postérieur', 'vueltas al mundo': 'tour du monde', 'sobre el muslo': 'sur la cuisse', 'empujando la pared': 'en poussant le mur', 'en máquina rotatoria': 'à la machine rotative', 'pallof press': 'Pallof press', 'jalón frontal': 'tirage vertical devant',
+  'perro boca arriba': 'chien tête en haut', 'pecho apoyado': 'poitrine appuyée', 'la cúpula': 'le dôme', 'patada de tríceps alterna': 'kickback triceps alterné', 'aperturas inclinadas': 'écartés inclinés', 'aperturas posteriores cruzadas': 'écartés arrière croisés', 'frontal y lateral': 'frontale et latérale',
+  'balanceo de mancuernas': 'balancement d\'haltères', 'pica colgado en barra': 'pike suspendu à la barre', 'pica colgado': 'pike suspendu', 'contractora inversa': 'pec deck inversé', 'abdominales bicicleta': 'abdominaux bicyclette', 'peso muerto rígido': 'soulevé de terre jambes tendues', 'estiramiento lateral': 'étirement latéral',
+  'en barra': 'à la barre', 'press jm': 'développé JM', 'plancha lateral con antebrazo': 'gainage latéral avec avant-bras', 'en prensa': 'à la presse', 'en step': 'sur step', 'desde step': 'depuis un step', 'a sentado en v': 'vers assis en V',
 }).sort((a, b) => b[0].length - a[0].length);
 
 const PALABRAS = {
@@ -115,6 +140,18 @@ const PALABRAS = {
   profundidad: 'profondeur', lineal: 'linéaire', pinza: 'pince', carga: 'portée', barril: 'baril', escaladora: 'stepper', rueda: 'roue', estático: 'statique', estática: 'statique', mixto: 'mixte', libre: 'libre', negativo: 'négatif', vertical: 'vertical',
   deslizamientos: 'glissements', deslizamiento: 'glissement', manual: 'manuel', recto: 'droit', asistidos: 'assistés',
   pliométrica: 'pliométrique', pliométricas: 'pliométriques', estabilización: 'stabilisation', múltiples: 'multiples', vallas: 'haies', conos: 'cônes', cono: 'cône', zigzag: 'zigzag', alternas: 'alternées', abrazar: 'serrer', abrazo: 'étreinte', gateo: 'quadrupédie', cuadrupedia: 'quadrupédie', impulso: 'impulsion',
+  'navaja': 'couteau', 'capullo': 'cocon', 'encogido': 'groupé', 'frontal': 'frontale', 'reloj': 'horloge', 'volante': 'volant', 'limpiaparabrisas': 'essuie-glace',
+  'avanzado': 'avancé', 'pase': 'passe', 'pases': 'passes', 'antigravedad': 'antigravité', 'guillotina': 'guillotine', 'escopeta': 'shotgun', 'correas': 'sangles',
+  'resistencia': 'résistance', 'velocidad': 'vitesse', 'rodando': 'en faisant rouler des', 'pájaro': 'oiseau', 'altura': 'hauteur', 'arquero': 'archer', 'movilidad': 'mobilité',
+  'rodar': 'rouler', 'bici': 'vélo', 'abierto': 'ouvert', 'abiertos': 'ouverts', 'paseo': 'marche', 'complejo': 'complexe', 'erguido': 'droit',
+  'mariposa': 'papillon', 'agarres': 'poignées', 'altos': 'hauts', 'cruzados': 'croisés', 'boxeo': 'boxe', 'soporte': 'support', 'simultáneo': 'simultané',
+  'desplazamiento': 'déplacement', 'desplazamientos': 'déplacements', 'horizontal': 'horizontale', 'tijeras': 'ciseaux', 'bancos': 'bancs', 'ambos': 'les deux', 'puntas': 'pointes',
+  'muslo': 'cuisse', 'muslos': 'cuisses', 'femenina': 'féminine', 'demo': 'démo', 'elevador': 'elevator', 'piriforme': 'piriforme', 'corredor': 'coureur',
+  'plantar': 'plantaire', 'lastre': 'lest', 'palmada': 'claquement de mains', 'protracción': 'protraction', 'cúpula': 'dôme', 'coreanos': 'coréens', 'imposibles': 'impossibles',
+  'gancho': 'crochet', 'maltesa': 'maltaise', 'ondulante': 'ondulant', 'trote': 'trot', 'convergente': 'convergente', 'cuerdas': 'cordes', 'bajada': 'descente',
+  'contralateral': 'controlatérale', 'entrelazadas': 'entrelacées', 'peso': 'poids', 'variante': 'variante', 'estiradas': 'tendues', 'estirados': 'tendus', 'repetido': 'répété',
+  'seguidas': 'enchaînées', 'nado': 'nage', 'compañero': 'partenaire', 'ayuda': 'aide',
+  'derecha': 'droite', 'izquierda': 'gauche', 'antebrazo': 'avant-bras',
 };
 
 const CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);

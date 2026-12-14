@@ -1,0 +1,926 @@
+[
+ {
+  "nombre": "Aperturas con banda",
+  "grupo": "pecho",
+  "equipo": "banda",
+  "musculos": "ch|bi,sh"
+ },
+ {
+  "nombre": "Curl con kettlebell",
+  "grupo": "biceps",
+  "equipo": "kettlebell",
+  "musculos": "bi"
+ },
+ {
+  "nombre": "Sentadilla péndulo",
+  "grupo": "cuadriceps",
+  "equipo": "maquina",
+  "musculos": "qu"
+ },
+ {
+  "nombre": "Curl femoral con banda",
+  "grupo": "femoral",
+  "equipo": "banda",
+  "musculos": "ha"
+ },
+ {
+  "nombre": "Abdominales con peso y bandas",
+  "grupo": "core",
+  "equipo": "otro",
+  "musculos": "ab"
+ },
+ {
+  "nombre": "Aducción de cadera con banda",
+  "grupo": "aductores",
+  "equipo": "banda",
+  "musculos": "ad"
+ },
+ {
+  "nombre": "Aperturas invertidas con trineo",
+  "grupo": "hombro",
+  "equipo": "trineo",
+  "musculos": "sh"
+ },
+ {
+  "nombre": "Arrancada",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|bi,gl,ha,lb,sh,tp,tr"
+ },
+ {
+  "nombre": "Arrancada colgante",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|ab,ca,fo,gl,lb,qu,sh,tp"
+ },
+ {
+  "nombre": "Arrancada colgante bajo la rodilla",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|ab,ca,fo,gl,lb,qu,sh,tp"
+ },
+ {
+  "nombre": "Arrancada de fuerza (muscle snatch)",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|gl,lb,qu,sh,tr"
+ },
+ {
+  "nombre": "Arrancada de potencia",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|ca,gl,lb,qu,sh,tp,tr"
+ },
+ {
+  "nombre": "Arrancada de potencia desde bloques",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,fo,gl,ha,lb,sh,tp,tr"
+ },
+ {
+  "nombre": "Arrancada desde bloques",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,fo,gl,ha,lb,sh,tp,tr"
+ },
+ {
+  "nombre": "Arrancada en tijera",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|ca,fo,gl,ha,lb,qu,sh,tp,tr"
+ },
+ {
+  "nombre": "Arrastre de trineo con arnés",
+  "grupo": "cuadriceps",
+  "equipo": "trineo",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Arrastre de trineo en cuadrupedia",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Arrastre hacia atrás",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,fo,gl,ha,lb"
+ },
+ {
+  "nombre": "Arrastre hacia delante con press",
+  "grupo": "pecho",
+  "equipo": "otro",
+  "musculos": "ch|ca,gl,ha,qu,sh,tr"
+ },
+ {
+  "nombre": "Buenos días con banda",
+  "grupo": "femoral",
+  "equipo": "banda",
+  "musculos": "ha|gl,lb"
+ },
+ {
+  "nombre": "Caminar hacia atrás con trineo sobre la cabeza",
+  "grupo": "hombro",
+  "equipo": "trineo",
+  "musculos": "sh|ca,mb,qu"
+ },
+ {
+  "nombre": "Carga de barril",
+  "grupo": "espalda",
+  "equipo": "otro",
+  "musculos": "lb|ab,bi,ca,fo,gl,ha,mb,qu,sh,tp"
+ },
+ {
+  "nombre": "Carga de saco de arena",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ab,bi,ca,fo,gl,ha,lb,mb,sh,tp"
+ },
+ {
+  "nombre": "Cargada a una mano con palma abierta con kettlebell",
+  "grupo": "femoral",
+  "equipo": "kettlebell",
+  "musculos": "ha|fo,gl,lb,qu,sh"
+ },
+ {
+  "nombre": "Cargada colgante",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,fo,gl,ha,lb,sh,tp"
+ },
+ {
+  "nombre": "Cargada colgante bajo la rodilla",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,fo,gl,ha,lb,sh,tp"
+ },
+ {
+  "nombre": "Cargada colgante en multipower",
+  "grupo": "femoral",
+  "equipo": "multipower",
+  "musculos": "ha|gl,lb,qu,sh,tp"
+ },
+ {
+  "nombre": "Cargada con palma abierta con kettlebell",
+  "grupo": "femoral",
+  "equipo": "kettlebell",
+  "musculos": "ha|gl,lb,qu,sh"
+ },
+ {
+  "nombre": "Cargada de potencia desde bloques",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|qu"
+ },
+ {
+  "nombre": "Cargada desde bloques",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,gl,ha,sh,tp"
+ },
+ {
+  "nombre": "Cargada en tijera",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,fo,gl,ha,lb,sh,tp"
+ },
+ {
+  "nombre": "Cargada muerta con kettlebell",
+  "grupo": "femoral",
+  "equipo": "kettlebell",
+  "musculos": "ha|ca,gl,lb,qu,tp"
+ },
+ {
+  "nombre": "Cargada y envión",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|ab,gl,ha,lb,qu,tp,tr"
+ },
+ {
+  "nombre": "Carrera con rickshaw",
+  "grupo": "antebrazo",
+  "equipo": "otro",
+  "musculos": "fo|ab,ca,gl,ha,lb,qu,tp"
+ },
+ {
+  "nombre": "Crucifijo",
+  "grupo": "hombro",
+  "equipo": "otro",
+  "musculos": "sh|fo"
+ },
+ {
+  "nombre": "Crunch con piernas sobre fitball",
+  "grupo": "core",
+  "equipo": "corporal",
+  "musculos": "ab"
+ },
+ {
+  "nombre": "Crunch en polea de rodillas con giro oblicuo",
+  "grupo": "core",
+  "equipo": "polea",
+  "musculos": "ab"
+ },
+ {
+  "nombre": "Cruz de hierro en polea",
+  "grupo": "pecho",
+  "equipo": "polea",
+  "musculos": "ch"
+ },
+ {
+  "nombre": "Curl con barra Z agarre estrecho y banda",
+  "grupo": "biceps",
+  "equipo": "barraz",
+  "musculos": "bi|fo"
+ },
+ {
+  "nombre": "Curl inverso con disco",
+  "grupo": "biceps",
+  "equipo": "otro",
+  "musculos": "bi|fo"
+ },
+ {
+  "nombre": "Desplazamiento lateral sobre cajón",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Ejercicio de aceleración en pared",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|ca,gl,qu"
+ },
+ {
+  "nombre": "Elevaciones rectas en banco inclinado",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|tp"
+ },
+ {
+  "nombre": "Elevación con una mancuerna",
+  "grupo": "hombro",
+  "equipo": "mancuernas",
+  "musculos": "sh|fo,tp"
+ },
+ {
+  "nombre": "Elevación de piernas",
+  "grupo": "gluteo",
+  "equipo": "corporal",
+  "musculos": "gl|ha"
+ },
+ {
+  "nombre": "Elevación lateral inclinado en polea baja",
+  "grupo": "hombro",
+  "equipo": "polea",
+  "musculos": "sh|lb,mb,tp"
+ },
+ {
+  "nombre": "Empuje al saco pesado",
+  "grupo": "pecho",
+  "equipo": "otro",
+  "musculos": "ch|ab,sh,tr"
+ },
+ {
+  "nombre": "Empuje de retorno desde posición",
+  "grupo": "hombro",
+  "equipo": "balon",
+  "musculos": "sh|ch,tr"
+ },
+ {
+  "nombre": "Empuje de trineo",
+  "grupo": "cuadriceps",
+  "equipo": "trineo",
+  "musculos": "qu|ca,ch,gl,ha,tr"
+ },
+ {
+  "nombre": "Empuje lineal a una mano",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|ch,tr"
+ },
+ {
+  "nombre": "Empuje lineal landmine",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|ab,ca,ch,ha,qu,tr"
+ },
+ {
+  "nombre": "Encogimiento de arrancada",
+  "grupo": "espalda",
+  "equipo": "barra",
+  "musculos": "tp|fo,sh"
+ },
+ {
+  "nombre": "Encogimiento de cargada",
+  "grupo": "espalda",
+  "equipo": "barra",
+  "musculos": "tp|fo,sh"
+ },
+ {
+  "nombre": "Entrenador de piedra Atlas",
+  "grupo": "espalda",
+  "equipo": "otro",
+  "musculos": "lb|bi,fo,gl,ha,qu"
+ },
+ {
+  "nombre": "Envión con dos kettlebells a dos manos",
+  "grupo": "hombro",
+  "equipo": "kettlebell",
+  "musculos": "sh|ca,qu,tr"
+ },
+ {
+  "nombre": "Envión de potencia",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ab,ca,gl,ha,sh,tr"
+ },
+ {
+  "nombre": "Envión en tijera",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|gl,ha,sh,tr"
+ },
+ {
+  "nombre": "Equilibrio boca abajo",
+  "grupo": "gluteo",
+  "equipo": "fitball",
+  "musculos": "gl|ab,ha"
+ },
+ {
+  "nombre": "Equilibrio de arrancada",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ca,gl,ha,sh,tr"
+ },
+ {
+  "nombre": "Equilibrio de arrancada con impulso",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ab,fo,gl,ha,sh,tr"
+ },
+ {
+  "nombre": "Equilibrio de envión",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|gl,ha,qu,tr"
+ },
+ {
+  "nombre": "Escaleras de potencia",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|ad,ca,gl,lb,qu,sh,tp"
+ },
+ {
+  "nombre": "Extensión con asa de cadena",
+  "grupo": "triceps",
+  "equipo": "otro",
+  "musculos": "tr"
+ },
+ {
+  "nombre": "Extensión de tríceps sobre la cabeza con kettlebell",
+  "grupo": "triceps",
+  "equipo": "kettlebell",
+  "musculos": "tr|sh,ab"
+ },
+ {
+  "nombre": "Extensión de tríceps sobre la cabeza con trineo",
+  "grupo": "triceps",
+  "equipo": "trineo",
+  "musculos": "tr"
+ },
+ {
+  "nombre": "Flexiones con manos juntas y separadas",
+  "grupo": "pecho",
+  "equipo": "corporal",
+  "musculos": "ch|sh,tr"
+ },
+ {
+  "nombre": "Flexión de cadera con banda",
+  "grupo": "cuadriceps",
+  "equipo": "banda",
+  "musculos": "qu"
+ },
+ {
+  "nombre": "Flexión previa del envión",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|ab,ca"
+ },
+ {
+  "nombre": "Giro completo con balón medicinal",
+  "grupo": "core",
+  "equipo": "balon",
+  "musculos": "ab|sh"
+ },
+ {
+  "nombre": "Halo con kettlebell",
+  "grupo": "hombro",
+  "equipo": "kettlebell",
+  "musculos": "sh|tp,mb,ab,tr"
+ },
+ {
+  "nombre": "Halo con kettlebell y extensión",
+  "grupo": "hombro",
+  "equipo": "kettlebell",
+  "musculos": "sh,tr|tp,mb,ab"
+ },
+ {
+  "nombre": "Impulso a una pierna",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,ha"
+ },
+ {
+  "nombre": "Isométrico de cuello delante y detrás",
+  "grupo": "espalda",
+  "equipo": "corporal",
+  "musculos": "ne"
+ },
+ {
+  "nombre": "Isométrico de cuello lateral",
+  "grupo": "espalda",
+  "equipo": "corporal",
+  "musculos": "ne"
+ },
+ {
+  "nombre": "Lanzamiento con cuchara con balón medicinal",
+  "grupo": "hombro",
+  "equipo": "balon",
+  "musculos": "sh|ab,ha,qu"
+ },
+ {
+  "nombre": "Lanzamiento de balón medicinal hacia atrás",
+  "grupo": "hombro",
+  "equipo": "balon",
+  "musculos": "sh"
+ },
+ {
+  "nombre": "Lanzamiento por encima de la cabeza tumbado a dos manos",
+  "grupo": "core",
+  "equipo": "balon",
+  "musculos": "ab|ch,la,sh"
+ },
+ {
+  "nombre": "Lanzamiento por encima de la cabeza tumbado a una mano",
+  "grupo": "core",
+  "equipo": "balon",
+  "musculos": "ab|ch,la,sh"
+ },
+ {
+  "nombre": "Levantamiento de tronco (log lift)",
+  "grupo": "hombro",
+  "equipo": "otro",
+  "musculos": "sh|ab,ch,gl,ha,lb,mb,qu,tp,tr"
+ },
+ {
+  "nombre": "Levantamiento turco con kettlebell (zancada)",
+  "grupo": "hombro",
+  "equipo": "kettlebell",
+  "musculos": "sh|ab,ha,qu,tr"
+ },
+ {
+  "nombre": "Llevada al rack",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|fo,tp"
+ },
+ {
+  "nombre": "Mancuerna de circo",
+  "grupo": "hombro",
+  "equipo": "otro",
+  "musculos": "sh|fo,gl,ha,lb,tp,tr"
+ },
+ {
+  "nombre": "Movimiento de brazos de rodillas",
+  "grupo": "hombro",
+  "equipo": "otro",
+  "musculos": "sh|ab"
+ },
+ {
+  "nombre": "Navaja lateral",
+  "grupo": "core",
+  "equipo": "corporal",
+  "musculos": "ab"
+ },
+ {
+  "nombre": "Pallof press con rotación",
+  "grupo": "core",
+  "equipo": "polea",
+  "musculos": "ab|ch,sh,tr"
+ },
+ {
+  "nombre": "Parciales de potencia",
+  "grupo": "hombro",
+  "equipo": "mancuernas",
+  "musculos": "sh"
+ },
+ {
+  "nombre": "Paseo con yugo",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ab,abd,ad,ca,gl,ha,lb"
+ },
+ {
+  "nombre": "Paso cruzado rápido (carioca)",
+  "grupo": "aductores",
+  "equipo": "otro",
+  "musculos": "ad|ab,abd,ca,gl,ha,qu"
+ },
+ {
+  "nombre": "Peso muerto con coche",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|fo,gl,ha,lb,tp"
+ },
+ {
+  "nombre": "Peso muerto con rickshaw",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|fo,gl,ha,lb,tp"
+ },
+ {
+  "nombre": "Peso muerto de arrancada",
+  "grupo": "femoral",
+  "equipo": "barra",
+  "musculos": "ha|fo,gl,ha,lb,qu,tp"
+ },
+ {
+  "nombre": "Piedras Atlas",
+  "grupo": "espalda",
+  "equipo": "otro",
+  "musculos": "lb|ab,ad,bi,ca,fo,gl,ha,mb,qu,tp"
+ },
+ {
+  "nombre": "Pinza con discos",
+  "grupo": "antebrazo",
+  "equipo": "otro",
+  "musculos": "fo"
+ },
+ {
+  "nombre": "Press con cadenas",
+  "grupo": "pecho",
+  "equipo": "otro",
+  "musculos": "ch|sh,tr"
+ },
+ {
+  "nombre": "Press con tablas (board press)",
+  "grupo": "triceps",
+  "equipo": "barra",
+  "musculos": "tr|ch,fo,la,sh"
+ },
+ {
+  "nombre": "Press de pecho de pie en polea",
+  "grupo": "pecho",
+  "equipo": "polea",
+  "musculos": "ch|sh,tr"
+ },
+ {
+  "nombre": "Press de suelo",
+  "grupo": "triceps",
+  "equipo": "barra",
+  "musculos": "tr|ch,sh"
+ },
+ {
+  "nombre": "Press de suelo con cadenas",
+  "grupo": "triceps",
+  "equipo": "barra",
+  "musculos": "tr|ch,sh"
+ },
+ {
+  "nombre": "Press de suelo con mancuernas",
+  "grupo": "triceps",
+  "equipo": "mancuernas",
+  "musculos": "tr|ch,sh"
+ },
+ {
+  "nombre": "Press de suelo con pierna cruzada",
+  "grupo": "pecho",
+  "equipo": "kettlebell",
+  "musculos": "ch|sh,tr"
+ },
+ {
+  "nombre": "Press de tríceps tumbado a la barbilla",
+  "grupo": "triceps",
+  "equipo": "barraz",
+  "musculos": "tr"
+ },
+ {
+  "nombre": "Press para a una mano con kettlebell",
+  "grupo": "hombro",
+  "equipo": "kettlebell",
+  "musculos": "sh|tr"
+ },
+ {
+  "nombre": "Progresión de saltos a una pierna",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Puente de cadera en fitball",
+  "grupo": "gluteo",
+  "equipo": "fitball",
+  "musculos": "gl|ha"
+ },
+ {
+  "nombre": "Push press",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|qu,tr"
+ },
+ {
+  "nombre": "Push press tras nuca",
+  "grupo": "hombro",
+  "equipo": "barra",
+  "musculos": "sh|ca,qu,tr"
+ },
+ {
+  "nombre": "Recogimiento de piernas",
+  "grupo": "core",
+  "equipo": "corporal",
+  "musculos": "ab"
+ },
+ {
+  "nombre": "Remo al mentón a una mano en multipower",
+  "grupo": "hombro",
+  "equipo": "multipower",
+  "musculos": "sh|bi,tp"
+ },
+ {
+  "nombre": "Remo al mentón con banda",
+  "grupo": "espalda",
+  "equipo": "banda",
+  "musculos": "tp|sh"
+ },
+ {
+  "nombre": "Remo con barra en banco",
+  "grupo": "espalda",
+  "equipo": "barra",
+  "musculos": "mb|bi,la"
+ },
+ {
+  "nombre": "Remo con trineo",
+  "grupo": "espalda",
+  "equipo": "trineo",
+  "musculos": "mb|bi,la"
+ },
+ {
+  "nombre": "Resistencia de cuello boca abajo con disco",
+  "grupo": "espalda",
+  "equipo": "otro",
+  "musculos": "ne"
+ },
+ {
+  "nombre": "Resistencia de cuello boca arriba con disco",
+  "grupo": "espalda",
+  "equipo": "otro",
+  "musculos": "ne"
+ },
+ {
+  "nombre": "Rotaciones de muñeca con barra",
+  "grupo": "antebrazo",
+  "equipo": "barra",
+  "musculos": "fo"
+ },
+ {
+  "nombre": "Rotación interna con banda",
+  "grupo": "hombro",
+  "equipo": "banda",
+  "musculos": "sh"
+ },
+ {
+  "nombre": "Rueda de Conan",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ab,bi,ca,fo,lb,sh,tp"
+ },
+ {
+  "nombre": "Salto al banco",
+  "grupo": "cuadriceps",
+  "equipo": "corporal",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Salto al cajón sentado con mancuernas",
+  "grupo": "cuadriceps",
+  "equipo": "mancuernas",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Salto cohete",
+  "grupo": "cuadriceps",
+  "equipo": "corporal",
+  "musculos": "qu|ca,ha"
+ },
+ {
+  "nombre": "Salto con rodillas al pecho",
+  "grupo": "femoral",
+  "equipo": "corporal",
+  "musculos": "ha|abd,ad,ca,gl,qu"
+ },
+ {
+  "nombre": "Salto de zancada a una pierna",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Salto de zancada cruzado",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Salto en profundidad",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Salto en profundidad lineal",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Salto frontal al cajón",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|abd,ad,ca,gl,qu"
+ },
+ {
+  "nombre": "Salto lateral",
+  "grupo": "aductores",
+  "equipo": "corporal",
+  "musculos": "ad|abd,ca,gl,ha,qu"
+ },
+ {
+  "nombre": "Salto lateral a una pierna",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Salto lateral al cajón",
+  "grupo": "aductores",
+  "equipo": "otro",
+  "musculos": "ad|abd,ca,gl,ha,qu"
+ },
+ {
+  "nombre": "Salto lateral de longitud",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Salto lateral y sprint",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,ha"
+ },
+ {
+  "nombre": "Salto rápido",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,ha"
+ },
+ {
+  "nombre": "Saltos al cajón múltiples",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|abd,ad,ca,gl,qu"
+ },
+ {
+  "nombre": "Saltos de vallas",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Saltos diagonales alternos",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Saltos laterales sobre conos",
+  "grupo": "aductores",
+  "equipo": "otro",
+  "musculos": "ad|abd,ca,gl,ha,qu"
+ },
+ {
+  "nombre": "Saltos sobre cajón (box skip)",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|abd,ad,ca,gl,qu"
+ },
+ {
+  "nombre": "Saltos sobre conos",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Sentadilla a una pierna a cajón alto",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|gl,ha"
+ },
+ {
+  "nombre": "Sentadilla con desplazamiento de discos",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Sentadilla con kettlebell sobre la cabeza a una mano",
+  "grupo": "cuadriceps",
+  "equipo": "kettlebell",
+  "musculos": "qu|ca,gl,ha,sh"
+ },
+ {
+  "nombre": "Sentadilla pistol en multipower",
+  "grupo": "cuadriceps",
+  "equipo": "multipower",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Sentadilla plié con mancuerna",
+  "grupo": "cuadriceps",
+  "equipo": "mancuernas",
+  "musculos": "qu|ab,ca,gl,ha"
+ },
+ {
+  "nombre": "Separación de banda (pull apart)",
+  "grupo": "hombro",
+  "equipo": "banda",
+  "musculos": "sh|mb,tp"
+ },
+ {
+  "nombre": "Serie de garra en movimiento",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|ca,qu"
+ },
+ {
+  "nombre": "Sprint con zancadas",
+  "grupo": "cuadriceps",
+  "equipo": "maquina",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Sprint de un cono",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Sprint en banco",
+  "grupo": "cuadriceps",
+  "equipo": "otro",
+  "musculos": "qu|ca,gl,ha"
+ },
+ {
+  "nombre": "Step-up con elevación de rodilla",
+  "grupo": "gluteo",
+  "equipo": "corporal",
+  "musculos": "gl|ha,qu"
+ },
+ {
+  "nombre": "Swing vertical con mancuerna",
+  "grupo": "femoral",
+  "equipo": "mancuernas",
+  "musculos": "ha|gl,qu,sh"
+ },
+ {
+  "nombre": "Talones al glúteo con dos piernas",
+  "grupo": "cuadriceps",
+  "equipo": "corporal",
+  "musculos": "qu|abd,ad,ca,gl,ha"
+ },
+ {
+  "nombre": "Talón al glúteo a una pierna",
+  "grupo": "cuadriceps",
+  "equipo": "corporal",
+  "musculos": "qu|ca,ha"
+ },
+ {
+  "nombre": "Tirón de cargada",
+  "grupo": "cuadriceps",
+  "equipo": "barra",
+  "musculos": "qu|fo,gl,ha,lb,tp"
+ },
+ {
+  "nombre": "Tríceps sobre la cabeza con banda a velocidad",
+  "grupo": "triceps",
+  "equipo": "banda",
+  "musculos": "tr"
+ },
+ {
+  "nombre": "Técnica de salida en tres fases",
+  "grupo": "femoral",
+  "equipo": "otro",
+  "musculos": "ha|ca,qu"
+ }
+]

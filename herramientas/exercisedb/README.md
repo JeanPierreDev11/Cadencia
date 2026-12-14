@@ -18,14 +18,17 @@ El mapa de fatiga muscular y «entrenado esta semana» siguen con nuestro modelo
 | `duplicados.json` | Antiguos que son **el mismo ejercicio** que uno de ExerciseDB (revisados a mano, 17-11-2026). `principales`: siguen con su nombre y toman la imagen. `viejos`: se quitaron de `js/ejercicios.js` y su nombre queda como alias del nuevo (`VIEJOS` en `ejercicios-db.js` → `ALIAS_VIEJOS` en `entreno.js`), así el historial, las rutinas y los favoritos guardados con el nombre antiguo siguen enlazados. |
 | `duplicados.json` → `compartidas` | Ejercicios sin imagen propia que muestran la de otro que se hace igual (los dos siguen en la biblioteca). Los ids `c-…` son animaciones propias (`herramientas/ejercicios3d/animar.py`). |
 | `generar.mjs` | Crea `js/ejercicios-db.js` (`node herramientas/exercisedb/generar.mjs`): el mapa nombre → id y los ejercicios nuevos con grupo, equipo y músculos. **Falla** si una imagen no trabaja el músculo principal del ejercicio o no existe en disco; las excepciones revisadas a mano van en `REVISADOS`. |
+| `renombres.json` | Nombre **guardado** (id, no cambia nunca) → nombre que se ve. Así se corrige un nombre sin tocar historial, rutinas, notas ni Rango. El generador falla si dos nombres chocan. |
+| `ejercicios-pendientes.json` | GENERADO: ejercicios de la app **sin animación**. No salen en la biblioteca ni en las rutinas nuevas (Fase 2: entran solos en cuanto tengan un id o una animación propia en `duplicados.json` → `compartidas`). El historial que ya los usa sigue funcionando. |
 | `fallos.json` | Ids que no se pudieron descargar en la última ejecución (si hay). |
 | `../../.github/workflows/exercisedb.yml` | El proceso de GitHub («Descargar ejercicios de ExerciseDB»). Guarda lo descargado en la misma rama. |
 
 ## Cómo se ven en la app
 
-- Los ejercicios con id en `IMGDB` (js/ejercicios-db.js) muestran `public/ejercicios/db/<id>-180.webp` en listas y miniaturas y `<id>-360.webp` (animado) en la ficha. Los demás dibujan la figura anatómica propia.
+- Los ejercicios con id en `IMGDB` (js/ejercicios-db.js) muestran `public/ejercicios/db/<id>-180.webp` en listas y miniaturas y `<id>-360.webp` (animado) en la ficha. Los demás no salen en la biblioteca; si ya están en un entreno o una rutina, dibujan la figura anatómica.
 - Los ejercicios nuevos (`DBX`) entran en la biblioteca con su nombre en español; el buscador también entiende el nombre en inglés.
-- Los nombres ya usados en entrenos y rutinas **no se cambian nunca** (el historial guarda el nombre).
+- Los nombres ya usados en entrenos y rutinas **no se cambian nunca** (el historial guarda el nombre): para ver otro, `renombres.json`.
+- Sinónimos del buscador (`aliases`): reglas en `src/data/sinonimos.js`.
 
 ## Rehacer o ampliar
 

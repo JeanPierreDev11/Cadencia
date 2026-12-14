@@ -1,0 +1,25 @@
+{
+ "id": "c-flexiones-pica",
+ "app": "Flexiones en pica",
+ "movimiento": "flexionPica",
+ "zonas": {
+  "principales": [
+   "sh"
+  ],
+  "secundarias": [
+   "tr",
+   "ch"
+  ]
+ },
+ "camara": {
+  "yaw": 75,
+  "pitch": 8,
+  "fov": 24,
+  "margen": 0.98
+ },
+ "equipo": [
+  {
+   "tipo": "colchoneta"
+  }
+ ]
+}

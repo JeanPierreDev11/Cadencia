@@ -12,6 +12,7 @@ const catalogo = leer('catalogo.json');
 const nombres = leer('nombres-es.json');
 const principales = leer('emparejamiento.json');   // ejercicios principales de la app → id (revisados a mano)
 const auto = leer('emparejamiento-auto.json');     // el resto de la app → id (parecido alto)
+const renombres = leer('renombres.json');           // nombre guardado (id, no cambia nunca) → nombre que se ve
 const dup = leer('duplicados.json');               // repetidos: «principales» toman la imagen; «viejos» se retiran y quedan como alias del nuevo; «compartidas» toman prestada la de otro
 
 // Nombres que ya existen en la app (sin las entradas de ExerciseDB generadas antes)
@@ -131,6 +132,21 @@ for (const [n, mu] of [...BIBLIOTECA.map((x) => [x.n, x.mu]), ...EXTRA.map((x) =
 for (const [n, id] of Object.entries(IMGDB)) for (const r of [180, 360]) if (!existsSync(join(RAIZ, 'public', 'ejercicios', 'db', `${id}-${r}.webp`))) malos.push(`${n}: falta ${id}-${r}.webp`);
 if (malos.length) throw new Error(`Imágenes que no corresponden al ejercicio:\n${malos.join('\n')}`);
 
+// Cada renombre parte de un ejercicio del catálogo y llega a un nombre que no usa nadie más (ni como id).
+const ids = new Map([...BIBLIOTECA.map((x) => x.n), ...EXTRA.map((x) => x[0]), ...nuevos.map((f) => f[0])].map((n) => [norm(n), n]));
+const vistos = new Map();
+for (const n of [...ids.values()]) {
+  const v = renombres[n] || n, k = norm(v);
+  if (vistos.has(k)) malos.push(`«${v}» se repite: ${vistos.get(k)} / ${n}`);
+  if (renombres[n] && ids.has(k) && ids.get(k) !== n) malos.push(`«${n}» → «${v}», que ya es el id de otro ejercicio`);
+  vistos.set(k, n);
+}
+for (const n of Object.keys(renombres)) if (!ids.has(norm(n))) malos.push(`renombres.json: «${n}» no es de ningún ejercicio`);
+if (malos.length) throw new Error(`Renombres que chocan:\n${malos.join('\n')}`);
+// Fase 2: ejercicios de la app sin animación. No se ven en el catálogo hasta que tengan una (emparejamiento*.json, duplicados.json o c-….json).
+const pendientes = [...BIBLIOTECA.map((x) => [x.n, x.m, x.eq, x.mu]), ...EXTRA.map((x) => [x[0], x[1], x[2], x[4]])].filter(([n]) => !IMGDB[n]).map(([nombre, grupo, eq, musculos]) => ({ nombre, grupo, equipo: eq, musculos }));
+writeFileSync(join(AQUI, 'ejercicios-pendientes.json'), JSON.stringify(pendientes, null, 1) + '\n');
+
 const claves = Object.keys(IMGDB).sort((a, b) => a.localeCompare(b, 'es'));
 const imgdb = '{' + claves.map((k) => JSON.stringify(k) + ':' + JSON.stringify(IMGDB[k])).join(',') + '}';
 const salida = `// GENERADO por herramientas/exercisedb/generar.mjs — no lo edites a mano.
@@ -141,6 +157,8 @@ export const IMGDB = ${imgdb};
 export const DBX = ${JSON.stringify(nuevos)};
 // VIEJOS: nombre antiguo (retirado de la biblioteca) → nombre del ejercicio nuevo que lo sustituye.
 export const VIEJOS = ${JSON.stringify(VIEJOS)};
+// RENOMBRES: nombre con el que se guarda (id) → nombre que se ve.
+export const RENOMBRES = ${JSON.stringify(renombres)};
 `;
 writeFileSync(join(RAIZ, 'js', 'ejercicios-db.js'), salida);
-console.log(`IMGDB: ${claves.length} · nuevos: ${nuevos.length} · nombre ya existente: ${colisiones} · viejos retirados: ${Object.keys(VIEJOS).length} · principales con imagen: ${Object.keys(dup.principales).length} · repetidos: ${repetidos} · sin nombre: ${sinNombre}`);
+console.log(`IMGDB: ${claves.length} · nuevos: ${nuevos.length} · nombre ya existente: ${colisiones} · viejos retirados: ${Object.keys(VIEJOS).length} · principales con imagen: ${Object.keys(dup.principales).length} · renombrados: ${Object.keys(renombres).length} · pendientes sin animación: ${pendientes.length} · repetidos: ${repetidos} · sin nombre: ${sinNombre}`);
