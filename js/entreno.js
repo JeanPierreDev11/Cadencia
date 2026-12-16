@@ -211,15 +211,18 @@ export function beatsRecord(before, after) {
 // Series de la última vez que hiciste ese ejercicio (ws ordenado de más reciente a más antiguo).
 // Nombre «oficial» de un ejercicio (resuelve alias como «Cinta de correr» → «Caminadora / Cinta de correr»).
 export const canon = (n) => { const x = ejercicio(n); return x ? x.n : String(n || '').trim(); };
-export function lastSets(ws, name) {
-  const key = canon(name).toLowerCase();
-  if (!key) return null;
-  for (const w of ws) {
+export const lastSets = (ws, name) => sesionesEj(ws, name, 1)[0] || null;
+// Series de trabajo de las `max` últimas sesiones de un ejercicio (la más reciente primero).
+export function sesionesEj(ws, name, max = 5) {
+  const key = canon(name).toLowerCase(), out = [];
+  if (!key) return out;
+  for (const w of ws || []) {
     for (const ej of w.ejercicios || []) {
-      if (canon(ej.n).toLowerCase() === key && trabajo(ej.series).length) return trabajo(ej.series);
+      if (canon(ej.n).toLowerCase() === key && trabajo(ej.series).length) { out.push(trabajo(ej.series)); break; }
     }
+    if (out.length >= max) break;
   }
-  return null;
+  return out;
 }
 
 /* ---------- Pro: sobrecarga progresiva y 1RM ---------- */
@@ -299,14 +302,21 @@ export function consejoCarga({ kg, reps, rir }, { lo, hi }, antes, ultima) {
   if ((mismo(antes) && reps > antes.reps) || (mismo(ultima) && reps > ultima.reps)) return 'progreso';
   return reps < lo && !(rir >= 2) && !(mismo(antes) && reps === antes.reps) ? 'baja' : 'manten';
 }
-// Sugerencia para la misma serie de la próxima sesión: sin llegar al tope → mismo peso +1 rep; en el tope → sube el peso y vuelve al mínimo
-// del rango (si fue al fallo, RIR 0, repite). Sin peso (corporal) → +1 rep. Sin rango (tiempo) → sin sugerencia.
-export function sugerirSerie(prev, rango, paso = 2.5) {
-  if (!prev || !rango) return null;
-  const kg = Number(prev.kg) || 0, reps = Math.round(Number(prev.reps));
-  if (!(reps >= 1)) return null;
-  if (kg > 0 && reps >= rango.hi) return prev.rir === 0 ? { kg, reps } : { kg: Math.round((kg + paso) * 100) / 100, reps: Math.max(1, rango.desde) };
-  return { kg, reps: reps + 1 };
+// ¿Listo para subir de peso? Lee las últimas sesiones (sesionesEj): con el peso más alto de la última, sube si (a) todas sus series
+// llegaron al tope del rango sin ir al fallo, (b) le sobra margen (RIR medio ≥ 3 sin bajar del mínimo) o (c) lleva 3 sesiones o más
+// con ese peso, sin bajar del mínimo y rozando el tope o con RIR medio ≥ 2. Si no, null: la referencia enseña la última sesión tal cual.
+export function listoParaSubir(sesiones, rango) {
+  const ss = (sesiones || []).filter((x) => x && x.length).slice(0, 5);
+  if (!rango || !ss.length) return false;
+  const kgMax = (x) => Math.max(...x.map((q) => Number(q.kg) || 0)), k = kgMax(ss[0]);
+  if (!(k > 0)) return false;
+  const a = ss[0].filter((q) => (Number(q.kg) || 0) === k), reps = a.map((q) => Math.round(Number(q.reps)) || 0);
+  const rirs = a.map((q) => (q.rir === '' || q.rir == null ? NaN : Number(q.rir))).filter(Number.isFinite);
+  const rir = rirs.length ? rirs.reduce((x, y) => x + y, 0) / rirs.length : NaN, minR = Math.min(...reps);
+  if (minR >= rango.hi && !(rir < 1)) return true;
+  if (rir >= 3 && minR >= rango.lo) return true;
+  let igual = 0; while (igual < ss.length && kgMax(ss[igual]) === k) igual++;
+  return igual >= 3 && minR >= rango.lo && (Math.max(...reps) >= rango.hi - 1 || rir >= 2);
 }
 
 /* ================================================================== */
@@ -1668,6 +1678,13 @@ function marcasFuerza(entrenos) {
   }
   return map;
 }
+// Peso máximo apuntado en un ejercicio (kg por lado o total, como en los récords), o null si no hay ninguna serie con peso.
+export function pesoRecord(entrenos, n, porLado) {
+  const m = marcasFuerza(entrenos || []).get(`${claveEj(n)}|${porLado ? 'lado' : 'total'}`);
+  return m && m.peso ? m.peso.kg : null;
+}
+// ¿Peso sospechoso de dedazo? Más de un 40 % sobre el récord o más del doble de la serie anterior.
+export const pesoSospechoso = (kg, record, anterior) => kg > 0 && ((record > 0 && kg > record * 1.4) || (anterior > 0 && kg > anterior * 2));
 const textoMarca = (m, porLado) => (m.kg > 0 ? `${coma(m.kg)} kg${porLado ? ' por lado' : ''} × ${m.reps}` : `${m.reps} reps`);
 
 // Récords batidos en `entrenoActual` frente a `entrenosPrevios` (el propio entreno se excluye por id: editarlo no lo compara consigo

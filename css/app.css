@@ -3015,6 +3015,7 @@ html:has(.screen.live), body:has(.screen.live) { background: var(--bg-primary); 
 .lv-sn.t-warmup, .screen.live .lset .lv-sn.t-warmup { background: color-mix(in srgb, var(--lv-amber) 18%, transparent); color: var(--lv-amber); }
 .lv-sn.t-dropset, .screen.live .lset .lv-sn.t-dropset { background: color-mix(in srgb, var(--lv-cyan) 18%, transparent); color: var(--lv-cyan); }
 .lv-sn.t-failure, .screen.live .lset .lv-sn.t-failure { background: color-mix(in srgb, var(--status-error) 18%, transparent); color: var(--status-error); }
+.screen.live .lset .lv-sn.sn-pr { background: color-mix(in srgb, var(--brand-yellow) 18%, transparent); color: var(--brand-yellow); }
 .lv-sn .lado-t { position: absolute; right: -6px; bottom: -4px; font-size: 10px; color: var(--text-secondary); }
 /* celdas sin teclado del móvil: la activa en amarillo */
 .screen.live .lset .input[data-act="live-kp"], .screen.live .rir-in[data-act="live-kp"] { caret-color: transparent; cursor: pointer; user-select: none; -webkit-user-select: none; background: var(--lv-key); border: 1px solid var(--lv-line); color: var(--text-primary); }

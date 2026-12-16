@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.45', fecha: '2026-12-16',
+    es: ['Récords en vivo: al marcar una serie con más peso que tu récord en ese ejercicio, el número de la serie se convierte en una copa amarilla y te avisamos del nuevo récord.', 'Si escribes un peso muy por encima de tu récord o del doble de tu serie anterior, te preguntamos si es correcto antes de guardarlo, para que un dedazo no estropee tus récords ni tu Rango.', '«Sube peso» y «Baja el peso» solo salen cuando hacen falta y nunca en la última serie. Puedes apagarlos en Perfil → Preferencias → Recomendaciones de carga en entreno.', 'La referencia de cada serie muestra lo que hiciste la última vez, sin sumar 2,5 kg. Solo se pone en amarillo con el peso siguiente cuando tu historial dice que estás listo para subir.'],
+    fr: ["Records en direct : quand tu valides une série avec plus de charge que ton record sur cet exercice, le numéro de la série devient une coupe jaune et on te signale le nouveau record.", "Si tu saisis une charge bien au-dessus de ton record ou du double de ta série précédente, on te demande si elle est correcte avant de l'enregistrer, pour qu'une faute de frappe ne fausse ni tes records ni ton Rang.", "« Augmente la charge » et « Baisse la charge » n'apparaissent que si c'est utile et jamais sur la dernière série. Tu peux les désactiver dans Profil → Préférences → Recommandations de charge pendant la séance.", "La référence de chaque série affiche ce que tu as fait la dernière fois, sans ajouter 2,5 kg. Elle passe en jaune avec la charge suivante uniquement quand ton historique montre que tu es prêt à progresser."],
+  },
+  {
     v: '2.44', fecha: '2026-12-16',
     es: ['Foto del plato: si bloqueas el móvil o cambias de app mientras la IA analiza la foto, al volver la app lo reintenta sola en vez de mostrar un error.'],
     fr: ["Photo de l'assiette : si tu verrouilles ton téléphone ou changes d'appli pendant que l'IA analyse la photo, l'appli réessaie toute seule à ton retour au lieu d'afficher une erreur."],

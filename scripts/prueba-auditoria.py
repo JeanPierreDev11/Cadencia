@@ -264,8 +264,8 @@ with sync_playwright() as p:
     texto = pg.evaluate("[...document.querySelectorAll('.lsug')].map(e => e.textContent.trim())")
     casos = pg.evaluate("""async () => { const { sugerenciaCorporal: f } = await import('/js/entreno-ui.js');
       return [f(3, 6, 10, NaN), f(8, 6, 10, 0), f(8, 6, 10, 2), f(10, 6, 10, 1), f(11, 6, 10, NaN), f(10, 6, 10, 2)]; }""")
-    esperado = ['banda de asistencia', 'banda de asistencia', '+1 rep', '+1 rep', '+1 rep', '2,5 kg de lastre']
-    check('peso corporal: asistencia / +1 rep / lastre solo con RIR ≥ 2 en el tope', all(e in c for e, c in zip(esperado, casos)), casos)
+    esperado = ['banda de asistencia', 'banda de asistencia', '', '', '', '2,5 kg de lastre']
+    check('peso corporal: asistencia / nada / lastre solo con RIR ≥ 2 en el tope', all((e in c) if e else c == '' for e, c in zip(esperado, casos)), casos)
     check('dominadas a 0 kg: sin «Baja el peso», sugiere asistencia', texto and not any('Baja el peso' in x for x in texto) and any('banda de asistencia' in x for x in texto), texto)
     pg.evaluate("() => document.querySelector('[data-act=live-min], .screen.live [aria-label=Minimizar]') && document.querySelector('.screen.live [aria-label=Minimizar]').click()"); time.sleep(0.8)
 

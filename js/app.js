@@ -1679,7 +1679,9 @@ function pfCuerpo(v) {
     return `<div class="sheet-list"><section class="card"><h2>Apariencia</h2>
       <div class="seg" role="group" aria-label="Tema">${[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Sistema']].map(([k, l]) => `<button type="button" data-act="theme" data-v="${k}" aria-pressed="${t === k}">${l}</button>`).join('')}</div>
       <p class="small muted">${t === 'system' ? 'Sigue el modo claro u oscuro de tu móvil.' : t === 'light' ? 'Fondo claro con el mismo amarillo.' : 'Negro y amarillo, el estilo de Cadencia.'}</p></section>
-      <section class="card"><h2>${esc(I18N.t('sem.objetivo'))}</h2>${M.metaSemHTML()}<p class="small muted">${esc(I18N.t('sem.objetivo.nota'))}</p></section></div>`;
+      <section class="card"><h2>${esc(I18N.t('sem.objetivo'))}</h2>${M.metaSemHTML()}<p class="small muted">${esc(I18N.t('sem.objetivo.nota'))}</p></section>
+      <section class="card"><div class="rec-row"><div class="rec-t"><b id="cfg-recs">Recomendaciones de carga en entreno</b><span class="small muted">Avisos de «Sube peso» o «Baja el peso» y referencia en amarillo cuando toca progresar.</span></div>
+        <button type="button" class="switch" role="switch" aria-checked="${st.profile.recsCarga !== false}" aria-labelledby="cfg-recs" data-act="cfg-recs"><i></i></button></div></section></div>`;
   }
   if (v === 'suscripcion') return suscripcionHTML();
   if (v === 'integraciones' && CICLISMO) return `<div class="sheet-list">${S.integracionesHTML()}</div>`;
@@ -2172,6 +2174,10 @@ root.addEventListener('click', async (e) => {
     if (!on && st.tab === 'bici') { st.tab = 'inicio'; lsSet('cadencia-tab', 'inicio'); }
     render();
     try { await api.saveProfile(st.user.uid, { ciclismo: on }); } catch (e) { toast(errorText(e)); }
+  }
+  else if (act === 'cfg-recs') {
+    const on = st.profile.recsCarga === false; st.profile.recsCarga = on; render();
+    try { await api.saveProfile(st.user.uid, { recsCarga: on }); } catch (e) { toast(errorText(e)); }
   }
   else if (act === 'theme') { lsSet('cadencia-theme', THEMES.includes(v) ? v : 'dark'); applyTheme(); render(); }
   else if (act === 'cfg-open') { st.cfg = true; render(); }

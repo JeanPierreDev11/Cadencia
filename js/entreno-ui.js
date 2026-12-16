@@ -33,10 +33,37 @@ const RT = E.RTIPOS;
 const WK_DE = { fuerza: 'gym', bici: 'bici', cardio: 'cardio', otro: 'otro' }; // tipo de rutina → tipo de entreno registrado
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const kgTxt = (v) => nf(Math.round(v * 10) / 10);
-// Sugerencia Pro para la serie j: la misma serie de la última sesión (st.workouts ya viene de Firestore) con +1 rep o más peso.
 // Las series de calentamiento (w) van delante: «Anterior» y la sugerencia se leen por posición entre las series de trabajo.
 const idxTrabajo = (ex, j) => ex.s.slice(0, j).filter((q) => !q.w).length;
-const sugSerie = (ex, j) => (esPro() && !(st.live && st.live.edit) && !ex.s[j].w ? E.sugerirSerie(ex.prev[idxTrabajo(ex, j)], E.rangoReps(ex.n, ex.objReps), E.pasoCarga(ex.n, cargaLive(ex))) : null);
+const ultimaSerie = (ex, j) => ex.s.findLastIndex((q) => !q.w) === j;
+// Recomendaciones de carga en el entreno (Perfil → Preferencias; activadas salvo que se apaguen).
+const recsOn = () => !(st.profile && st.profile.recsCarga === false);
+// Historial del ejercicio (últimas sesiones y peso récord), calculado una vez por ejercicio y lista de entrenos.
+const memoEj = new WeakMap();
+function histEj(ex) {
+  const pl = !!ex.uni || cargaLive(ex) === 'por_lado', m = memoEj.get(ex);
+  if (m && m.pl === pl && m.ws === st.workouts) return m;
+  const r = { pl, ws: st.workouts, rec: E.pesoRecord(st.workouts, ex.n, pl), listo: E.listoParaSubir(E.sesionesEj(st.workouts, ex.n, 5), E.rangoReps(ex.n, ex.objReps)) };
+  memoEj.set(ex, r); return r;
+}
+// Sugerencia Pro: la referencia es la última sesión tal cual; solo si el historial dice que está listo para subir (y no es la última
+// serie) se propone el peso siguiente, en amarillo.
+const sugSerie = (ex, j) => {
+  if (!esPro() || (st.live && st.live.edit) || ex.s[j].w || !recsOn() || ultimaSerie(ex, j)) return null;
+  const p = ex.prev[idxTrabajo(ex, j)], kg = p && Number(p.kg), rg = E.rangoReps(ex.n, ex.objReps);
+  if (!(kg > 0) || !rg || !histEj(ex).listo) return null;
+  return { kg: Math.round((kg + E.pasoCarga(ex.n, cargaLive(ex))) * 100) / 100, reps: rg.desde };
+};
+// Kilos de una serie (en unilateral, el lado más cargado).
+const kgComa = (v) => String(v).replace('.', ',');
+const kgSerie = (ex, s) => Math.max(0, ...E.ladosSerie(s, num).slice(0, ex.uni ? 2 : 1).map((l) => l.kg || 0));
+// ¿Serie hecha que bate el peso récord de antes de hoy? Solo la primera que lo supera (las siguientes con el mismo peso, no).
+function esRecord(ex, j) {
+  const s = ex.s[j];
+  if (!s || !s.done || s.w || (st.live && st.live.edit) || ex.tipo === 'cardio') return false;
+  const rec = histEj(ex).rec, kg = kgSerie(ex, s);
+  return rec > 0 && kg > rec && ex.s.slice(0, j).every((q) => !q.done || q.w || kgSerie(ex, q) < kg);
+}
 // Límite gratuito: 3 rutinas y 3 ejercicios propios. Sin Pro, al llegar a 3 se avisa en lugar de crear.
 const LIM_FREE = 3;
 const sobreLimite = (tipo) => !esPro() && (tipo === 'rutinas' ? rutinasList().length : ((st.profile && st.profile.ejPropios) || []).length) >= LIM_FREE;
@@ -1976,19 +2003,20 @@ const livePlano = (L) => !!L.edit;
 // Guiado: consejo de peso tras cada serie hecha (doble progresión, E.consejoCarga).
 function sugerencia(ex, j) {
   const s = ex.s[j], rg = E.rangoReps(ex.n, ex.objReps);
-  if (!s.done || !rg) return '';
+  // Solo cuando hace falta: nunca en la última serie ni con las recomendaciones apagadas.
+  if (!s.done || !rg || !recsOn() || ultimaSerie(ex, j)) return '';
+  const primera = idxTrabajo(ex, j) === 0;
   // Unilateral: cuenta el lado con menos repeticiones.
   const dato = (q) => { if (!q) return null; const l = E.ladosSerie(q, num).slice(0, ex.uni ? 2 : 1); return { kg: Math.max(...l.map((x) => x.kg)), reps: Math.round(Math.min(...l.map((x) => x.reps))) }; };
   const { kg, reps } = dato(s), rir = num(s.rir);
   if (!(reps >= 1)) return '';
   // Sin lastre (dominadas, fondos, flexiones… a 0 kg) no hay peso que bajar: asistencia, +1 rep o, con margen (RIR ≥ 2) pasado el tope, lastre.
-  if (!(kg > 0)) return ex.objReps ? sugerenciaCorporal(reps, rg.lo, rg.hi, rir) : '';
-  const k = String(kg).replace('.', ','), antes = ex.s.slice(0, j).filter((q) => q.done && !q.w).pop();
+  if (!(kg > 0)) return ex.objReps ? sugerenciaCorporal(reps, rg.lo, rg.hi, rir, primera) : '';
+  const antes = ex.s.slice(0, j).filter((q) => q.done && !q.w).pop();
   const c = E.consejoCarga({ kg, reps, rir }, rg, dato(antes), dato(ex.prev[idxTrabajo(ex, j)]));
-  if (c === 'sube') return `${I.up} Sube peso (+${String(E.pasoCarga(ex.n, cargaLive(ex))).replace('.', ',')} kg)`;
-  if (c === 'baja') return `${I.dn} Baja el peso`;
-  if (c === 'repite') return `Mantén ${k} kg · repite dejando 1 rep de margen`;
-  return c === 'progreso' ? `¡Buena progresión! Mantén ${k} kg` : `Mantén ${k} kg · busca +1 rep`;
+  // Subir: solo en la primera serie y con holgura clara (2 reps sobre el tope o RIR ≥ 2). Bajar: por debajo del mínimo sin margen.
+  if (c === 'sube' && primera && (reps >= rg.hi + 2 || rir >= 2)) return `${I.up} Sube peso (+${String(E.pasoCarga(ex.n, cargaLive(ex))).replace('.', ',')} kg)`;
+  return c === 'baja' ? `${I.dn} Baja el peso` : '';
 }
 
 function liveTitleHTML(L) {
@@ -2066,8 +2094,8 @@ const fotoEj = (e, x) => { const src = x && E.imgDb(x, 180); return `<button typ
 const otraHoja = () => !!(st.progEj || st.exView || st.lib || st.discos || st.calentar || st.liveFin || st.codigo || st.pro || st.pf || st.limite || st.resumen || st.compartir || st.rutNuevos || st.postEnt || st.aviso);
 // Número de serie = botón que abre «Tipo de serie». Muestra W / D / F o el número de la serie de trabajo.
 function snBtn(e, i, j, s, wi, dos2) {
-  const tp = tipoSerie(s), letra = TIPOS_SERIE[tp] || String(wi + 1);
-  return `<button type="button" class="num sn lv-sn t-${tp}" data-act="live-tipo" data-v="${i}.${j}" aria-label="${s.w ? 'Serie de calentamiento' : `Serie ${wi + 1}`}: ${TIPO_NOMBRE[tp]}. Cambiar el tipo de serie">${letra}${dos2 ? '<b class="lado-t" aria-hidden="true">I</b>' : ''}</button>`;
+  const tp = tipoSerie(s), pr = esRecord(e, j), letra = pr ? I.trophy : TIPOS_SERIE[tp] || String(wi + 1);
+  return `<button type="button" class="num sn lv-sn t-${tp}${pr ? ' sn-pr' : ''}" data-act="live-tipo" data-v="${i}.${j}" aria-label="${s.w ? 'Serie de calentamiento' : `Serie ${wi + 1}`}${pr ? ' (nuevo récord)' : ''}: ${TIPO_NOMBRE[tp]}. Cambiar el tipo de serie">${letra}${dos2 ? '<b class="lado-t" aria-hidden="true">I</b>' : ''}</button>`;
 }
 function tipoSheetHTML() {
   const T = st.lvTipo, ex = T && st.live.ex[T.i], s = ex && ex.s[T.j];
@@ -2085,6 +2113,23 @@ function tipoSheetHTML() {
         ${op('dropset', 'D', 'Bajas el peso y sigues sin descanso.', !pro)}
         ${op('failure', 'F', 'Hasta el fallo: se apunta RIR 0.', !pro)}
         <button type="button" class="btn block tipo-del" data-act="live-tipo-del">× Eliminar serie</button>
+      </div>
+    </div>`;
+}
+// Peso sospechoso al marcar ✓: confirmar o volver a escribirlo.
+function pesoSheetHTML() {
+  const P = st.confPeso, ex = P && st.live.ex[P.i];
+  if (!ex) return '';
+  const kg = kgComa(P.kg);
+  return `<div class="sheet-back" data-act="live-peso-fix"></div>
+    <div class="sheet short lv" role="alertdialog" aria-modal="true" aria-label="Confirmar peso">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head"><span style="width:44px"></span><h2>¿Seguro que este peso es correcto?</h2><button type="button" class="iconbtn" data-act="live-peso-fix" aria-label="Cerrar">${I.close}</button></div>
+      <div class="sheet-list form-grid">
+        <p>${P.rec ? `Has puesto ${kg} kg (tu récord anterior es ${kgComa(P.rec)} kg)` : `Has puesto ${kg} kg (tu serie anterior es ${kgComa(P.ant)} kg)`}</p>
+        <p class="small muted">${esc(ex.n)}</p>
+        <button type="button" class="btn block" data-act="live-done" data-v="${P.i}.${P.j}" data-ok="1">Confirmar ${kg} kg</button>
+        <button type="button" class="btn ghost block" data-act="live-peso-fix">Corregir</button>
       </div>
     </div>`;
 }
@@ -2405,7 +2450,7 @@ function viewLive() {
     ${L.edit ? `<button type="button" class="link center bad" data-act="wk-del-ask" data-v="${esc(L.edit)}">Eliminar entrenamiento</button>` : ''}
     ${plano ? '' : restHTML()}
     ${kp}
-  </div>${otraHoja() ? '' : tipoSheetHTML() + menuSheetHTML() + coachSheetHTML()}`;
+  </div>${otraHoja() ? '' : tipoSheetHTML() + menuSheetHTML() + coachSheetHTML() + pesoSheetHTML()}`;
 }
 const liveBarHTML = () => `<button type="button" class="livebar" data-act="live-open"><span class="dot"></span><span><b>${esc(st.live.nombre)}</b><span class="small"><span id="live-bar-t">${liveIsToday() ? fmtClock(Date.now() - st.live.start) : 'En curso'}</span><span id="live-bar-rest"></span></span></span><span class="small">Volver</span></button>`;
 
@@ -3184,6 +3229,7 @@ root.addEventListener('click', async (e) => {
     if (act === 'live-hist') { const ex = Lv.ex[Number(v)]; st.lvMenu = null; st.kp = null; if (ex) return progAbrir(ex.n); return render(); }
     if (act === 'live-tipo') { const [i, j] = v.split('.').map(Number); st.lvTipo = { i, j }; st.kp = null; return render(); }
     if (act === 'live-tipo-close') { st.lvTipo = null; return render(); }
+    if (act === 'live-peso-fix') { const P = st.confPeso; st.confPeso = null; if (!P) return render(); return kpActivar(`${P.i}.${P.j}.kg`); }
     if (act === 'live-tipo-set' && st.lvTipo) {
       const T = st.lvTipo, ex = Lv.ex[T.i], q = ex && ex.s[T.j];
       if (q && (v === 'dropset' || v === 'failure') && !esPro()) { toast('Función Pro'); return; }
@@ -3233,7 +3279,15 @@ root.addEventListener('click', async (e) => {
       const on = hecha(s);
       if (!on && car && !rellenarCardio(ex, j)) { toast(ex.cm === 'aire' ? 'Escribe el tiempo o la distancia' : 'Escribe los minutos'); return; }
       if (!on && !car && !rellenarSerie(ex, j)) { toast('Escribe las repeticiones de la serie'); return; }
+      st.confPeso = null;
+      // Anti-dedazo: peso muy por encima del récord o de la serie anterior → confirmar antes de guardar.
+      const kg = car || s.w ? 0 : kgSerie(ex, s);
+      if (!on && kg && !b.dataset.ok && !Lv.edit) {
+        const rec = histEj(ex).rec, antes = ex.s.slice(0, j).filter((q) => q.done && !q.w).pop() || ex.prev[idxTrabajo(ex, j)], ant = antes ? kgSerie(ex, antes) : 0;
+        if (E.pesoSospechoso(kg, rec, ant)) { st.confPeso = { i, j, kg, rec: rec > 0 && kg > rec * 1.4 ? rec : 0, ant }; st.kp = null; return render(); }
+      }
       marcar(s, !on); Lv.msg = '';
+      if (!on && esRecord(ex, j)) toast(`¡Nuevo récord en ${ex.n}: ${kgComa(kg)} kg!`);
       // Serie de trabajo hecha: descanso del ejercicio (Off = nada; sin elegir = el de por defecto). Tras calentamiento o cardio, no.
       if (!on && !car && !s.w) { const ds = descansoDe(ex.n); if (ds !== 0) restStart(ds || 0); } else if (on && st.rest) st.rest = null;
       const y = window.scrollY; liveSave(); render(); window.scrollTo(0, y); return; // sin saltos: se queda donde estabas
@@ -3538,8 +3592,9 @@ function cuerpoRangoHTML(R) {
 }
 
 // Tras una serie de peso corporal sin lastre: r = reps hechas, [lo, hi] = rango objetivo, rir = NaN si no se anotó.
-export function sugerenciaCorporal(r, lo, hi, rir) {
-  if (r >= hi && rir >= 2) return `${I.up} Añade 2,5 kg de lastre`;
+// `primera`: el lastre solo se propone en la primera serie de trabajo. Sin desviación clara, nada.
+export function sugerenciaCorporal(r, lo, hi, rir, primera = true) {
+  if (primera && r >= hi && rir >= 2) return `${I.up} Añade 2,5 kg de lastre`;
   if (r < lo || rir === 0) return 'Usa banda de asistencia o busca repeticiones limpias con peso corporal';
-  return 'Mantén peso corporal y busca +1 rep';
+  return '';
 }

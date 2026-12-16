@@ -3887,5 +3887,15 @@
  "* Añade 2,5 kg de lastre": "* Ajoute 2,5 kg de lest",
  "Usa banda de asistencia o busca repeticiones limpias con peso corporal": "Utilise une bande d'assistance ou cherche des répétitions propres au poids du corps",
  "Mantén peso corporal y busca +1 rep": "Garde le poids du corps et vise +1 rép",
- "No se pudo conectar con Cadencia Coach. Inténtalo de nuevo en unos segundos.": "Impossible de joindre Cadencia Coach. Réessaie dans quelques secondes."
+ "No se pudo conectar con Cadencia Coach. Inténtalo de nuevo en unos segundos.": "Impossible de joindre Cadencia Coach. Réessaie dans quelques secondes.",
+ "Recomendaciones de carga en entreno": "Recommandations de charge pendant la séance",
+ "Avisos de «Sube peso» o «Baja el peso» y referencia en amarillo cuando toca progresar.": "Conseils « Augmente la charge » ou « Baisse la charge » et référence en jaune quand il est temps de progresser.",
+ "(nuevo récord)": "(nouveau record)",
+ "Confirmar peso": "Confirmer la charge",
+ "¿Seguro que este peso es correcto?": "Es-tu sûr que cette charge est correcte ?",
+ "Confirmar * kg": "Confirmer * kg",
+ "Corregir": "Corriger",
+ "Has puesto * kg (tu récord anterior es * kg)": "Tu as saisi * kg (ton record précédent est de * kg)",
+ "Has puesto * kg (tu serie anterior es * kg)": "Tu as saisi * kg (ta série précédente est de * kg)",
+ "¡Nuevo récord en *: * kg!": "Nouveau record en * : * kg !"
 }
