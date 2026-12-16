@@ -1614,7 +1614,7 @@ export function crearSecciones(ctx) {
   const noPro = (e) => { if (!(e && e.code === 'functions/permission-denied')) return false; if (st.profile) st.profile.isPro = false; st.scans = []; st.iaTallerBusy = false; st.iaTallerMsg = ''; st.pro = { from: 'servidor' }; render(); return true; };
   const iaErr = (e) => (e && e.code === 'functions/resource-exhausted' ? e.message : errorText(e));
 
-  // Reduce la foto (lado largo 1024 px, JPEG 0,8; también convierte HEIC de iPhone) para que suba rápido y gaste menos tokens de visión.
+  // Reduce la foto (lado largo 1024 px, JPEG 0,82; también convierte HEIC de iPhone) para que suba rápido y gaste menos tokens de visión.
   async function comprimir(file) {
     let img;
     try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {
@@ -1623,7 +1623,7 @@ export function crearSecciones(ctx) {
     const k = Math.min(1, 1024 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.8);
+    const url = c.toDataURL('image/jpeg', 0.82);
     return { url, b64: url.split(',')[1] };
   }
   // Miniatura cuadrada de 320 px (JPEG) que se guarda con la comida: tarjeta del feed y cabecera del detalle.
@@ -1644,8 +1644,8 @@ export function crearSecciones(ctx) {
     render();
     analizarScan(sc);
   }
-  async function analizarScan(sc) {
-    sc.fase = 'cargando'; sc.msg = ''; sc.pct = 4; render();
+  async function analizarScan(sc, intento = 0) {
+    sc.fase = 'cargando'; sc.msg = ''; if (!intento) sc.pct = 4; render();
     try {
       const r = await api.ia({ modo: 'plato', imagen: sc.b64 });
       if (!(st.scans || []).includes(sc)) return;
@@ -1660,6 +1660,11 @@ export function crearSecciones(ctx) {
       guardarDia(sc.fecha, [...dia(sc.fecha).items, ...add]);
       toast(`${add.length} ${add.length === 1 ? 'alimento guardado' : 'alimentos guardados'}${st.iaQuedan != null ? ` · te quedan ${st.iaQuedan} consultas de IA hoy` : ''}`);
     } catch (e) {
+      // iOS corta la conexión si la PWA pasa a segundo plano y el SDK lo da como `functions/internal` (sin respuesta del servidor): se repite una vez al volver.
+      if (e && e.code === 'functions/internal' && !intento && (st.scans || []).includes(sc)) {
+        await new Promise((ok) => { const ya = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', ya); setTimeout(ok, 1500); }; document.addEventListener('visibilitychange', ya); ya(); });
+        return analizarScan(sc, 1);
+      }
       reportarIA(api, 'IA foto del plato', e);
       if (!(st.scans || []).includes(sc)) return;
       if (noPro(e)) return;

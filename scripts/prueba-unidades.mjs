@@ -30,4 +30,6 @@ assert.deepEqual([ur.un, m2.k, m2.q, m2.g, paso(m2, ur, -1).k], ['ración', 1300
 // Servidor: el total es cantidad × gramosPorUnidad; lo incoherente se queda en gramos.
 const c = cuadrarUnidades([{ gramos: 30, cantidad: 2, unidad: 'rebanada', gramosPorUnidad: 30 }, { gramos: 150, cantidad: 150, unidad: 'g', gramosPorUnidad: 1 }, { gramos: 80, cantidad: 0, unidad: 'loncha', gramosPorUnidad: 20 }]);
 assert.deepEqual(c.map((x) => [x.gramos, x.unidad, x.cantidad, x.gramosPorUnidad]), [[60, 'rebanada', 2, 30], [150, 'g', 150, 1], [80, 'g', 80, 1]]);
+// Ingredientes rotos de la IA: los nulos fuera; sin gramos, 100 g.
+assert.deepEqual(cuadrarUnidades([null, { nombre: 'x', unidad: '' }]).map((x) => [x.gramos, x.unidad, x.cantidad]), [[100, 'g', 100]]);
 console.log('prueba-unidades: OK');

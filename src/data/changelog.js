@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.44', fecha: '2026-12-16',
+    es: ['Foto del plato: si bloqueas el móvil o cambias de app mientras la IA analiza la foto, al volver la app lo reintenta sola en vez de mostrar un error.'],
+    fr: ["Photo de l'assiette : si tu verrouilles ton téléphone ou changes d'appli pendant que l'IA analyse la photo, l'appli réessaie toute seule à ton retour au lieu d'afficher une erreur."],
+  },
+  {
     v: '2.43', fecha: '2026-12-14',
     es: ['Coach AI: si bloqueas el móvil o cambias de app mientras analiza tu entreno, al volver la app recupera el análisis sola en vez de decir que la IA ha tardado demasiado.'],
     fr: ["Coach AI : si tu verrouilles ton téléphone ou changes d'appli pendant l'analyse de ta séance, l'appli récupère l'analyse toute seule à ton retour au lieu d'afficher que l'IA a mis trop de temps."],
