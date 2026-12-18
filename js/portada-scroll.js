@@ -1,7 +1,8 @@
-// Scrollytelling de la portada pública (solo escritorio ≥ 1024 px y sin «reducir movimiento"). Se carga bajo demanda desde portada.js,
-// así que GSAP y Lenis no entran en la app ni en el móvil. Todo lo atado al scroll usa scrub + ease "none": bajar avanza y subir rebobina
+// Scrollytelling de la portada pública (PC y móvil, sin «reducir movimiento"). Se carga bajo demanda desde portada.js,
+// así que GSAP y Lenis no entran en la app. Todo lo atado al scroll usa scrub + ease "none": bajar avanza y subir rebobina
 // exactamente al mismo estado. Los estados (series, zona, chat) salen del progreso, nunca de un temporizador.
-// Debajo de 1024 px la portada pasa a una columna (el hero no cabe en pantalla para fijarlo): se queda el revelado CSS de siempre.
+// Debajo de 1024 px la portada va en una columna y el hero entero no cabe: se fija solo el mock (y solo el chat en el Coach),
+// el índice lateral de funciones se oculta y la tarjeta que no quepa bajo la cabecera se encoge para verse entera.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -9,13 +10,14 @@ import 'lenis/dist/lenis.css';
 import { I, esc } from './util.js';
 
 gsap.registerPlugin(ScrollTrigger);
-export const CONSULTA = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
+export const CONSULTA = '(prefers-reduced-motion: no-preference)';
 const entre = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 
 // d: { hero(k), zona(i), coach(estado), irA } lo pone portada.js. Devuelve la limpieza.
 export function montar(lp, d) {
   const mm = gsap.matchMedia();
-  mm.add(CONSULTA, () => {
+  mm.add({ pc: '(min-width: 1024px) and ' + CONSULTA, movil: '(max-width: 1023.98px) and ' + CONSULTA }, (ctx) => {
+    const movil = ctx.conditions.movil;
     lp.classList.add('is-story');
     const hh = lp.querySelector('.lp-top').offsetHeight;
     lp.style.setProperty('--lp-hh', hh + 'px');
@@ -33,8 +35,9 @@ export function montar(lp, d) {
     const k = { v: 0 };
     // fromTo + immediateRender:false en todo lo atado al scroll: el valor de partida es fijo y rebobinar vuelve exactamente a él
     // (con .to, un refresh con la línea de tiempo al final dejaba grabado el estado final como inicio).
-    gsap.timeline({ defaults: { ease: 'none', immediateRender: false }, scrollTrigger: { trigger: hero, start: () => 'top ' + hh, end: () => '+=' + libre() * 1.2, pin: true, scrub: 1, invalidateOnRefresh: true } })
-      .fromTo(txt, { opacity: 1 }, { opacity: 0.15, duration: 0.25 })
+    const fijo = movil ? { trigger: mock, start: () => 'center ' + (hh + libre() / 2) } : { trigger: hero, start: () => 'top ' + hh };
+    gsap.timeline({ defaults: { ease: 'none', immediateRender: false }, scrollTrigger: { ...fijo, end: () => '+=' + libre() * 1.2, pin: true, scrub: 1, invalidateOnRefresh: true } })
+      .fromTo(txt, { opacity: 1 }, { opacity: movil ? 1 : 0.15, duration: 0.25 })
       .fromTo(mock.querySelectorAll('.lp-mock-top, .lp-mock-ex, .lp-done'), { opacity: 1 }, { opacity: 0.3, duration: 0.25 }, 0)
       .fromTo(k, { v: 0 }, { v: 1, duration: 0.65, onUpdate: () => d.hero(k.v) }, 0.25)
       .to({}, { duration: 0.1 }); // respiro con las 3 series hechas
@@ -47,6 +50,10 @@ export function montar(lp, d) {
     bentos.prepend(nav);
     const items = [...nav.querySelectorAll('button')];
     gsap.set(cards.slice(1), { autoAlpha: 0, y: 24 });
+    // móvil: la tarjeta más alta (Nutrición IA) no cabe bajo la cabecera; se encoge lo justo para verse entera
+    const encoger = () => cards.forEach((c) => gsap.set(c, { scale: movil ? Math.min(1, (libre() - 24) / c.offsetHeight) : 1, transformOrigin: '50% 50%' }));
+    encoger();
+    ScrollTrigger.addEventListener('refreshInit', encoger);
     gsap.set(items.slice(1), { opacity: 0.3 });
     items[0].setAttribute('aria-current', 'true');
     const scan = lp.querySelector('.lp-b-scan .lp-scan'), laser = scan.querySelector('.lp-laser'), tags = [...lp.querySelectorAll('.lp-b-scan .lp-tag')];
@@ -79,7 +86,7 @@ export function montar(lp, d) {
     pr.querySelectorAll('.lp-pt').forEach((p, i) => tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.05 }, 4.1 + i * 0.06));
     tl.fromTo(pr.querySelector('.lp-prtag'), { opacity: 0 }, { opacity: 1, duration: 0.08 }, 4.65).to({}, { duration: 0.2 }, N - 0.2);
     const stTarjetas = tl.scrollTrigger;
-    const irTarjeta = (i) => lenis.scrollTo(stTarjetas.start + ((i + 0.45) / tl.duration()) * (stTarjetas.end - stTarjetas.start));
+    const irTarjeta = (i) => lenis.scrollTo(stTarjetas.start + ((i + 0.75) / tl.duration()) * (stTarjetas.end - stTarjetas.start));
     const onNav = (e) => { const b = e.target.closest('[data-story]'); if (b) irTarjeta(+b.dataset.story); };
     nav.addEventListener('click', onNav);
 
@@ -92,8 +99,9 @@ export function montar(lp, d) {
     chips.before(caja);
     const linea = caja.querySelector('.lp-chat-esc'), frase = chips.querySelector('[data-v="0"]').textContent.trim(); // ya traducida en el DOM
     let estado = -1;
+    const chat = coach.querySelector('.lp-chat');
     const stCoach = gsap.timeline({ scrollTrigger: {
-      trigger: coach, start: () => 'center ' + (hh + libre() / 2), end: () => '+=' + libre() * 1.4, pin: true, scrub: 1, invalidateOnRefresh: true,
+      trigger: movil ? chat : coach, start: () => 'center ' + (hh + libre() / 2), end: () => '+=' + libre() * 1.4, pin: true, scrub: 1, invalidateOnRefresh: true,
       onUpdate: (st) => {
         const p = st.progress, n = Math.round(entre(p, 0.1, 0.45) * frase.length);
         linea.textContent = p < 0.55 ? frase.slice(0, n) : '';
@@ -102,13 +110,13 @@ export function montar(lp, d) {
         if (e !== estado) { estado = e; d.coach(e); }
       },
     } }) // la columna de texto sigue al 100 % mientras se escribe y baja a 0,45 (legible) cuando llega la respuesta; duración total 1 = progreso
-      .fromTo(coach.querySelector('.lp-coach-txt'), { opacity: 1 }, { opacity: 0.45, ease: 'none', duration: 0.08, immediateRender: false }, 0.65)
+      .fromTo(coach.querySelector('.lp-coach-txt'), { opacity: 1 }, { opacity: movil ? 1 : 0.45, ease: 'none', duration: 0.08, immediateRender: false }, 0.65)
       .to({}, { duration: 0.27 }).scrollTrigger;
 
     d.irA = (el) => {
       const i = cards.indexOf(el);
       if (i >= 0) irTarjeta(i);
-      else if (el === coach) lenis.scrollTo(stCoach.start);
+      else if (el === coach) lenis.scrollTo(stCoach.start - (movil ? chat.offsetTop - coach.offsetTop : 0));
       else lenis.scrollTo(el, { offset: -(hh + 16) });
     };
     // Fuentes e imágenes cambian alturas: recalcular los tramos cuando estén
@@ -119,7 +127,7 @@ export function montar(lp, d) {
       lenis.destroy(); gsap.ticker.remove(tic); gsap.ticker.lagSmoothing(500, 33);
       nav.removeEventListener('click', onNav); nav.remove(); caja.remove();
       lp.classList.remove('is-story'); lp.style.removeProperty('--lp-hh'); d.irA = null;
-      removeEventListener('load', ScrollTrigger.refresh);
+      removeEventListener('load', ScrollTrigger.refresh); ScrollTrigger.removeEventListener('refreshInit', encoger);
     };
   });
   return () => mm.revert();

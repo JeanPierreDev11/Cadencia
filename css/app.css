@@ -2743,13 +2743,18 @@ html:has(.lp), body:has(.lp) { background: var(--bg-primary); }
   exit 0% { opacity: 1; }
   exit 100% { opacity: .12; }
 }
-/* Scrollytelling de escritorio (js/portada-scroll.js añade .is-story ≥ 1024 px y sin «reducir movimiento»). GSAP manda en lo fijado:
+/* Scrollytelling (js/portada-scroll.js añade .is-story en PC y móvil sin «reducir movimiento»). GSAP manda en lo fijado:
    fuera el revelado CSS y las animaciones por tiempo de escáner y gráfica, que ahora siguen al scroll. */
 .lp.is-story .lp-bentos > .lp-rv, .lp.is-story .lp-coach .lp-rv { animation: none; opacity: 1; transform: none; }
 .lp.is-story .lp-b-scan .lp-laser, .lp.is-story .lp-b-scan .lp-tag, .lp.is-story .lp-b-pr .lp-line, .lp.is-story .lp-b-pr .lp-pt, .lp.is-story .lp-b-pr .lp-prtag { animation: none !important; } /* !important: las de .is-in tienen más especificidad y con «forwards» tapan a GSAP */
 .lp.is-story .lp-b-pr .lp-line { stroke-dashoffset: 0; }
 .lp.is-story .lp-bentos { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: center; column-gap: 56px; height: calc(100vh - var(--lp-hh)); padding-block: 24px; box-sizing: border-box; }
 .lp.is-story .lp-bentos > .lp-bento { grid-area: 1 / 2; }
+@media (max-width: 1023.98px) { /* móvil: sin índice lateral, una tarjeta centrada en el hueco bajo la cabecera */
+  .lp.is-story .lp-bentos { grid-template-columns: minmax(0, 1fr); height: calc(100svh - var(--lp-hh)); padding-block: 12px; }
+  .lp.is-story .lp-bentos > .lp-bento { grid-area: 1 / 1; }
+  .lp.is-story .lp-story-nav { display: none; }
+}
 .lp-story-nav { grid-area: 1 / 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .lp-story-nav button { display: grid; gap: 6px; justify-items: start; width: 100%; min-height: 44px; padding: 14px 0 14px 18px; border: 0; border-left: 2px solid var(--lp-line); background: none; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); text-align: left; cursor: pointer; }
 .lp-story-nav button svg { display: none; }
@@ -3158,15 +3163,24 @@ html.i18n-cargando body { visibility: hidden; } /* mientras llega el diccionario
 @media (max-width: 1023.98px) {
   .lp-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; padding-top: 6px; padding-bottom: 10px; }
   .lp-top-btns { display: contents; }
-  .lp-brand { grid-column: 1 / 3; }
-  .lp-lang { grid-column: 3; grid-row: 1; }
+  .lp-lang { grid-row: 1; }
   .lp-login, .lp-top .lp-btn-sm { grid-row: 2; white-space: nowrap; }
   .lp-login { grid-column: 1; }
   .lp-top .lp-btn-sm { grid-column: 2 / 4; }
-  .lp-nav { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0; padding: 0; overflow: visible; }
-  .lp-nav a { grid-column: span 2; justify-content: center; padding: 0 8px; }
-  .lp-nav a:nth-child(n + 4) { grid-column: span 3; }
+  /* Los apartados van en un menú desplegable (botón de 3 líneas junto al idioma) */
+  .lp-brand { grid-column: 1 / 2; }
+  .lp-lang { grid-column: 2; justify-self: end; }
+  .lp-menu { grid-column: 3; grid-row: 1; }
+  .lp-nav { grid-row: 3; grid-column: 1 / -1; display: none; flex-direction: column; gap: 0; margin: 0; padding: 0; overflow: visible; border-top: 1px solid var(--lp-line); }
+  .lp-menu[aria-expanded="true"] ~ .lp-nav { display: flex; }
+  .lp-nav a { min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--lp-line); border-radius: 0; color: var(--text-primary); font-size: 16px; }
 }
+.lp-menu { display: grid; align-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; border: 1px solid var(--lp-line); border-radius: var(--r-sm); background: transparent; color: var(--text-primary); cursor: pointer; }
+.lp-menu i { display: block; height: 2px; background: currentColor; transition: transform .2s ease, opacity .2s ease; }
+.lp-menu[aria-expanded="true"] i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.lp-menu[aria-expanded="true"] i:nth-child(2) { opacity: 0; }
+.lp-menu[aria-expanded="true"] i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+@media (min-width: 1024px) { .lp-menu { display: none; } }
 
 @media (min-width: 1024px) {
   :root { --sb-w: 104px; --col: 800px; }

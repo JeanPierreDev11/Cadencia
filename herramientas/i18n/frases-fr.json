@@ -3904,5 +3904,6 @@
  "P * · C * · G *": "P * · G * · L *",
  "P * g · C * g · G * g": "P * g · G * g · L * g",
  "* kg/lado": "* kg/côté",
- "* kg/lado × * · RIR *": "* kg/côté × * · RIR *"
+ "* kg/lado × * · RIR *": "* kg/côté × * · RIR *",
+ "Menú": "Menu"
 }

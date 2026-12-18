@@ -199,7 +199,8 @@ export function portadaHTML(hayAvance, opts = {}) {
   return `<div class="lp">
     <header class="lp-top"><div class="lp-in lp-bar">
       <span class="lp-brand">${LOCKUP(24)}</span>
-      <nav class="lp-nav" aria-label="Secciones">${NAV.map(([id, t]) => `<a href="#${id}" data-lp="ir" data-v="${id}">${t}</a>`).join('')}</nav>
+      <button type="button" class="lp-menu" data-lp="menu" aria-expanded="false" aria-controls="lp-nav" aria-label="Menú"><i></i><i></i><i></i></button>
+      <nav class="lp-nav" id="lp-nav" aria-label="Secciones">${NAV.map(([id, t]) => `<a href="#${id}" data-lp="ir" data-v="${id}">${t}</a>`).join('')}</nav>
       <div class="lp-top-btns">
         ${selectorHTML('lp-lang')}
         <button type="button" class="lp-login" data-act="auth-ingresar">Iniciar sesión</button>
@@ -392,7 +393,8 @@ export function enganchar(root) {
     const b = e.target.closest('[data-lp]');
     if (!b || !lp.contains(b)) return;
     const a = b.dataset.lp, v = b.dataset.v;
-    if (a === 'ir') { e.preventDefault(); const s = document.getElementById(v); if (s && historia.irA) historia.irA(s); else if (s) s.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' }); }
+    if (a === 'menu') { const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); return; }
+    if (a === 'ir') { const m = lp.querySelector('.lp-menu'); m.setAttribute('aria-expanded', 'false'); e.preventDefault(); const s = document.getElementById(v); if (s && historia.irA) historia.irA(s); else if (s) s.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'serie') { if (H.hechas >= HERO.series) { H.hechas = 0; pararReloj(); } else { H.hechas++; if (H.hechas < HERO.series) arrancarReloj(); else pararReloj(); } pintarHero(); }
     else if (a === 'saltar') pararReloj();
     else if (a === 'modo') { R.modo = v; pintarReg(); }
@@ -426,7 +428,7 @@ export function enganchar(root) {
     },
   };
   let soltarHistoria = null;
-  if (matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) {
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     import('./portada-scroll.js').then((M) => { if (vivo3) soltarHistoria = M.montar(lp, historia); }).catch(() => { /* sin el módulo: portada sin scrollytelling */ });
   }
 
