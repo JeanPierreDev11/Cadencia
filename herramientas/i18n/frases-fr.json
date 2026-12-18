@@ -3897,5 +3897,12 @@
  "Corregir": "Corriger",
  "Has puesto * kg (tu récord anterior es * kg)": "Tu as saisi * kg (ton record précédent est de * kg)",
  "Has puesto * kg (tu serie anterior es * kg)": "Tu as saisi * kg (ta série précédente est de * kg)",
- "¡Nuevo récord en *: * kg!": "Nouveau record en * : * kg !"
+ "¡Nuevo récord en *: * kg!": "Nouveau record en * : * kg !",
+ "Plato escaneado": "Assiette scannée",
+ "Jamón de pavo": "Jambon de dinde",
+ "Recalculado": "Recalculé",
+ "P * · C * · G *": "P * · G * · L *",
+ "P * g · C * g · G * g": "P * g · G * g · L * g",
+ "* kg/lado": "* kg/côté",
+ "* kg/lado × * · RIR *": "* kg/côté × * · RIR *"
 }

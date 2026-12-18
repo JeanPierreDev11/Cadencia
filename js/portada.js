@@ -47,10 +47,10 @@ const regHTML = () => `<article class="lp-bento lp-b-reg lp-rv">
     </div>
     <div class="lp-reg" data-lp-reg></div>
     <div class="lp-rir" role="group" aria-label="RIR">${[0, 1, 2, 3].map((r) => `<button type="button" data-lp="rir" data-v="${r}" aria-pressed="${r === 1}">RIR ${r}</button>`).join('')}</div>
-    <p class="lp-ref-ant">Sesión anterior: <b>27,5 kg × 8 · RIR 2</b> <span data-lp-delta>+2,5 kg</span></p>
+    <p class="lp-ref-ant">Sesión anterior: <b>27,5 kg/lado × 8 · RIR 2</b> <span data-lp-delta>+2,5 kg/lado</span></p>
   </article>`;
 const regFilas = (modo, rir) => (modo === 'bi'
-  ? `<div class="lp-reg-row"><span>Ambos lados</span><b>30 kg</b><b>× 8</b><em>RIR ${rir}</em></div>`
+  ? `<div class="lp-reg-row"><span>Ambos lados</span><b>30 kg/lado</b><b>× 8</b><em>RIR ${rir}</em></div>`
   : `<div class="lp-reg-row"><span>Izquierda</span><b>14 kg</b><b>× 10</b><em>RIR ${rir}</em></div><div class="lp-reg-row"><span>Derecha</span><b>14 kg</b><b>× 9</b><em>RIR ${rir}</em></div>`);
 const regPie = (modo) => (modo === 'bi' ? 'Press inclinado · 30 kg/lado · volumen 480 kg' : 'Remo a una mano · volumen 266 kg (I + D)');
 
@@ -85,20 +85,23 @@ const cuerpoHTML = () => `<article class="lp-bento lp-b-body lp-rv" id="lp-cuerp
 const zonaDatoHTML = (k) => { const z = ZONAS[k]; return `<span class="lp-zt">${z.t}</span><b class="lp-ze ${z.cls}">${z.estado}</b><span class="lp-zs"><b>${z.series}</b> series esta semana</span><small>${z.nota}</small>`; };
 
 /* ---------- tarjeta 3: escáner ---------- */
+// Plato de ejemplo con valores reales por gramaje (suma P 42 · C 55 · G 18 = 550 kcal). La corrección cambia el pollo por 100 g de
+// jamón de pavo (P 20 · C 1 · G 2): P 26 · C 56 · G 16.
+const PLATO = [['Pechuga de pollo (cocinada)', 115, 'P 36 · C 0 · G 4'], ['Arroz blanco (cocido)', 170, 'P 4 · C 48 · G 1'], ['Aguacate', 85, 'P 2 · C 7 · G 13']];
 const escanerHTML = () => `<article class="lp-bento lp-b-scan lp-rv" id="lp-nutri">
     <span class="lp-kick">${I.barcode} Nutrición IA</span>
     <h3>Foto del plato, macros al momento</h3>
     <div class="lp-scan" data-lp-scan>
-      <svg class="lp-plato" viewBox="0 0 220 150" aria-hidden="true">
-        <ellipse cx="110" cy="80" rx="100" ry="62" class="lp-pl-a"/><ellipse cx="110" cy="80" rx="76" ry="46" class="lp-pl-b"/>
-        <path d="M62 78Q74 52 104 58Q120 62 112 84Q98 104 72 98Q58 92 62 78Z" class="lp-pl-c"/>
-        <path d="M118 60Q148 48 160 70Q166 88 146 96Q126 100 118 86Q112 72 118 60Z" class="lp-pl-d"/>
-        <path d="M96 104Q116 96 138 106Q140 116 118 120Q98 120 96 104Z" class="lp-pl-e"/>
-      </svg>
+      <div class="lp-sc-top"><span>Plato escaneado</span><b>550 kcal</b></div>
+      <ul class="lp-sc-list">${PLATO.map(([n, g, m], i) => `<li class="lp-tag" style="--i:${i}"><span>${n}</span><small>${g} g</small><b>${m}</b></li>`).join('')}</ul>
+      <div class="lp-tag lp-sc-tot" style="--i:3"><span>Total</span><b>P 42 g · C 55 g · G 18 g</b></div>
       <i class="lp-laser" aria-hidden="true"></i>
-      <span class="lp-tag t1">P 42 g</span><span class="lp-tag t2">C 55 g</span><span class="lp-tag t3">G 18 g</span><span class="lp-tag t4">540 kcal</span>
     </div>
-    <p class="lp-corr">Corrige con texto: <q>son 100 g de jamón de pavo</q> y se recalcula.</p>
+    <div class="lp-tag lp-sc-corr" style="--i:4">
+      <p><span>Corrige con texto:</span> <q>son 100 g de jamón de pavo</q></p>
+      <p class="lp-sc-cambio"><s>Pechuga de pollo (cocinada)</s> → <b>Jamón de pavo</b> <small>100 g</small></p>
+      <p class="lp-sc-nuevo"><span>Recalculado</span> <b>P 26 g · C 56 g · G 16 g</b></p>
+    </div>
     <span class="lp-free">${I.barcode} Escáner de códigos de barras 100 % gratis</span>
   </article>`;
 
@@ -256,23 +259,39 @@ export function portadaHTML(hayAvance, opts = {}) {
 /* ================================================================== */
 /* Interacción: se engancha tras cada render(). Limpia lo anterior.   */
 /* ================================================================== */
-let limpiar = null;
+let limpiar = null, entro = false;
 export function enganchar(root) {
   if (limpiar) { limpiar(); limpiar = null; }
   const lp = root.querySelector('.lp');
   if (!lp) return;
   lp.classList.add('js-on');
+  // Entrada del hero solo la primera vez (no al repintar por una hoja o el idioma) y cuando se va la pantalla de arranque (.boot.fin, index.html):
+  // antes quedaría tapada por ella.
+  if (!entro) {
+    entro = true;
+    const boot = document.querySelector('.boot'), entra = () => { const l = root.querySelector('.lp'); if (l) l.classList.add('lp-entra'); };
+    if (!boot || boot.classList.contains('fin')) entra();
+    else new MutationObserver((_, o) => { if (boot.classList.contains('fin')) { o.disconnect(); entra(); } }).observe(boot, { attributes: true, attributeFilter: ['class'] });
+  }
   const q = (s) => lp.querySelector(s);
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = new Set();
   const espera = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
 
   // Aparición al hacer scroll (y gráfica / escáner cuando entran en pantalla)
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('is-in'); io.unobserve(e.target);
-  }), { threshold: 0.18, rootMargin: '0px 0px -40px 0px' }) : null;
-  lp.querySelectorAll('.lp-rv').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
+  // Una sola vez por bloque. Al mostrar uno se muestran también los anteriores: un salto por ancla o recargar a media página no deja nada oculto.
+  const rvs = [...lp.querySelectorAll('.lp-rv')];
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    const nuevos = es.filter((e) => e.isIntersecting || e.boundingClientRect.bottom < 0).map((e) => e.target);
+    if (!nuevos.length) return;
+    let n = 0;
+    rvs.slice(0, Math.max(...nuevos.map((el) => rvs.indexOf(el))) + 1).forEach((el) => {
+      if (el.classList.contains('is-in')) return;
+      el.style.setProperty('--lp-d', (nuevos.includes(el) ? Math.min(n++, 4) * 70 : 0) + 'ms');
+      el.classList.add('is-in'); io.unobserve(el);
+    });
+  }, { rootMargin: '0px 0px -10% 0px' }) : null;
+  rvs.forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
 
   // Hero: series, descanso y tonelaje
   const H = { hechas: 0, resto: 0, tic: null };
@@ -302,7 +321,7 @@ export function enganchar(root) {
     q('[data-lp-reg]').innerHTML = regFilas(R.modo, R.rir) + `<small class="lp-reg-pie">${regPie(R.modo)}</small>`;
     lp.querySelectorAll('[data-lp="modo"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === R.modo)));
     lp.querySelectorAll('[data-lp="rir"]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === R.rir)));
-    q('[data-lp-delta]').textContent = R.modo === 'bi' ? '+2,5 kg' : '+1 rep';
+    q('[data-lp-delta]').textContent = R.modo === 'bi' ? '+2,5 kg/lado' : '+1 rep';
   };
   let zona = 'pecho';
   const pintarZona = () => {
@@ -347,17 +366,22 @@ export function enganchar(root) {
   // Coach
   let ocupado = false;
   const log = q('[data-lp-log]');
+  const msgYo = (c) => `<div class="lp-msg yo">${esc(c.q)}</div>`;
+  const PENSANDO = '<div class="lp-msg ia cargando"><span class="lp-typing" aria-label="Analizando"><i></i><i></i><i></i></span></div>';
+  const respuesta = (c) => `<small class="lp-src">${esc(c.fuente)}</small>${c.a()}`;
+  const marcarPregunta = (i) => lp.querySelectorAll('[data-lp="coach"]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === i)));
   const preguntar = (i) => {
     if (ocupado) return;
     const c = COACH[i]; ocupado = true;
-    lp.querySelectorAll('[data-lp="coach"]').forEach((b) => { b.disabled = true; b.setAttribute('aria-pressed', String(+b.dataset.v === i)); });
+    marcarPregunta(i);
+    lp.querySelectorAll('[data-lp="coach"]').forEach((b) => { b.disabled = true; });
     const vacio = log.querySelector('.lp-chat-empty'); if (vacio) vacio.remove();
     while (log.children.length > 4) log.firstElementChild.remove();
-    log.insertAdjacentHTML('beforeend', `<div class="lp-msg yo">${esc(c.q)}</div><div class="lp-msg ia cargando"><span class="lp-typing" aria-label="Analizando"><i></i><i></i><i></i></span></div>`);
+    log.insertAdjacentHTML('beforeend', msgYo(c) + PENSANDO);
     log.scrollTop = log.scrollHeight;
     espera(() => {
       const m = log.querySelector('.lp-msg.cargando');
-      if (m) { m.classList.remove('cargando'); m.innerHTML = `<small class="lp-src">${esc(c.fuente)}</small>${c.a()}`; }
+      if (m) { m.classList.remove('cargando'); m.innerHTML = respuesta(c); }
       log.scrollTop = log.scrollHeight;
       ocupado = false;
       lp.querySelectorAll('[data-lp="coach"]').forEach((b) => { b.disabled = false; });
@@ -368,7 +392,7 @@ export function enganchar(root) {
     const b = e.target.closest('[data-lp]');
     if (!b || !lp.contains(b)) return;
     const a = b.dataset.lp, v = b.dataset.v;
-    if (a === 'ir') { e.preventDefault(); const s = document.getElementById(v); if (s) s.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' }); }
+    if (a === 'ir') { e.preventDefault(); const s = document.getElementById(v); if (s && historia.irA) historia.irA(s); else if (s) s.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' }); }
     else if (a === 'serie') { if (H.hechas >= HERO.series) { H.hechas = 0; pararReloj(); } else { H.hechas++; if (H.hechas < HERO.series) arrancarReloj(); else pararReloj(); } pintarHero(); }
     else if (a === 'saltar') pararReloj();
     else if (a === 'modo') { R.modo = v; pintarReg(); }
@@ -381,5 +405,30 @@ export function enganchar(root) {
   lp.addEventListener('click', onClick);
   pintarHero(); pintarReloj(); pintarReg(); pintarZona(); pintarCiclo();
 
-  limpiar = () => { lp.removeEventListener('click', onClick); if (io) io.disconnect(); vivo3 = false; if (io3) io3.disconnect(); if (v3) v3.destruir(); if (H.tic) clearInterval(H.tic); timers.forEach(clearTimeout); };
+  // Scrollytelling (solo escritorio y sin «reducir movimiento»): GSAP y Lenis se piden aquí, no entran en la app ni en el móvil.
+  // Los estados los marca el progreso del scroll; estas funciones solo pintan.
+  const historia = {
+    irA: null,
+    // El tonelaje salta con cada ✓ (6240 → 6720 → 7200 → 7680): pintarHero() lo calcula con las series hechas.
+    hero: (k) => {
+      const n = Math.min(HERO.series, Math.floor(k * HERO.series + 1e-6));
+      if (n !== H.hechas) { H.hechas = n; pintarHero(); }
+    },
+    zona: (i) => {
+      const k = Object.keys(ZONAS)[i];
+      if (k === zona) return;
+      zona = k; pintarZona(); if (v3) v3.girarA(k === 'espalda' ? 'back' : 'front');
+    },
+    // 0 vacío · 1 escribiendo la pregunta · 2 enviada, pensando · 3 respuesta
+    coach: (e) => {
+      marcarPregunta(e ? 0 : -1);
+      log.innerHTML = e < 2 ? '<p class="lp-chat-empty">Elige una pregunta.</p>' : msgYo(COACH[0]) + (e === 2 ? PENSANDO : `<div class="lp-msg ia">${respuesta(COACH[0])}</div>`);
+    },
+  };
+  let soltarHistoria = null;
+  if (matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) {
+    import('./portada-scroll.js').then((M) => { if (vivo3) soltarHistoria = M.montar(lp, historia); }).catch(() => { /* sin el módulo: portada sin scrollytelling */ });
+  }
+
+  limpiar = () => { if (soltarHistoria) soltarHistoria(); lp.removeEventListener('click', onClick); if (io) io.disconnect(); vivo3 = false; if (io3) io3.disconnect(); if (v3) v3.destruir(); if (H.tic) clearInterval(H.tic); timers.forEach(clearTimeout); };
 }

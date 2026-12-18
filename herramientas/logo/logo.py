@@ -6,7 +6,7 @@
 
 Rejilla del símbolo: 256 × 256. Todo se calcula aquí; no editar los SVG a mano.
 """
-import math, pathlib, sys
+import math, pathlib, re, sys
 
 AMARILLO, NEGRO, BLANCO = '#F2C116', '#0E0E11', '#F5F5F5'
 f = lambda v: f'{v:.2f}'.rstrip('0').rstrip('.')
@@ -288,6 +288,28 @@ export const lisaSVG = (cls = '') => `<svg class="${{cls}}" viewBox="16 16 224 2
 """
 
 
+def splash(d):
+    """Lockup oscuro aprobado, intacto, para la pantalla de arranque de index.html. Solo se separa en tres grupos
+    animables: baldosa (.boot-t), compás (.boot-c, gira sobre el eje del anillo) y palabra (.boot-w, en currentColor)."""
+    s = horizontal(d, 'currentColor')
+    vb = re.search(r'viewBox="([^"]+)"', s).group(1)
+    rect = re.search(r'<rect [^>]+/>', s).group(0)
+    c = re.search(r'<path transform="translate\((\d+) \1\)" fill="[^"]+" d="([^"]+)"/>', s)
+    m = int(c.group(1))
+    word = re.search(r'<g fill="currentColor">(.*?)</g>', s).group(1)
+    return (f'<svg class="boot-lock" viewBox="{vb}" style="--ax:{CX + 4 + m}px;--ay:{CY + m}px">'
+            f'<g class="boot-w" fill="currentColor">{word}</g>'  # debajo: la baldosa la descubre al ir a su sitio
+            f'<g class="boot-t">{rect}<g transform="translate({m} {m})"><path class="boot-c" fill="{NEGRO}" d="{c.group(2)}"/></g></g></svg>')
+
+
+def poner_splash(index, d):
+    t = index.read_text(encoding='utf-8')
+    nuevo, n = re.subn(r'(<!-- marca:splash -->).*?(<!-- /marca:splash -->)', lambda mm: mm.group(1) + splash(d) + mm.group(2), t, flags=re.S)
+    assert n == 1, 'index.html: faltan las marcas <!-- marca:splash --> … <!-- /marca:splash -->'
+    if nuevo != t:
+        index.write_text(nuevo, encoding='utf-8'); print('·', index, '(splash)')
+
+
 if __name__ == '__main__':
     modo = sys.argv[1] if len(sys.argv) > 1 else 'final'
     if modo == 'conceptos':
@@ -305,6 +327,7 @@ if __name__ == '__main__':
         escribir(raiz / 'favicon.svg', marca(dfav))
         escribir(raiz / 'logo-mark-oscuro.svg', marca(d, NEGRO, AMARILLO))
         escribir(raiz.parent / 'js' / 'marca.js', modulo_js(d, dfav))
+        poner_splash(raiz.parent / 'index.html', d)
         escribir(raiz.parent / 'logo-preview.html', inspeccion(d, dfav))
 
         escribir(raiz / 'logo-horizontal.svg', horizontal(d, NEGRO))

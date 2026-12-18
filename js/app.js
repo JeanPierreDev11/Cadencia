@@ -123,11 +123,10 @@ function render() {
   document.body.classList.toggle('noscroll', !!(st.limite || st.liveFin || st.rutNuevos || st.rmod || st.compartir || st.calentar || st.discos || st.moverSel || st.dia7 || st.pf || st.proInfo || st.codigo || st.rutShare || st.ciclo || st.plus || (st.ccOpen && !st.live) || st.fd || st.rutDelAsk || st.wkHist || st.wkDel || st.novModal || st.progEj || st.resumenMes || st.exView || st.lib || st.food || st.checkin || st.tl || st.pesoSheet || st.pesoHist || st.pesoDel || st.cfg || st.pwd || st.meta || st.regPick || st.resumen || st.postEnt || st.cuerpo3d || st.legal || st.apoyo || st.importar || st.del || st.pro || st.proWelcome || st.recAsk || st.aviso || st.rkGuia || st.amVs || st.amInv));
 }
 
-// Cambio de pestaña: entrada suave de la vista y el indicador amarillo se desliza desde la pestaña anterior (la barra se repinta entera, por eso se guarda su posición).
+// Cambio de pestaña: la vista entra al momento y el indicador amarillo se desliza desde la pestaña anterior (la barra se repinta entera, por eso se guarda su posición).
 let tabPintada = null, indX = null;
 function pasoDeTab() {
-  const tab = M.tabActual(), antes = tabPintada, m = root.querySelector('main.main');
-  if (m && antes && antes !== tab) m.classList.add('vista-in');
+  const tab = M.tabActual(), antes = tabPintada;
   tabPintada = tab;
   colocarInd(antes && antes !== tab ? antes : null);
 }
@@ -2031,7 +2030,7 @@ async function enter(u) {
 // la primera vez que entran hacen el cuestionario (con sus datos ya rellenados) y al firmar queda en true, así que es una sola vez.
 const onboardingHecho = (p) => !!p && p.onboardingCompletado === true && (p.onboardingVersion || 1) >= OB.VERSION;
 
-// Carga normal de la app (peso, entrenos, racha, Pro…) y primera pantalla. `fade`: entrada suave tras firmar el cuestionario.
+// Carga normal de la app (peso, entrenos, racha, Pro…) y primera pantalla. `fade`: tras firmar el cuestionario, empieza limpia en Inicio.
 async function entrarApp(u, { fade = false } = {}) {
   st.weights = await api.listWeights(u.uid);
   st.workouts = await api.listWorkouts(u.uid);
@@ -2044,7 +2043,6 @@ async function entrarApp(u, { fade = false } = {}) {
   st.ob = null;
   st.view = 'main';
   aplicarRuta(); // /login, /register o `/` con sesión → destino pendiente o /inicio; ruta privada → su pestaña
-  if (fade) { root.classList.add('app-in'); setTimeout(() => root.classList.remove('app-in'), 1000); }
   render();
   const llegoConDestino = !!(stravaRet || irPendiente);
   if (stravaRet) { const r = stravaRet; stravaRet = null; S.vuelta(r); }
