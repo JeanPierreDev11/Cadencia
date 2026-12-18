@@ -25,6 +25,21 @@ App web instalable (PWA) para iPhone y Android: registro e inicio de sesión, cu
 | `manifest.webmanifest`, `sw.js`, `icons/` | Lo que hace que se instale como app y abra sin conexión |
 | `firestore.rules` | Reglas de seguridad: cada persona solo ve sus datos |
 
+## Marca (logo)
+
+Origen único: `python herramientas/logo/logo.py final` (SVG de `public/` y `js/marca.js`) y `python herramientas/logo/exportar.py` (PNG, `favicon.ico`, badge). No se editan a mano.
+
+1. **16 y 32 px → C lisa** (`logo-mark-small.svg`, `favicon.svg`, `favicon-16x16/32x32.png`, capas 16/32 del `.ico`). Las juntas del compás se emborronan a ese tamaño. Ojo: Chrome y Firefox prefieren `favicon.svg` y pueden mostrarlo también por encima de 32 px (favoritos, accesos directos).
+2. **Todo lo demás → compás 3 + 1** (`logo-mark.svg`): `.ico` 48, `favicon-96/192`, `apple-touch-icon`, `icons/icon-192/512`, `maskable-512`, stickers e interfaz.
+3. Principal: baldosa `#F2C116` con marca `#0E0E11`. Invertida (`logo-mark-oscuro.svg`: `#0E0E11` + `#F2C116`) solo donde el fondo amarillo no funcione; las PWA no admiten icono oscuro.
+4. Paleta cerrada: `#F2C116`, `#0E0E11`, `#F5F5F5`; grises neutros solo en simulaciones de iconos adaptativos. **Excepción técnica:** `background_color` del manifest = `#000000`, el fondo real de la app, para que Android no dé un salto de color al abrir.
+5. Lockups: `logo-horizontal.svg` (fondos claros) y `logo-horizontal-oscuro.svg` (oscuros), misma geometría; mínimo 20 px de alto y aire alrededor ≥ la mitad de la baldosa.
+6. Monocromo (`logo-mark-mono.svg`, `currentColor` en la interfaz) para un solo color; el badge de notificaciones es su silueta blanca sobre transparente.
+7. Prohibido: degradados, sombras, contornos, deformar o girar el logo (salvo el indicador de carga), cambiar colores o separar la palabra de la baldosa.
+8. Prohibido: usar el compás a 16–32 px o la C lisa por encima de 32 px; redibujar letras de `CADENCIA` con una fuente.
+9. La baldosa no lleva esquinas redondeadas en el SVG: las pone la máscara del sistema (iOS/Android).
+10. Revisión visual: `logo-preview.html` (hoja local, no entra en el build).
+
 ## 1. Configurar Firebase (una vez)
 
 1. Entra en https://console.firebase.google.com y pulsa **Crear proyecto** (puedes desactivar Google Analytics).
@@ -152,7 +167,7 @@ La previsión de Rutas viene de [Open-Meteo](https://open-meteo.com/) (sin clave
 
 ## Diseño «negro y amarillo»
 
-Toda la interfaz usa un único tema oscuro industrial: fondo #000000, superficies #121212/#1A1A1A, acento amarillo carretera #F2BE1A, líneas #222222, tipografía Archivo en mayúsculas pesadas para los títulos, esquinas rectas (0–2 px) y modales que suben desde abajo con 8 px arriba. Los colores salen de las variables de la cabecera de `css/app.css`; la capa final «MODO INDUSTRIAL» del mismo archivo quita las tarjetas flotantes. El logo (una «C» cuadrada e inclinada) está en `icons/icon.svg` y en `index.html`/`js/app.js`.
+Toda la interfaz usa un único tema oscuro industrial: fondo #000000, superficies #121212/#1A1A1A, acento amarillo carretera #F2BE1A, líneas #222222, tipografía Archivo en mayúsculas pesadas para los títulos, esquinas rectas (0–2 px) y modales que suben desde abajo con 8 px arriba. Los colores salen de las variables de la cabecera de `css/app.css`; la capa final «MODO INDUSTRIAL» del mismo archivo quita las tarjetas flotantes. El logo (compás 3 + 1; C lisa a 16–32 px) sale de `herramientas/logo/` (ver «Marca (logo)»); la pantalla de arranque de `index.html` aún usa la «C» cuadrada antigua.
 
 ## Configuración, Perfil y tema
 

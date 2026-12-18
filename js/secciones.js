@@ -14,6 +14,7 @@ import { CICLISMO } from './config.js';
 import { datosRango, logrosPorGuardar, rangoHTML, guiaRangoHTML } from './rango.js';
 import { crearAmigos } from './amigos.js';
 import { unidadDe, unidades, conCantidad, escalar, paso } from '../src/utils/unidades.js';
+import { marcaSVG } from './marca.js';
 
 const BR = globalThis.BR || {};
 const T = BR.training, RF = BR.routeFuel, RT = BR.routes, BD = BR.body, GS = BR.groupsets;
@@ -1877,7 +1878,7 @@ export function crearSecciones(ctx) {
         ${fix}
       </div>
       <div class="fd-foot"><button type="button" class="btn ghost" data-act="${acceso() ? 'fd-fix' : 'pro-open'}" data-v="foto" aria-expanded="${!!D.fix}">${T('nut.fix')}</button><button type="button" class="btn" data-act="fd-close">${T('nut.hecho')}</button></div>
-      ${busy ? `<div class="ia-loading" role="status"><svg class="logo-mark spin-logo" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg><p>Recalculando...</p></div>` : ''}
+      ${busy ? `<div class="ia-loading" role="status">${marcaSVG('logo-mark spin-logo')}<p>Recalculando...</p></div>` : ''}
     </div>`;
   }
   async function fdFoto(file) {

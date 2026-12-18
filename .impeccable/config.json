@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "logo-preview.html"
+        ],
+        "createdAt": "2026-12-18T17:40:35.834Z",
+        "reason": "Hoja de inspección del logo: repite a propósito el mismo lockup (con su <title> Cadencia) a varios tamaños para compararlos"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-18T17:58:57.641Z",
+        "reason": "El único punto que late es .livebar .dot: entreno en curso con cronómetro activo (dato en vivo real), respeta prefers-reduced-motion. Anterior al cambio de logo."
+      }
+    ]
+  }
+}

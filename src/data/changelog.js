@@ -2,6 +2,11 @@
 // con los cambios en español (es) y francés (fr). Solo cambios reales que note el usuario.
 export default [
   {
+    v: '2.47', fecha: '2026-12-18',
+    es: ['Nuevo logo de Cadencia: un compás de tres tiempos y un descanso, como tus series. Lo verás en el icono de la app, en la pestaña del navegador, en los stickers para compartir y en las notificaciones.'],
+    fr: ["Nouveau logo de Cadencia : une mesure de trois temps et un repos, comme tes séries. Tu le verras sur l'icône de l'appli, dans l'onglet du navigateur, sur les stickers à partager et dans les notifications."],
+  },
+  {
     v: '2.46', fecha: '2026-12-18',
     es: ['Nutrición y Entreno más limpios: menos cajas y bordes, más aire entre bloques y una tipografía nueva más legible, con las cifras alineadas.', 'El amarillo se reserva para lo importante: Hecho, Finalizar, tus récords y el aviso de subir peso.'],
     fr: ["Nutrition et Entraînement plus épurés : moins de cadres et de bordures, plus d'espace entre les blocs et une nouvelle typographie plus lisible, avec des chiffres alignés.", "Le jaune est réservé à l'essentiel : Terminé, Terminer, tes records et l'invitation à augmenter la charge."],

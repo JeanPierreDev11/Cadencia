@@ -6,7 +6,8 @@ import { esc, nf, I } from './util.js';
 import { legalLinksHTML, redesHTML } from './legal.js';
 import { selectorHTML, t } from '../src/i18n/index.js';
 
-const MARCA = '<svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>';
+// Lockup oficial (la portada siempre es oscura): mismo archivo que se publica en public/.
+const LOCKUP = (alto) => `<img class="lp-logo" src="/logo-horizontal-oscuro.svg" alt="Cadencia" width="${Math.round(alto * 1318 / 264)}" height="${alto}">`;
 const NAV = [['lp-funciones', 'Funciones'], ['lp-cuerpo', 'Cuerpo 3D'], ['lp-nutri', 'Nutrición IA'], ['lp-coach', 'Coach AI'], ['lp-como', 'Cómo funciona']];
 const CINTA = ['Carga por lado (kg/lado)', 'Repes unilaterales I/D', 'Maniquí 3D de fatiga', 'Códigos de barras gratis', 'Macros con foto', 'Ciclo semanal A/B automático', 'Coach AI con datos reales'];
 
@@ -194,7 +195,7 @@ export function portadaHTML(hayAvance, opts = {}) {
   const cinta = CINTA.map((t) => `<span><i aria-hidden="true"></i>${t}</span>`).join(''); // cinta fija (2.33): rombo delante de cada función
   return `<div class="lp">
     <header class="lp-top"><div class="lp-in lp-bar">
-      <span class="lp-brand">${MARCA}<span>Cadencia</span></span>
+      <span class="lp-brand">${LOCKUP(24)}</span>
       <nav class="lp-nav" aria-label="Secciones">${NAV.map(([id, t]) => `<a href="#${id}" data-lp="ir" data-v="${id}">${t}</a>`).join('')}</nav>
       <div class="lp-top-btns">
         ${selectorHTML('lp-lang')}
@@ -244,7 +245,7 @@ export function portadaHTML(hayAvance, opts = {}) {
       </section>
     </main>
     <footer class="lp-foot"><div class="lp-in lp-foot-in">
-      <span class="lp-brand sm">${MARCA}<span>Cadencia</span></span>
+      <span class="lp-brand sm">${LOCKUP(20)}</span>
       <span class="lp-meta">${opts.apoyo || ''}</span>
       ${redesHTML('lp-redes')}
       ${legalLinksHTML('lp-legal')}

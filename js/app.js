@@ -3,6 +3,7 @@ import { createBackend, errorText, REF_MAX, copiaSeguridad } from './data.js';
 import { APP_NAME, CICLISMO, APPLE_LOGIN, APOYO_URL, IS_PUBLIC_BETA } from './config.js';
 import * as E from './entreno.js';
 import { crearSecciones } from './secciones.js';
+import { isotipoSVG } from './marca.js';
 import CHANGELOG from '../src/data/changelog.js';
 import { crearEntreno } from './entreno-ui.js';
 import { logroPopHTML } from './rango.js';
@@ -236,7 +237,7 @@ function viewPagina() {
       <p>Para ejercer tus derechos (acceso, rectificación, borrado…) escribe al mismo correo. Más detalles en la ${pgLink('privacidad', 'Política de Privacidad')}.</p>`;
   } else {
     return `<div class="screen pagina pg-404"><div class="pg-404-c">
-      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>
+      ${isotipoSVG('logo-mark')}
       <p class="pg-404-n num">404</p><h1>Página no encontrada</h1><p class="muted">La dirección no existe o ha cambiado.</p>
       <a class="btn block" href="${inicio}" data-ruta>${st.user ? 'Volver a Inicio' : 'Ir a la portada'}</a></div></div>`;
   }
@@ -271,7 +272,7 @@ function heroProfile() {
   </svg>`;
 }
 
-const heroHTML = (tag = 'h1') => `<svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" fill="currentColor"><path d="M12 8H56V22H28V42H56V56H12Z" transform="translate(6.8 0) skewX(-12)"/></svg>
+const heroHTML = (tag = 'h1') => `${isotipoSVG('logo-mark')}
       <${tag} class="wordmark">${esc(APP_NAME)}</${tag}>${tag === 'h1' ? `<p class="tagline">${CICLISMO ? 'Tu peso, tus objetivos y tu bici, en un mismo sitio.' : 'Tu peso, tus objetivos y tus entrenos, en un mismo sitio.'}</p>` : ''}
       ${heroProfile()}`;
 

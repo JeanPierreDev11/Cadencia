@@ -13,6 +13,7 @@ import * as E from './entreno.js';
 import { coloresRango, RANGOS, SIN_DATOS } from '../src/utils/strengthRanking.js';
 import { tr, locale } from '../src/i18n/index.js';
 import * as PNG from './cuerpo-png.js';
+import * as MARCA from './marca.js';
 
 /* ---------- constantes fáciles de editar ---------- */
 export const TEXTO_ETIQUETA = 'Etiqueta a @cadenciafit.app';
@@ -185,14 +186,14 @@ function pincel(ctx, t, K) {
   return { sombra, ancho, texto, envolver, ajustar, titular, alto, parrafo, caja, ctx };
 }
 
-/* ---------- marca: isotipo C (cuadro amarillo, C negra, igual que el splash) + CADENCIA ---------- */
-const C_PATH = 'M12 8H56V22H28V42H56V56H12Z';
+/* ---------- marca: isotipo (cuadro amarillo con el compás 3 + 1, como el icono de la app) + CADENCIA ---------- */
+const C_PATH = MARCA.COMPAS; // rejilla de 256, la misma que public/logo-mark.svg
 function isotipo(P, x, y, h) {
   const ctx = P.ctx;
-  P.sombra(true); P.caja(x, y, h, h, h * 0.2, AMARILLO); P.sombra(false);
+  P.sombra(true); P.caja(x, y, h, h, 0, AMARILLO); P.sombra(false); // baldosa recta, como en la web y la app (solo el SO redondea el icono)
   ctx.save();
-  ctx.translate(x, y); ctx.scale(h / 512, h / 512); ctx.translate(76, 76); ctx.scale(5.5, 5.5); ctx.translate(6.8, 0); ctx.transform(1, 0, Math.tan(-12 * Math.PI / 180), 1, 0, 0);
-  ctx.fillStyle = '#000000'; ctx.fill(trazo(C_PATH));
+  ctx.translate(x, y); ctx.scale(h / 256, h / 256);
+  ctx.fillStyle = MARCA.NEGRO; ctx.fill(trazo(C_PATH));
   ctx.restore();
 }
 const capH = (P, s, peso, px, an) => { P.ctx.font = fnt(peso, px, an); return P.ctx.measureText(s).actualBoundingBoxAscent || px * 0.72; };

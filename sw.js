@@ -20,7 +20,7 @@ self.addEventListener('push', (e) => {
   try { j = e.data ? e.data.json() : {}; } catch (err) { j = {}; }
   const d = Object.assign({}, j.notification || {}, j.data || {});
   const titulo = d.title || 'Cadencia';
-  const opciones = { body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: d.tag || 'cadencia', data: { url: d.url || './' } };
+  const opciones = { body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png' /* silueta blanca sobre transparente: Android la tiñe; un PNG de color sale como cuadrado blanco */, tag: d.tag || 'cadencia', data: { url: d.url || './' } };
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
       // Si la app está abierta y a la vista, no hace falta molestar.
